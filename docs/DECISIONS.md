@@ -102,6 +102,32 @@ If the same name already exists in that folder, a number is appended: `heleepate
 
 **Implemented at:** the file storage level (with unit tests for the naming function).
 
+## D-007 — Currency and timezone: single now, multiple possible later
+
+**Date:** 2026-11-20 · **Status:** ✅ Decided by project owner (answers SRS Q8)
+
+Today the company uses **INR** and **Asia/Kolkata (IST)** only, but other currencies/countries may come later. Design consequences:
+
+- Every money amount is `numeric(14,2)` with its own ISO 4217 currency column (default `INR`). Reports total **per currency**; no exchange-rate conversion.
+- All timestamps are stored in UTC (`timestamptz`) and displayed in Asia/Kolkata; optional `time_zone` on users and locations for future offices.
+- Allowed currencies and the default timezone are **settings**, not hard-coded.
+- Yearly IDs (`HR-2026-0001`) use the year in the company timezone.
+
+Details: `docs/database/DATABASE_DESIGN.md` §1.
+
+---
+
+## D-008 — Database design confirmations (Level 2)
+
+**Date:** 2026-11-20 · **Status:** ✅ Decided by project owner
+
+1. HR "clarification required" → requester updates → back to **HR only** (manager approval stands).
+2. Import spreadsheets stored as `import_<yyyymmdd>_<originalname>.<ext>` in `Imports/<batch-id>/` (D-006 applies to person documents only).
+3. Interviewers: system user by default; external interviewer **name + email** allowed, and the email receives notifications.
+4. Duplicate email/phone: **warn HR, do not block**.
+
+Details: `docs/database/DATABASE_DESIGN.md` §18.
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
@@ -110,7 +136,7 @@ If the same name already exists in that folder, a number is appended: `heleepate
 | -------------------------------- | --------------------------------------------------------------------- | ------------ |
 | Q3 Manager change while pending  | Approval stays with original manager unless Admin reassigns (audited) | Level 8      |
 | Q4 HR role split                 | Single HR role; "recruiter" = any HR user                             | Level 5      |
-| Q8 Currency / timezone           | INR default (currency stored per amount); Asia/Kolkata; DB stores UTC | Level 2      |
+| Q8 Currency / timezone           | ✅ Decided — see D-007                                                | Level 2      |
 | Q13 Unverified imports in search | Only in verification queue                                            | Import level |
 
 ## SRS editorial issues to fix in v1.1

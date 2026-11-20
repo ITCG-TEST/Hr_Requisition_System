@@ -262,6 +262,70 @@
       "reason": "Close Level 1 and create a restorable baseline in version control.",
       "requestedBy": "Project owner",
       "verification": "Pre-commit checks: typecheck, lint, format:check passed; git log shows the commit."
+    },
+    {
+      "id": "CHG-0019",
+      "date": "2026-11-20",
+      "level": "L2",
+      "type": "Decision",
+      "summary": "Currency and timezone decision D-007 recorded (answers SRS Q8).",
+      "details": "Single currency (INR) and timezone (Asia/Kolkata) today, but multiple may be needed in future. Design: numeric(14,2) amounts each with an ISO 4217 currency column; timestamps stored in UTC (timestamptz) and displayed in Asia/Kolkata; optional time_zone on users and locations; allowed currencies and default timezone held in system settings; yearly IDs use the company-timezone year.",
+      "files": ["docs/DECISIONS.md"],
+      "reason": "Avoid a costly redesign if the company hires in other countries or currencies.",
+      "requestedBy": "Project owner (\"Not now, but assume it might be possible in future\")",
+      "verification": "Documented and reflected in the database design."
+    },
+    {
+      "id": "CHG-0020",
+      "date": "2026-11-20",
+      "level": "L2",
+      "type": "Created",
+      "summary": "Database design document created for review (no database objects created).",
+      "details": "docs/database/DATABASE_DESIGN.md: 39 tables (organisation & access 7, master data 9, requisitions 3, candidates 8, referrals 2, import 3, documents 1, notifications 3, platform 3); Mermaid ER diagrams per module; columns, types and nullability; check constraints mapped to BR-001..BR-017; indexes; 22 enums; concurrency (atomic id_counters upsert, optimistic locking via version, row locks for vacancy counts, transactional outbox); data classification; walkthroughs; deviations from the prompt entity list; 4 points for owner confirmation. PROGRESS.md updated (Level 2 awaiting review).",
+      "files": ["docs/database/DATABASE_DESIGN.md", "docs/PROGRESS.md"],
+      "reason": "Level 2 - review the data model before any migration is written.",
+      "requestedBy": "Level plan (approved)",
+      "verification": "Prettier check passed; awaiting owner review."
+    },
+    {
+      "id": "CHG-0021",
+      "date": "2026-11-20",
+      "level": "L2",
+      "type": "Fix",
+      "summary": "Change log generator now reports a locked Word file clearly instead of crashing.",
+      "details": "Regeneration failed with EBUSY because Change_Audit_Log.docx was open in WPS Office. The script now catches EBUSY/EPERM and prints: close the file (Word/WPS/OneDrive sync) and run again. Exit code 1 so the failure is never silent.",
+      "files": ["scripts/build-change-log.mjs"],
+      "reason": "The document is regularly opened for review while development continues.",
+      "requestedBy": "Claude (technical)",
+      "verification": "Re-ran while file locked: friendly message shown. Full regeneration pending owner closing the file."
+    },
+    {
+      "id": "CHG-0022",
+      "date": "2026-11-20",
+      "level": "L2",
+      "type": "Decision",
+      "summary": "Owner confirmed the 4 open database design points (D-008).",
+      "details": "(1) HR clarification: requester's update returns to HR only; manager approval stands (hr_status back to PENDING, hr_cycle + 1, history event RESUBMITTED_TO_HR). (2) Import spreadsheets named import_<yyyymmdd>_<originalname>.<ext> in Imports/<batch-id>/; D-006 applies to person documents only. (3) Interviewers: system user by default; external interviewer name + email allowed, email receives interview notifications (required for new external interviewers). (4) Duplicate email/phone warns HR, never blocks. DATABASE_DESIGN.md section 18 rewritten as confirmed decisions; interviews and candidates notes updated.",
+      "files": ["docs/database/DATABASE_DESIGN.md", "docs/DECISIONS.md", "docs/PROGRESS.md"],
+      "reason": "Close Level 2 open questions before final approval.",
+      "requestedBy": "Project owner (Level 2 review feedback, round 1)",
+      "verification": "Prettier check passed; change log regenerated."
+    },
+    {
+      "id": "CHG-0023",
+      "date": "2026-11-20",
+      "level": "L2",
+      "type": "Approval",
+      "summary": "Level 2 database design approved; committed.",
+      "details": "DATABASE_DESIGN.md status set to Approved; PROGRESS.md Level 2 marked approved. Level 2 work committed to git. Note: Change_Audit_Log.docx could not be regenerated at commit time because it was open in WPS Office; changes.json (source of truth) is complete and the .docx is regenerated in the next commit.",
+      "files": [
+        "docs/PROGRESS.md",
+        "docs/database/DATABASE_DESIGN.md",
+        "(Level 2 files - git commit)"
+      ],
+      "reason": "Close Level 2 and create a restorable baseline before database implementation.",
+      "requestedBy": "Project owner",
+      "verification": "Prettier and lint passed before commit."
     }
   ]
 }

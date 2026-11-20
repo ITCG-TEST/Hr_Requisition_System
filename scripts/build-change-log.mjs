@@ -392,5 +392,16 @@ const doc = new Document({
   ],
 });
 
-writeFileSync(OUTPUT, await Packer.toBuffer(doc));
+try {
+  writeFileSync(OUTPUT, await Packer.toBuffer(doc));
+} catch (err) {
+  if (err.code === 'EBUSY' || err.code === 'EPERM') {
+    console.error(
+      `[changelog] Cannot write ${OUTPUT}
+` + '            The file is open in Word/WPS or being synced by OneDrive. Close it and run again.',
+    );
+    process.exit(1);
+  }
+  throw err;
+}
 console.log(`[changelog] ${changes.length} entries -> ${OUTPUT}`);

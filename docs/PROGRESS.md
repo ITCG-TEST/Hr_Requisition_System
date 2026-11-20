@@ -8,7 +8,7 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 | ----- | -------------------------------------------------------------------------- | ---------------------- |
 | 0     | Project inspection & architecture                                          | ✅ Approved 2026-11-19 |
 | 1     | System structure (monorepo, configs, Docker Compose, docs)                 | ✅ Approved 2026-11-20 |
-| 2     | Database design (ER diagram, entities, constraints, indexes)               | ⏳ Not started         |
+| 2     | Database design (ER diagram, entities, constraints, indexes)               | ✅ Approved 2026-11-20 |
 | 3     | Database implementation (Prisma, migrations, seed)                         | ⏳                     |
 | 4     | Backend foundation & API (Express, errors, health)                         | ⏳                     |
 | 5     | Authentication (Entra + dev mode) & RBAC                                   | ⏳                     |
@@ -53,3 +53,11 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 | Compose file valid          | `docker compose config --services` | ✅ postgres, mailpit                                |
 | Containers running          | `pnpm services:up`                 | ⚠️ Not run: Docker engine stopped. Owner to verify. |
 | Secrets ignored by git      | `git check-ignore .env`            | ✅ `.env`, `node_modules`, `dist` ignored           |
+
+## Level 2 — Database design
+
+**Built:** `docs/database/DATABASE_DESIGN.md` — 39 tables in 9 groups, Mermaid ER diagrams per module, all columns/types, check constraints mapped to business rules, indexes, enums, concurrency strategy (atomic ID counter, optimistic locking, row locks, outbox), data-protection classification, row-level walkthroughs, traceability.
+**Decisions:** D-007 (currency/timezone: single now, multi-ready). Owner answer to SRS Q8: "not now, but possible in future".
+**Checks run:** Markdown formatting (Prettier) passed; change log regenerated. No database objects created (design-only level).
+**Review feedback (round 1):** Owner answered the 4 confirmation points (D-008): clarification goes back to HR only; import file naming accepted; external interviewer name + email for notifications; duplicates warn but don't block. Design document §18 updated.
+**Approval:** Level 2 approved by project owner on 2026-11-20. Committed.
