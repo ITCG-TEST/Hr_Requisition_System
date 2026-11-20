@@ -326,6 +326,18 @@
       "reason": "Close Level 2 and create a restorable baseline before database implementation.",
       "requestedBy": "Project owner",
       "verification": "Prettier and lint passed before commit."
+    },
+    {
+      "id": "CHG-0024",
+      "date": "2026-11-20",
+      "level": "L2",
+      "type": "Fix",
+      "summary": "Removed accidentally committed Office lock file; Office/WPS lock files now ignored.",
+      "details": "Commit a00a96b included docs/~$ange_Audit_Log.docx, a temporary lock file WPS Office creates while a document is open (contains only the editor's name). Removed from git tracking (file left on disk for WPS) and added ~$* and .~lock.*# patterns to .gitignore.",
+      "files": [".gitignore", "docs/~$ange_Audit_Log.docx (untracked)"],
+      "reason": "Temporary editor files must not be in version control.",
+      "requestedBy": "Claude (technical) - self-detected after commit",
+      "verification": "git check-ignore confirms the lock file is ignored."
     }
   ]
 }

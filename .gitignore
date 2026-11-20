@@ -17,6 +17,8 @@ playwright-report/
 test-results/
 
 # Logs & OS / editor noise
+~$*
+.~lock.*#
 *.log
 .DS_Store
 Thumbs.db
