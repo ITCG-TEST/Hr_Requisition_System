@@ -1,0 +1,24 @@
+# Dependencies & build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Environment files — contain secrets, NEVER commit. Only .env.example is committed.
+.env
+.env.*
+!.env.example
+
+# Local development file storage (stand-in for SharePoint in dev)
+.local-storage/
+
+# Test artefacts
+playwright-report/
+test-results/
+
+# Logs & OS / editor noise
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/

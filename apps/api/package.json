@@ -1,0 +1,19 @@
+{
+  "name": "@hr/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend REST API + background worker",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start:once": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@hr/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "tsx": "4.23.15"
+  }
+}

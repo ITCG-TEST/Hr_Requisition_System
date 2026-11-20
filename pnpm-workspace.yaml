@@ -1,0 +1,12 @@
+# Tells pnpm which folders are separate packages in this monorepo.
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# pnpm blocks dependency install scripts by default (supply-chain safety).
+# Only packages listed here as `true` may run them.
+allowBuilds:
+  esbuild: true # native bundler used by Vite and tsx
+
+# Record exact versions (no ^ ranges) so every machine installs the same thing.
+saveExact: true

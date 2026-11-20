@@ -1,0 +1,13 @@
+/**
+ * @hr/shared — the single source of truth used by BOTH frontend and backend.
+ * Later levels add Zod schemas and status enums here.
+ */
+
+export const APP_NAME = 'HR Recruitment Management System';
+export const COMPANY_NAME = 'ITCG Solutions Pvt Ltd';
+
+/** The four system roles from SRS §3. */
+export const ROLES = ['EMPLOYEE', 'MANAGER', 'HR', 'ADMIN'] as const;
+
+/** A TypeScript type derived from the list: 'EMPLOYEE' | 'MANAGER' | 'HR' | 'ADMIN' */
+export type Role = (typeof ROLES)[number];

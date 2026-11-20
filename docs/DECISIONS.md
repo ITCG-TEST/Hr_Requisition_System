@@ -1,0 +1,119 @@
+# Decision Log & Change Requests
+
+Each entry records _what_ was decided, _why_, and _what it affects_.
+Change requests (CR) are deviations from SRS v1.0 and must be reflected in the next SRS version (SRS §15.4).
+
+---
+
+## D-001 — Monorepo with pnpm workspaces
+
+**Date:** 2026-11-19 · **Status:** Approved by project owner (Level 0)
+
+One repository holds `apps/web`, `apps/api` and `packages/shared`.
+**Why:** frontend and backend share validation rules and status enums from one place (`@hr/shared`), so they cannot drift apart. pnpm is fast, disk-efficient, and blocks unapproved install scripts.
+
+## D-002 — Shared package consumed as TypeScript source ("internal package")
+
+**Date:** 2026-11-19 · **Status:** Accepted (Level 1)
+
+`@hr/shared` is not compiled separately; its `exports` points to `src/index.ts`. Vite (web) and tsx / the future API bundler (api) compile it as part of each app. All packages use `moduleResolution: "Bundler"`.
+**Why:** no "remember to rebuild shared first" step; edits in shared are picked up instantly by both apps.
+
+## D-003 — TypeScript pinned to 6.0.x (not 7.x)
+
+**Date:** 2026-11-19 · **Status:** Accepted (Level 1)
+
+TypeScript 7 (native compiler) was the latest release, but `typescript-eslint` 8.73 supports only `<6.1.0`.
+**Why:** linting must work. Revisit when typescript-eslint supports TS 7.
+
+## D-004 — Project stays inside the OneDrive folder
+
+**Date:** 2026-11-19 · **Status:** Decided by project owner (Level 0)
+
+**Risks:** OneDrive syncing `node_modules` (file locks, slow installs); spaces/apostrophe in the path.
+**Mitigations:**
+
+- PostgreSQL data uses a Docker _named volume_, never a folder inside OneDrive.
+- Git is the source of truth for code history.
+- If `pnpm install` fails with `EPERM`/`EBUSY`, pause OneDrive sync and retry.
+
+## D-005 — Branding: ITCG Solutions Pvt Ltd
+
+**Date:** 2026-11-19 · **Status:** Decided by project owner (Level 0)
+
+App UI, emails and docs use **ITCG Solutions Pvt Ltd**. The SRS header/revision table still say "Trionix Technologies" and should be corrected in SRS v1.1.
+
+---
+
+## CR-001 — Document storage: SharePoint site library instead of Azure Blob / S3
+
+**Date:** 2026-11-19 · **Status:** Requested by project owner — pending SRS v1.1 update
+**Affected requirements:** SRS §2.5 (Files), §8.4, SEC-007, SEC-008, §15.2 (Dependencies)
+
+_Revision 2 (2026-11-19): corrected from "OneDrive" to **SharePoint site document library** at the project owner's request. Personal OneDrive is NOT used._
+
+**Change:** Resumes, requisition attachments and referral documents are stored in a **private SharePoint Online site document library** dedicated to HR, accessed through **Microsoft Graph**, instead of Azure Blob Storage or S3.
+
+**Why SharePoint and not a personal OneDrive:** a site library is owned by the organization, not by one employee (no data loss when someone leaves), its permissions are managed by site membership, and the app's access can be limited to just that site.
+
+**Design:**
+
+- Backend uses a `StorageProvider` interface with two implementations: `local` (development, files in `.local-storage/`) and `sharepoint` (production, Graph `/sites/{site-id}/drives/{drive-id}/items`).
+- Files are uploaded by the **backend app identity**, not by the user. Users never get a SharePoint link.
+- **No sharing links are created.** Downloads are streamed through `GET /api/v1/.../documents/:id/download` after authorization checks, which satisfies SEC-008 ("no public URLs").
+- The database stores metadata (drive item ID, stored file name, original file name, size, MIME type, uploader). The SharePoint path is never sent to the browser.
+- File naming follows **D-006**.
+
+**Client dependencies (new):**
+
+- A SharePoint site (e.g. "HR Recruitment") with a private document library; access restricted to HR/IT site members.
+- Entra app permission `Sites.Selected`, granted on that one site only (least privilege), instead of tenant-wide `Sites.ReadWrite.All` / `Files.ReadWrite.All`; admin consent required.
+- Retention/backup policy for that library (relates to SRS open question 7).
+
+**Impact:** No effect on the database design beyond the document metadata columns; the same Graph app registration serves email and storage.
+
+## D-006 — Stored file naming: `name_designation`
+
+**Date:** 2026-11-19 · **Status:** ✅ Confirmed by project owner 2026-11-20
+
+Files saved in SharePoint are renamed to **`<name>_<designation>.<ext>`**, e.g. `helee_softwareengineer.pdf`.
+
+**Normalization rules:**
+
+- Lowercase; remove spaces and any character that is not `a–z` or `0–9` (accents are converted first, e.g. `é → e`).
+  `Helee Patel` + `Software Engineer` → `heleepatel_softwareengineer.pdf`
+- The original extension is kept (lowercased). The original upload name is still recorded in the database.
+- **Missing designation → `fresher`**: `Helee Patel` with no designation → `heleepatel_fresher.pdf`. _(confirmed)_
+
+**Whose name and designation:**
+
+| Document                     | Name                    | Designation                                                   |
+| ---------------------------- | ----------------------- | ------------------------------------------------------------- |
+| Candidate resume / documents | Candidate name          | Candidate's current/last designation                          |
+| Referral resume              | Referred candidate name | Referred candidate's current designation                      |
+| Requisition attachment       | **Requester's name**    | **Requester's designation** (from user profile) _(confirmed)_ |
+
+Consequence for the database (Level 2): the `User` record must store a **designation**.
+
+**Avoiding overwrites** _(confirmed)_: files go into one folder per record, e.g.
+`/Candidates/CAN-2026-0001/heleepatel_softwareengineer.pdf`,
+`/Referrals/REF-2026-0004/...`, `/Requisitions/HR-2026-0012/...`.
+If the same name already exists in that folder, a number is appended: `heleepatel_softwareengineer_2.pdf`, then `_3`, and so on. A file is **never silently overwritten**. The document type is **not** added to the name.
+
+**Implemented at:** the file storage level (with unit tests for the naming function).
+
+---
+
+## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
+
+| SRS Q                            | Proposed default                                                      | Confirm at   |
+| -------------------------------- | --------------------------------------------------------------------- | ------------ |
+| Q3 Manager change while pending  | Approval stays with original manager unless Admin reassigns (audited) | Level 8      |
+| Q4 HR role split                 | Single HR role; "recruiter" = any HR user                             | Level 5      |
+| Q8 Currency / timezone           | INR default (currency stored per amount); Asia/Kolkata; DB stores UTC | Level 2      |
+| Q13 Unverified imports in search | Only in verification queue                                            | Import level |
+
+## SRS editorial issues to fix in v1.1
+
+- §6.1 workflow steps numbered 11–22 and §14 acceptance criteria numbered 23–37; both should restart at 1.
+- Header / revision table say "Trionix Technologies"; cover says ITCG Solutions (see D-005).

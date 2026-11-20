@@ -1,0 +1,267 @@
+{
+  "document": {
+    "title": "Change Audit Log",
+    "project": "Internal HR Recruitment Management System",
+    "company": "ITCG Solutions Pvt Ltd",
+    "classification": "Internal - authorized project stakeholders only"
+  },
+  "changes": [
+    {
+      "id": "CHG-0001",
+      "date": "2026-11-19",
+      "level": "L0",
+      "type": "Inspection",
+      "summary": "Inspected project workspace and development environment.",
+      "details": "Workspace was empty (greenfield project), not a git repository. Found Node.js 24.16.0, npm 11.13.0, pnpm 11.17.0, Git 2.48.1, Docker 29.9.2 / Compose 5.6.1 installed; Docker engine not running; psql not installed (PostgreSQL will run in Docker).",
+      "files": [],
+      "reason": "Level 0 - mandatory first step before any development.",
+      "requestedBy": "Master Development Prompt",
+      "verification": "Directory listing and tool version commands run."
+    },
+    {
+      "id": "CHG-0002",
+      "date": "2026-11-19",
+      "level": "L0",
+      "type": "Decision",
+      "summary": "Architecture, technology choices and level plan approved.",
+      "details": "Approved: pnpm monorepo (apps/web, apps/api, packages/shared), layered backend (routes > controllers > services > repositories), notification outbox + worker, Entra ID token validation, development level plan L0-L12+. Project stays in the OneDrive folder (D-004). Branding: ITCG Solutions Pvt Ltd (D-005). Git initialisation permitted.",
+      "files": [],
+      "reason": "Establish agreed baseline before building.",
+      "requestedBy": "Project owner",
+      "verification": "Explicit approval received from project owner."
+    },
+    {
+      "id": "CHG-0003",
+      "date": "2026-11-19",
+      "level": "L1",
+      "type": "Created",
+      "summary": "Initialised git repository on branch 'main' and created folder structure.",
+      "details": "Folders: apps/api/src, apps/web/src, packages/shared/src, docs/srs. No commits made yet.",
+      "files": [".git/", "apps/", "packages/", "docs/"],
+      "reason": "Version control and agreed monorepo layout.",
+      "requestedBy": "Project owner (approved git init)",
+      "verification": "git init output confirmed."
+    },
+    {
+      "id": "CHG-0004",
+      "date": "2026-11-19",
+      "level": "L1",
+      "type": "Created",
+      "summary": "Created root configuration files.",
+      "details": "package.json (root scripts: dev:web, dev:api, typecheck, lint, format, services:*), pnpm-workspace.yaml (workspace packages, exact versions), tsconfig.base.json (strict TypeScript shared by all packages), eslint.config.js (flat config: TS, React hooks, Prettier), .prettierrc.json, .prettierignore, .gitignore (ignores .env, node_modules, dist, .local-storage), .gitattributes (LF line endings), .editorconfig.",
+      "files": [
+        "package.json",
+        "pnpm-workspace.yaml",
+        "tsconfig.base.json",
+        "eslint.config.js",
+        ".prettierrc.json",
+        ".prettierignore",
+        ".gitignore",
+        ".gitattributes",
+        ".editorconfig"
+      ],
+      "reason": "Consistent tooling for every package and developer.",
+      "requestedBy": "Level 1 plan",
+      "verification": "pnpm typecheck, pnpm lint, pnpm format:check passed."
+    },
+    {
+      "id": "CHG-0005",
+      "date": "2026-11-19",
+      "level": "L1",
+      "type": "Created",
+      "summary": "Created environment template and Docker Compose services.",
+      "details": ".env.example lists all settings by level (app, database, auth, Graph, email, storage). docker-compose.yml defines PostgreSQL 17 (named volume pgdata, health check) and Mailpit (dev email inbox on ports 8025/1025). Azure Blob emulator (Azurite) intentionally not included because of CR-001.",
+      "files": [".env.example", "docker-compose.yml"],
+      "reason": "Repeatable local services; secrets kept out of git.",
+      "requestedBy": "Level 1 plan",
+      "verification": "docker compose config --services listed postgres, mailpit. Containers not started - Docker engine stopped (owner to verify)."
+    },
+    {
+      "id": "CHG-0006",
+      "date": "2026-11-19",
+      "level": "L1",
+      "type": "Created",
+      "summary": "Created @hr/shared package.",
+      "details": "Exports APP_NAME, COMPANY_NAME ('ITCG Solutions Pvt Ltd') and ROLES (EMPLOYEE, MANAGER, HR, ADMIN) with derived Role type. Consumed as TypeScript source (D-002).",
+      "files": [
+        "packages/shared/package.json",
+        "packages/shared/tsconfig.json",
+        "packages/shared/src/index.ts"
+      ],
+      "reason": "Single source of truth for code used by frontend and backend.",
+      "requestedBy": "Level 1 plan",
+      "verification": "Typecheck passed; imported successfully by api and web."
+    },
+    {
+      "id": "CHG-0007",
+      "date": "2026-11-19",
+      "level": "L1",
+      "type": "Created",
+      "summary": "Created @hr/api placeholder package.",
+      "details": "src/index.ts prints app name and roles from @hr/shared. Scripts: dev (tsx watch), start:once, typecheck. Real Express server deferred to Level 4.",
+      "files": ["apps/api/package.json", "apps/api/tsconfig.json", "apps/api/src/index.ts"],
+      "reason": "Prove backend package wiring before building the API.",
+      "requestedBy": "Level 1 plan",
+      "verification": "pnpm --filter @hr/api start:once printed EMPLOYEE, MANAGER, HR, ADMIN."
+    },
+    {
+      "id": "CHG-0008",
+      "date": "2026-11-19",
+      "level": "L1",
+      "type": "Created",
+      "summary": "Created @hr/web placeholder package (React 18.3.1 + Vite).",
+      "details": "index.html, src/main.tsx, src/App.tsx (placeholder page showing app name, company and roles), vite.config.ts (port 5173, reads root .env, proxies /api to localhost:4000). Tailwind/shadcn deferred to Level 7.",
+      "files": [
+        "apps/web/package.json",
+        "apps/web/tsconfig.json",
+        "apps/web/vite.config.ts",
+        "apps/web/index.html",
+        "apps/web/src/main.tsx",
+        "apps/web/src/App.tsx"
+      ],
+      "reason": "Prove frontend package wiring before building the UI.",
+      "requestedBy": "Level 1 plan",
+      "verification": "vite build succeeded; dev server served http://localhost:5173."
+    },
+    {
+      "id": "CHG-0009",
+      "date": "2026-11-19",
+      "level": "L1",
+      "type": "Dependency",
+      "summary": "Installed development dependencies (exact versions).",
+      "details": "Root: eslint 10.15.0, @eslint/js 10.0.1, typescript-eslint 8.73.0, eslint-plugin-react-hooks 7.1.1, eslint-config-prettier 10.1.8, globals 17.14.0, prettier 3.10.1. API: tsx 4.23.15, @types/node 26.6.6. Web: react 18.3.1, react-dom 18.3.1, vite 8.3.8, @vitejs/plugin-react 6.3.0, @types/react 18.3.31, @types/react-dom 18.3.7.",
+      "files": ["package.json", "apps/api/package.json", "apps/web/package.json", "pnpm-lock.yaml"],
+      "reason": "Tooling required by Level 1.",
+      "requestedBy": "Level 1 plan",
+      "verification": "pnpm peers check: no peer dependency issues."
+    },
+    {
+      "id": "CHG-0010",
+      "date": "2026-11-19",
+      "level": "L1",
+      "type": "Fix",
+      "summary": "Downgraded TypeScript 7.0.2 to 6.0.3.",
+      "details": "TypeScript 7 (native compiler) was resolved as latest, but typescript-eslint 8.73.0 supports only TypeScript < 6.1.0. Recorded as decision D-003.",
+      "files": ["package.json", "pnpm-lock.yaml", "docs/DECISIONS.md"],
+      "reason": "Unmet peer dependency would break linting.",
+      "requestedBy": "Claude (technical)",
+      "verification": "pnpm peers check: no issues; typecheck and lint pass."
+    },
+    {
+      "id": "CHG-0011",
+      "date": "2026-11-19",
+      "level": "L1",
+      "type": "Config",
+      "summary": "Allowed esbuild install script; pinned React type packages to exact versions.",
+      "details": "pnpm 11 blocks dependency install scripts by default. esbuild (used by Vite and tsx) explicitly allowed via allowBuilds in pnpm-workspace.yaml. @types/react and @types/react-dom changed from ^ ranges to exact versions.",
+      "files": ["pnpm-workspace.yaml", "apps/web/package.json"],
+      "reason": "Supply-chain safety while keeping required tooling working; reproducible installs.",
+      "requestedBy": "Claude (technical)",
+      "verification": "pnpm install completed without ignored-build errors."
+    },
+    {
+      "id": "CHG-0012",
+      "date": "2026-11-19",
+      "level": "L1",
+      "type": "Created",
+      "summary": "Created project documentation.",
+      "details": "README.md (setup, layout, scripts), docs/PROGRESS.md (level status and verification results), docs/DECISIONS.md (decisions D-001 to D-005, change request CR-001, proposed defaults for SRS open questions, SRS editorial issues), docs/srs/README.md. Local .env created from .env.example (git-ignored, never committed). Prettier formatting applied to all docs.",
+      "files": [
+        "README.md",
+        "docs/PROGRESS.md",
+        "docs/DECISIONS.md",
+        "docs/srs/README.md",
+        ".env (local only)"
+      ],
+      "reason": "Required progress document and decision traceability.",
+      "requestedBy": "Project owner (step-by-step process rules)",
+      "verification": "pnpm format:check passed; git check-ignore confirmed .env is ignored."
+    },
+    {
+      "id": "CHG-0013",
+      "date": "2026-11-19",
+      "level": "L1",
+      "type": "Change request",
+      "summary": "Document storage changed from Azure Blob/S3 to OneDrive (CR-001, revision 1).",
+      "details": "Owner requested document storage in OneDrive instead of SRS-specified Azure Blob Storage / S3. StorageProvider abstraction planned with local (dev) and Graph-based (prod) implementations; downloads only via authorized API; no sharing links. Superseded by CHG-0014.",
+      "files": ["docs/DECISIONS.md", ".env.example"],
+      "reason": "Client storage preference. Deviates from SRS section 2.5 and 8.4.",
+      "requestedBy": "Project owner",
+      "verification": "Documented; no code impact yet."
+    },
+    {
+      "id": "CHG-0014",
+      "date": "2026-11-19",
+      "level": "L1",
+      "type": "Change request",
+      "summary": "Document storage corrected from OneDrive to SharePoint site library (CR-001, revision 2).",
+      "details": "Storage target is a private SharePoint Online site document library accessed through Microsoft Graph with Sites.Selected permission scoped to that one site. Personal OneDrive is not used. .env.example: ONEDRIVE_DRIVE_ID / ONEDRIVE_ROOT_FOLDER replaced by SHAREPOINT_SITE_ID, SHAREPOINT_DRIVE_ID, SHAREPOINT_ROOT_FOLDER; STORAGE_PROVIDER values now local | sharepoint. .gitignore comment updated; local .env refreshed.",
+      "files": [
+        "docs/DECISIONS.md",
+        ".env.example",
+        ".gitignore",
+        ".env (local only)",
+        "docs/PROGRESS.md"
+      ],
+      "reason": "Organisation-owned storage, site-level permissions, least-privilege app access.",
+      "requestedBy": "Project owner (Level 1 review feedback, round 1)",
+      "verification": "Search confirmed no remaining OneDrive storage references; format, lint, typecheck passed."
+    },
+    {
+      "id": "CHG-0015",
+      "date": "2026-11-19",
+      "level": "L1",
+      "type": "Decision",
+      "summary": "Stored file naming rule name_designation added (D-006).",
+      "details": "SharePoint files are saved as <name>_<designation>.<ext>, lowercase with spaces/special characters removed (e.g. helee_softwareengineer.pdf). Proposed: one folder per record ID, numeric suffix on clash, never overwrite, original filename kept in database. Open questions: clash handling / document type in name, requisition attachment naming, missing designation.",
+      "files": ["docs/DECISIONS.md"],
+      "reason": "Consistent, recognisable document names in SharePoint.",
+      "requestedBy": "Project owner (Level 1 review feedback, round 1)",
+      "verification": "Documented; implementation and unit tests at file storage level."
+    },
+    {
+      "id": "CHG-0016",
+      "date": "2026-11-19",
+      "level": "L1",
+      "type": "Created",
+      "summary": "Introduced this Change Audit Log (Word document) and its generator.",
+      "details": "docs/change-log/changes.json is the source of every entry; scripts/build-change-log.mjs generates docs/Change_Audit_Log.docx; root script 'pnpm changelog:build'. Added docx 9.15.4 as root dev dependency. ITCG logo stored at docs/assets/itcg-logo.png. ESLint config extended to lint scripts/ as Node code. Rule: every future change gets an entry and the Word document is regenerated in the same step.",
+      "files": [
+        "docs/change-log/changes.json",
+        "scripts/build-change-log.mjs",
+        "docs/Change_Audit_Log.docx",
+        "docs/assets/itcg-logo.png",
+        "package.json",
+        "eslint.config.js",
+        "pnpm-lock.yaml"
+      ],
+      "reason": "Owner requires a Word audit log of all changes, kept updated in parallel with every change.",
+      "requestedBy": "Project owner",
+      "verification": "Document generated and validated (see PROGRESS.md)."
+    },
+    {
+      "id": "CHG-0017",
+      "date": "2026-11-20",
+      "level": "L1",
+      "type": "Decision",
+      "summary": "File naming rule D-006 confirmed by project owner.",
+      "details": "Confirmed: (1) name clash in the same record folder appends a number (_2, _3 ...), document type is not added to the name, files are never overwritten; (2) requisition attachments use the requester's name and designation; (3) missing designation uses 'fresher' (e.g. heleepatel_fresher.pdf). Consequence: User record must store a designation (input to Level 2 database design).",
+      "files": ["docs/DECISIONS.md"],
+      "reason": "Close open questions raised in CHG-0015.",
+      "requestedBy": "Project owner (Level 1 review feedback, round 3)",
+      "verification": "Documented; implementation and unit tests at file storage level."
+    },
+    {
+      "id": "CHG-0018",
+      "date": "2026-11-20",
+      "level": "L1",
+      "type": "Approval",
+      "summary": "Level 1 approved; first git commit created.",
+      "details": "Level 1 (system structure) marked approved in PROGRESS.md. All Level 1 files committed as the initial commit on branch 'main'. Docker container check carried forward to Level 3 (not yet confirmed by owner).",
+      "files": ["docs/PROGRESS.md", "(all Level 1 files - initial commit)"],
+      "reason": "Close Level 1 and create a restorable baseline in version control.",
+      "requestedBy": "Project owner",
+      "verification": "Pre-commit checks: typecheck, lint, format:check passed; git log shows the commit."
+    }
+  ]
+}
