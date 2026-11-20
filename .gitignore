@@ -4,6 +4,9 @@ dist/
 coverage/
 *.tsbuildinfo
 
+# Prisma client is generated from schema.prisma (pnpm install / pnpm db:generate)
+apps/api/src/generated/
+
 # Environment files — contain secrets, NEVER commit. Only .env.example is committed.
 .env
 .env.*

@@ -6,7 +6,9 @@ packages:
 # pnpm blocks dependency install scripts by default (supply-chain safety).
 # Only packages listed here as `true` may run them.
 allowBuilds:
+  '@prisma/engines': true # downloads Prisma's schema/migration engine
   esbuild: true # native bundler used by Vite and tsx
+  prisma: true # Prisma CLI setup
 
 # Record exact versions (no ^ ranges) so every machine installs the same thing.
 saveExact: true

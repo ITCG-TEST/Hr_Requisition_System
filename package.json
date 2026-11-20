@@ -1,7 +1,7 @@
 {
   "name": "hr-recruitment",
   "private": true,
-  "description": "Internal HR Recruitment Management System \u2014 ITCG Solutions Pvt Ltd",
+  "description": "Internal HR Recruitment Management System — ITCG Solutions Pvt Ltd",
   "type": "module",
   "packageManager": "pnpm@11.17.0",
   "engines": {
@@ -11,12 +11,18 @@
     "dev:web": "pnpm --filter @hr/web dev",
     "dev:api": "pnpm --filter @hr/api dev",
     "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r --if-present test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "services:up": "docker compose up -d",
     "services:down": "docker compose down",
     "services:status": "docker compose ps",
+    "db:migrate": "pnpm --filter @hr/api db:migrate",
+    "db:status": "pnpm --filter @hr/api db:status",
+    "db:seed": "pnpm --filter @hr/api db:seed",
+    "db:reset": "pnpm --filter @hr/api db:reset",
+    "db:studio": "pnpm --filter @hr/api db:studio",
     "changelog:build": "node scripts/build-change-log.mjs"
   },
   "devDependencies": {

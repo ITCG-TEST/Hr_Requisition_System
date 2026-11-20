@@ -13,7 +13,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-hr_recruitment}
       TZ: UTC
     ports:
-      - '${POSTGRES_PORT:-5432}:5432'
+      - '${POSTGRES_PORT:-55432}:5432' # host port 55432: 5432/5433 are often taken by other PostgreSQL installs
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

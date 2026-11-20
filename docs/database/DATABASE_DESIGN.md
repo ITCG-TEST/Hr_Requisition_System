@@ -477,17 +477,17 @@ erDiagram
 
 ### `import_records` — one spreadsheet row
 
-| Column                                               | Type              | Notes                                                                          |
-| ---------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------ |
-| `batch_id`, `row_number`                             | FK, `int`         | Unique together.                                                               |
-| `source_data`                                        | `jsonb`           | **Exact original row**, never modified (FR-IMP-011).                           |
-| `mapped_data`                                        | `jsonb`           | Values after mapping and any HR edits.                                         |
-| `validation_errors`                                  | `jsonb`           | Row-level errors (FR-IMP-003). Rows with errors are **kept**, never discarded. |
-| `possible_duplicate_candidate_id`                    | FK → `candidates` | Match found by email/phone (FR-IMP-004).                                       |
-| `legacy_request_ref`                                 | `varchar`         | Request ID only if the spreadsheet had one.                                    |
-| `verification_status`                                | enum              | `PENDING` (default, FR-IMP-006), `APPROVED`, `REJECTED`.                       |
-| `verified_by`, `verified_at`, `verification_remarks` |                   | FR-IMP-008.                                                                    |
-| `resulting_candidate_id`, `resulting_application_id` | FK                | Filled when an approved row becomes real records.                              |
+| Column                                               | Type              | Notes                                                                                                                                                                                 |
+| ---------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `batch_id`, `row_number`                             | FK, `int`         | Unique together.                                                                                                                                                                      |
+| `source_data`                                        | `jsonb`           | **Exact original row**, never modified (FR-IMP-011).                                                                                                                                  |
+| `mapped_data`                                        | `jsonb`           | Values after mapping and any HR edits.                                                                                                                                                |
+| `validation_errors`                                  | `jsonb`           | Row-level errors (FR-IMP-003). Rows with errors are **kept**, never discarded.                                                                                                        |
+| `possible_duplicate_candidate_id`                    | FK → `candidates` | Match found by email/phone (FR-IMP-004).                                                                                                                                              |
+| `legacy_request_ref`                                 | `varchar`         | Request ID only if the spreadsheet had one.                                                                                                                                           |
+| `verification_status`                                | enum              | `PENDING` (default, FR-IMP-006), `APPROVED`, `REJECTED`.                                                                                                                              |
+| `verified_by`, `verified_at`, `verification_remarks` |                   | FR-IMP-008.                                                                                                                                                                           |
+| `resulting_candidate_id`                             | FK                | Filled when an approved row becomes real records. _(Level 3: the resulting application is reached through `candidate_requisitions.import_record_id`, so a second FK was not needed.)_ |
 
 `jsonb` is justified here (SRS §7.3): spreadsheet columns vary and the raw snapshot must be preserved exactly. On approval, the row is converted into normal tables — `candidates`, `candidate_requisitions` (`is_legacy = true` if no Request ID), `screenings`, `interviews` (rounds 1–3 become 3 rows), `follow_ups`.
 
@@ -522,7 +522,7 @@ Constraint: **unique (`storage_folder`, `stored_file_name`)** — the database g
 
 | Table                    | Purpose                                                                    | Key columns                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------ | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `notification_templates` | Admin-editable email templates (SRS §5.7)                                  | `code` unique (e.g. `REQ_SUBMITTED`, 15 templates per FR-NOT-001…014), `name`, `subject_template`, `body_html_template`, `is_active`, `updated_by`                                                                                                                                                                                                                                                             |
+| `notification_templates` | Admin-editable email templates (SRS §5.7)                                  | `code` unique (e.g. `REQ_SUBMITTED`, 16 templates: FR-NOT-001…014, HR approved/rejected split, plus HR clarification to requester), `name`, `subject_template`, `body_html_template`, `is_active`, `updated_by`                                                                                                                                                                                                |
 | `notification_outbox`    | Queue of emails written **in the same transaction** as the business action | `event_key` **unique** (e.g. `REQ_SUBMITTED:<requisition>:<cycle>:<recipient>` — a retry can never queue the same email twice), `template_code`, `recipient_email`, `recipient_user_id`, `payload jsonb`, `related_entity_type`, `related_entity_id`, `status` (`PENDING`, `PROCESSING`, `SENT`, `FAILED`, `DEAD`), `attempts`, `next_attempt_at`, `locked_at`, `provider_message_id`, `last_error`, `sent_at` |
 | `notification_logs`      | One row per send attempt                                                   | `outbox_id` FK, `attempt_no`, `status`, `provider_message_id`, `error`, `attempted_at`                                                                                                                                                                                                                                                                                                                         |
 
@@ -706,3 +706,16 @@ Partial-name search uses PostgreSQL's built-in `pg_trgm` extension (enabled in t
 | SEC-012                 | `audit_logs` append-only trigger                                        |
 | D-006                   | `documents.stored_file_name`, unique per folder; `users.designation_id` |
 | D-007                   | `*_currency` columns, `time_zone` columns, `system_settings`            |
+
+---
+
+## 20. Implementation notes (Level 3)
+
+| Topic            | Note                                                                                                                                                                                                 |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Schema file      | `apps/api/prisma/schema.prisma` (Prisma 7.10.1)                                                                                                                                                      |
+| Migration        | `apps/api/prisma/migrations/20261120054540_init/migration.sql`: Prisma-generated tables, enums, indexes and FKs **plus** a hand-written section with 39 CHECK constraints and 8 append-only triggers |
+| `import_records` | `resulting_application_id` not created; the link is `candidate_requisitions.import_record_id` (unique), navigable both ways                                                                          |
+| Templates        | 16 seeded template codes (adds `REQ_HR_CLARIFICATION` so the requester is told when HR returns a request)                                                                                            |
+| `updated_at`     | Maintained by Prisma on every update; raw SQL inserts must supply it (no database default)                                                                                                           |
+| Tests            | `apps/api/test/db/*.test.ts`: 38 tests that try to break each rule                                                                                                                                   |

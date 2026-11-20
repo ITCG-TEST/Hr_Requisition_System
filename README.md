@@ -16,7 +16,9 @@ Developed by **ITCG Solutions Pvt Ltd**.
 ```bash
 pnpm install                 # install all workspace packages
 cp .env.example .env         # create your local environment file
-pnpm services:up             # start PostgreSQL + Mailpit in Docker
+pnpm services:up             # start PostgreSQL (localhost:55432) + Mailpit in Docker
+pnpm db:migrate              # create/update database tables
+pnpm db:seed                 # insert system data + fake dev users
 pnpm dev:web                 # frontend  → http://localhost:5173
 pnpm dev:api                 # backend   (real server from Level 4)
 ```
@@ -41,11 +43,16 @@ docker-compose.yml   Local PostgreSQL and Mailpit
 
 ## Common scripts (run from repository root)
 
-| Command                                                  | Purpose                                 |
-| -------------------------------------------------------- | --------------------------------------- |
-| `pnpm typecheck`                                         | Type-check every package                |
-| `pnpm lint`                                              | Lint the whole repository               |
-| `pnpm format` / `pnpm format:check`                      | Format / verify formatting              |
-| `pnpm services:up` / `services:down` / `services:status` | Manage Docker services                  |
-| `pnpm dev:web` / `pnpm dev:api`                          | Run frontend / backend in watch mode    |
-| `pnpm changelog:build`                                   | Regenerate `docs/Change_Audit_Log.docx` |
+| Command                                                  | Purpose                                                             |
+| -------------------------------------------------------- | ------------------------------------------------------------------- |
+| `pnpm typecheck`                                         | Type-check every package                                            |
+| `pnpm lint`                                              | Lint the whole repository                                           |
+| `pnpm format` / `pnpm format:check`                      | Format / verify formatting                                          |
+| `pnpm services:up` / `services:down` / `services:status` | Manage Docker services                                              |
+| `pnpm dev:web` / `pnpm dev:api`                          | Run frontend / backend in watch mode                                |
+| `pnpm changelog:build`                                   | Regenerate `docs/Change_Audit_Log.docx`                             |
+| `pnpm test`                                              | Run automated tests (database tests need `services:up` + `db:seed`) |
+| `pnpm db:migrate` / `pnpm db:status`                     | Apply migrations / show migration status                            |
+| `pnpm db:seed`                                           | Insert system data and development users (safe to re-run)           |
+| `pnpm db:studio`                                         | Browse the database in Prisma Studio (web UI)                       |
+| `pnpm db:reset`                                          | ⚠️ Delete all data and rebuild the database (development only)      |

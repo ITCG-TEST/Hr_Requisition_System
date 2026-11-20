@@ -9,7 +9,7 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 | 0     | Project inspection & architecture                                          | ✅ Approved 2026-11-19 |
 | 1     | System structure (monorepo, configs, Docker Compose, docs)                 | ✅ Approved 2026-11-20 |
 | 2     | Database design (ER diagram, entities, constraints, indexes)               | ✅ Approved 2026-11-20 |
-| 3     | Database implementation (Prisma, migrations, seed)                         | ⏳                     |
+| 3     | Database implementation (Prisma, migrations, seed)                         | ✅ Approved 2026-11-20 |
 | 4     | Backend foundation & API (Express, errors, health)                         | ⏳                     |
 | 5     | Authentication (Entra + dev mode) & RBAC                                   | ⏳                     |
 | 6     | Requisition APIs                                                           | ⏳                     |
@@ -61,3 +61,28 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 **Checks run:** Markdown formatting (Prettier) passed; change log regenerated. No database objects created (design-only level).
 **Review feedback (round 1):** Owner answered the 4 confirmation points (D-008): clarification goes back to HR only; import file naming accepted; external interviewer name + email for notifications; duplicates warn but don't block. Design document §18 updated.
 **Approval:** Level 2 approved by project owner on 2026-11-20. Committed.
+
+## Level 3 — Database implementation
+
+**Built:** Prisma 7.10.1 schema (39 models, 22 enums) and initial migration with 39 hand-written CHECK constraints and 8 append-only triggers; `pg_trgm` extension; Prisma client module; idempotent seed (system data + clearly fake dev users); 38 Vitest database tests.
+**Decisions:** D-009 (port 55432, stable Prisma 7.10.1).
+**Issues found and fixed:** port 5432/5433 conflicts (D-009); Prisma build scripts needed approval in `pnpm-workspace.yaml`; seed helper not type-safe (rewritten). The Docker check carried over from Level 1 is now done.
+
+### Verification results (2026-11-20)
+
+| Check                     | Command                                                     | Result                                                                 |
+| ------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Services healthy          | `pnpm services:status`                                      | ✅ postgres (55432) and mailpit healthy                                |
+| Schema valid              | `prisma validate`                                           | ✅                                                                     |
+| Migration applied         | `prisma migrate dev`                                        | ✅ `20261120054540_init`                                               |
+| No drift                  | `prisma migrate dev --create-only`                          | ✅ empty migration (removed)                                           |
+| Seed                      | `pnpm db:seed` (run twice)                                  | ✅ identical counts both runs (idempotent)                             |
+| DB tests                  | `pnpm test`                                                 | ✅ 38 / 38 passed                                                      |
+| Tests can fail            | drop `requisitions_hr_after_manager_chk`, re-run            | ✅ exactly the BR-003 test failed; constraint restored, 38 / 38        |
+| Build from empty DB       | throwaway DB: `migrate deploy` + seed + tests, then dropped | ✅ 38 / 38                                                             |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`          | ✅                                                                     |
+| `migrate reset`           | `prisma migrate reset --force`                              | ⚠️ Not run: Prisma requires owner consent for this destructive command |
+
+**UI prototype:** before Level 4 the owner reviewed a clickable prototype of the main screens (CHG-0033, CHG-0034): https://claude.ai/artifact/Je9jdtKHQPkR419VMpSnyb (sample data only, not part of the codebase).
+
+**Approval:** Level 3 approved by project owner on 2026-11-20. Committed.

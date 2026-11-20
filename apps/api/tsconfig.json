@@ -4,5 +4,5 @@
     "lib": ["ES2022"],
     "types": ["node"]
   },
-  "include": ["src"]
+  "include": ["src", "prisma", "test", "prisma.config.ts", "vitest.config.ts"]
 }

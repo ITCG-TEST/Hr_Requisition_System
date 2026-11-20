@@ -4,3 +4,5 @@ coverage
 pnpm-lock.yaml
 .local-storage
 docs/srs/*.pdf
+apps/api/src/generated
+apps/api/prisma/migrations

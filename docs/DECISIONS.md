@@ -130,6 +130,16 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-009 — Development database on host port 55432; Prisma 7.10.1 (stable)
+
+**Date:** 2026-11-20 · **Status:** Accepted (Level 3)
+
+- On this machine port **5432** is used by a PostgreSQL service installed directly on Windows, and **5433** by another Docker container. Connecting to `localhost:5432` reached the wrong server ("authentication failed"). The project's Docker PostgreSQL is therefore published on **55432** (`POSTGRES_PORT`, `DATABASE_URL`). Existing installations were not modified.
+- The npm `latest` tag for Prisma pointed to a release candidate (8.0.0-rc). The project pins the newest **stable** release, **7.10.1**, for `prisma`, `@prisma/client` and `@prisma/adapter-pg`.
+- Prisma 7 refuses destructive commands such as `migrate reset` when run by an AI agent without the owner's explicit consent. Reproducibility was instead proven on a throwaway database that was created, verified and dropped.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |
