@@ -20,8 +20,15 @@ pnpm services:up             # start PostgreSQL (localhost:55432) + Mailpit in D
 pnpm db:migrate              # create/update database tables
 pnpm db:seed                 # insert system data + fake dev users
 pnpm dev:web                 # frontend  → http://localhost:5173
-pnpm dev:api                 # backend   (real server from Level 4)
+pnpm dev:api                 # backend   → http://localhost:4100/api/v1
 ```
+
+Check the backend is running:
+
+| URL                                       | Meaning                                         |
+| ----------------------------------------- | ----------------------------------------------- |
+| http://localhost:4100/api/v1/health       | the API process is running (`200`)              |
+| http://localhost:4100/api/v1/health/ready | the API can reach the database (`200` or `503`) |
 
 ## Repository layout
 

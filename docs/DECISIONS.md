@@ -140,6 +140,19 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-010 — Backend foundation conventions (Level 4)
+
+**Date:** 2026-11-20 · **Status:** Accepted (Level 4)
+
+- **API port 4100.** Port 4000 is already used on this machine by another local project (`travel-expense-new`). That project was left running; this API uses `API_PORT=4100`, and the Vite dev proxy reads `API_PORT` from `.env` instead of hard-coding it.
+- **All routes under `/api/v1`.** The version prefix allows a future `/api/v2` without breaking the frontend.
+- **One response envelope.** Success: `{ "data": ... }`. Failure: `{ "error": { "code", "message", "requestId", "details?" } }`. The frontend switches on `code` (listed in `@hr/shared`), never on the message text.
+- **Unexpected errors never reach the user.** They get "Something went wrong" plus a request ID; the full error goes only to the server log. Expected errors use `AppError` with a clear message.
+- **Two health checks.** `/health` (process alive, no database) and `/health/ready` (database reachable, `503` otherwise). Hosting platforms restart on the first and stop sending traffic on the second.
+- **Libraries (stable, pinned):** Express 5.3.0, helmet 8.3.0, cors 2.8.6, pino 10.4.0 / pino-http 11.0.0, zod 4.6.7; tests use supertest 7.3.2.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

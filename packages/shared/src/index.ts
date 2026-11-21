@@ -11,3 +11,5 @@ export const ROLES = ['EMPLOYEE', 'MANAGER', 'HR', 'ADMIN'] as const;
 
 /** A TypeScript type derived from the list: 'EMPLOYEE' | 'MANAGER' | 'HR' | 'ADMIN' */
 export type Role = (typeof ROLES)[number];
+
+export * from './api';

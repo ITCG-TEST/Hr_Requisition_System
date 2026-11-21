@@ -1,8 +1,60 @@
 /**
- * Level 1 placeholder. Proves the API package can import from @hr/shared.
- * The real Express server (health checks, error handler, routes) arrives in Level 4.
+ * API entry point: read config → connect to the database → start listening.
+ * On Ctrl+C / container stop it finishes in-flight requests and closes the
+ * database connections cleanly ("graceful shutdown").
  */
-import { APP_NAME, COMPANY_NAME, ROLES } from '@hr/shared';
+import { config } from 'dotenv';
+import { createApp } from './app';
+import { EnvError, loadEnv, type Env } from './config/env';
+import { createPrismaClient } from './db/client';
+import { createLogger } from './lib/logger';
 
-console.log(`[api] ${APP_NAME} (${COMPANY_NAME})`);
-console.log(`[api] Shared package linked. Roles: ${ROLES.join(', ')}`);
+config({ path: '../../.env', quiet: true }); // repository-root .env (no-op if absent)
+
+function readEnvOrExit(): Env {
+  try {
+    return loadEnv();
+  } catch (err) {
+    console.error(err instanceof EnvError ? err.message : err);
+    process.exit(1);
+  }
+}
+
+const env = readEnvOrExit();
+
+const logger = createLogger(env);
+const prisma = createPrismaClient(env.DATABASE_URL);
+
+const app = createApp({
+  env,
+  logger,
+  checkDatabase: async () => {
+    await prisma.$queryRaw`SELECT 1`;
+  },
+});
+
+// Express 5 calls this callback with an error if the port cannot be opened
+// (e.g. EADDRINUSE: another program already uses it).
+const server = app.listen(env.API_PORT, (err?: Error) => {
+  if (err) {
+    logger.fatal({ err }, `Could not start the API on port ${env.API_PORT}`);
+    void prisma.$disconnect().finally(() => process.exit(1));
+    return;
+  }
+  logger.info(`API listening on http://localhost:${env.API_PORT}/api/v1 (${env.NODE_ENV})`);
+});
+
+let shuttingDown = false;
+function shutdown(signal: string) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info(`${signal} received, shutting down`);
+  const forceExit = setTimeout(() => process.exit(1), 10_000);
+  forceExit.unref();
+  server.close(() => {
+    void prisma.$disconnect().finally(() => process.exit(0));
+  });
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));

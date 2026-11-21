@@ -495,6 +495,124 @@
       "reason": "Owner approved Level 3 ('okay continue').",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0036",
+      "date": "2026-11-20",
+      "level": "L4",
+      "type": "Feature",
+      "summary": "Express 5 API foundation under /api/v1: security headers, CORS, request IDs, logging, JSON limit, graceful shutdown.",
+      "details": "app.ts builds the app (helmet, CORS limited to WEB_ORIGIN, pino-http request log with X-Request-Id, express.json 1 MB, routes, 404, error handler); index.ts validates env, connects Prisma, listens on API_PORT and shuts down cleanly on SIGINT/SIGTERM. Logger redacts Authorization and cookies.",
+      "files": [
+        "apps/api/src/app.ts",
+        "apps/api/src/index.ts",
+        "apps/api/src/lib/logger.ts",
+        "apps/api/src/http/request-logging.ts",
+        "apps/api/package.json",
+        "pnpm-lock.yaml"
+      ],
+      "reason": "Level 4: a secure, observable base every later endpoint builds on.",
+      "requestedBy": "Owner (Level 4 plan)",
+      "verification": "Real server started; health, ready, 404 and invalid JSON checked with curl."
+    },
+    {
+      "id": "CHG-0037",
+      "date": "2026-11-20",
+      "level": "L4",
+      "type": "Feature",
+      "summary": "Standard response envelope and central error handling.",
+      "details": "Success { data }, failure { error: { code, message, requestId, details? } }. AppError for expected errors; ZodError -> 400 VALIDATION_ERROR with a field list; malformed JSON -> 400; body too large -> 413; anything else -> generic 500 with the full error only in the log. Shared types and ERROR_CODES in @hr/shared.",
+      "files": [
+        "apps/api/src/http/error-handler.ts",
+        "apps/api/src/lib/errors.ts",
+        "packages/shared/src/api.ts",
+        "packages/shared/src/index.ts"
+      ],
+      "reason": "One predictable format for the frontend; no internal details leak to users.",
+      "requestedBy": "Owner (Level 4 plan)",
+      "verification": "app.test.ts error-handling tests passed."
+    },
+    {
+      "id": "CHG-0038",
+      "date": "2026-11-20",
+      "level": "L4",
+      "type": "Feature",
+      "summary": "Health checks: GET /api/v1/health (liveness) and /api/v1/health/ready (database).",
+      "details": "Readiness runs SELECT 1 through Prisma; returns 503 SERVICE_UNAVAILABLE without database details when unreachable and recovers automatically.",
+      "files": ["apps/api/src/routes/health.ts"],
+      "reason": "Hosting and monitoring need to know whether the API is alive and can serve traffic.",
+      "requestedBy": "Owner (Level 4 plan)",
+      "verification": "Stopped the postgres container: ready 503, health 200; restarted: ready 200."
+    },
+    {
+      "id": "CHG-0039",
+      "date": "2026-11-20",
+      "level": "L4",
+      "type": "Feature",
+      "summary": "Environment variables validated at start-up (zod).",
+      "details": "NODE_ENV, API_PORT, WEB_ORIGIN, DATABASE_URL, LOG_LEVEL with safe defaults; empty values count as unset; the server refuses to start with a readable list of problems.",
+      "files": ["apps/api/src/config/env.ts"],
+      "reason": "Fail fast with a clear message instead of confusing errors later.",
+      "requestedBy": "Claude (technical)",
+      "verification": "env.test.ts passed."
+    },
+    {
+      "id": "CHG-0040",
+      "date": "2026-11-20",
+      "level": "L4",
+      "type": "Config",
+      "summary": "API port changed 4000 -> 4100; Vite proxy reads API_PORT from .env.",
+      "details": "Another local project (travel-expense-new) already listens on 4000 and was left untouched. Also fixed: the server now reports EADDRINUSE and exits 1 instead of logging \"listening\".",
+      "files": [
+        ".env.example",
+        "apps/api/src/config/env.ts",
+        "apps/web/vite.config.ts",
+        "apps/api/src/index.ts"
+      ],
+      "reason": "Avoid clashing with other projects on the same machine (D-010).",
+      "requestedBy": "Claude (technical)",
+      "verification": "API served on 4100; a second copy failed cleanly with exit code 1."
+    },
+    {
+      "id": "CHG-0041",
+      "date": "2026-11-20",
+      "level": "L4",
+      "type": "Test",
+      "summary": "31 new API tests (supertest + Vitest); 69 in total.",
+      "details": "app.test.ts (health, readiness, request IDs, security headers, CORS, 404/400/413/409/500, async errors, log redaction), env.test.ts, ready.db.test.ts against the real database and an unreachable one.",
+      "files": [
+        "apps/api/test/http/app.test.ts",
+        "apps/api/test/http/helpers.ts",
+        "apps/api/test/http/ready.db.test.ts",
+        "apps/api/test/config/env.test.ts"
+      ],
+      "reason": "Prove each layer works and keeps working.",
+      "requestedBy": "Owner (Level 4 plan)",
+      "verification": "69/69 passed; disabling helmet made exactly one test fail."
+    },
+    {
+      "id": "CHG-0042",
+      "date": "2026-11-20",
+      "level": "L4",
+      "type": "Docs",
+      "summary": "Level 4 documentation: README health URLs, D-010, PROGRESS Level 4 results.",
+      "details": "README quick start shows the API URL and both health checks; DECISIONS.md D-010; PROGRESS.md Level 4 awaiting review.",
+      "files": ["README.md", "docs/DECISIONS.md", "docs/PROGRESS.md"],
+      "reason": "Keep the docs in step with the code.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0043",
+      "date": "2026-11-21",
+      "level": "L4",
+      "type": "Docs",
+      "summary": "Level 4 approved by the owner; progress updated and Level 4 committed.",
+      "details": "PROGRESS.md: Level 4 marked approved. Level 4 backend foundation committed to git.",
+      "files": ["docs/PROGRESS.md"],
+      "reason": "Owner approved Level 4 ('continue').",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

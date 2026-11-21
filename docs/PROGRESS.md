@@ -10,7 +10,7 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 | 1     | System structure (monorepo, configs, Docker Compose, docs)                 | ✅ Approved 2026-11-20 |
 | 2     | Database design (ER diagram, entities, constraints, indexes)               | ✅ Approved 2026-11-20 |
 | 3     | Database implementation (Prisma, migrations, seed)                         | ✅ Approved 2026-11-20 |
-| 4     | Backend foundation & API (Express, errors, health)                         | ⏳                     |
+| 4     | Backend foundation & API (Express, errors, health)                         | ✅ Approved 2026-11-21 |
 | 5     | Authentication (Entra + dev mode) & RBAC                                   | ⏳                     |
 | 6     | Requisition APIs                                                           | ⏳                     |
 | 7     | Employee interface                                                         | ⏳                     |
@@ -86,3 +86,22 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 **UI prototype:** before Level 4 the owner reviewed a clickable prototype of the main screens (CHG-0033, CHG-0034): https://claude.ai/artifact/Je9jdtKHQPkR419VMpSnyb (sample data only, not part of the codebase).
 
 **Approval:** Level 3 approved by project owner on 2026-11-20. Committed.
+
+## Level 4 — Backend foundation & API
+
+**What was built:** Express 5 server under `/api/v1` with security headers (helmet), CORS restricted to the frontend, request IDs, structured logging (pino, secrets redacted), a 1 MB JSON body limit, one response envelope, a central error handler, start-up validation of environment variables (zod), liveness and readiness health checks, and graceful shutdown. Shared response types live in `@hr/shared`.
+**Decisions:** D-010.
+**Issues found and fixed:** port 4000 is taken by another local project, so the API moved to 4100 (D-010). The server logged "listening" even when the port was taken (Express 5 passes the error to the `listen` callback); it now logs the error and exits with code 1.
+
+| Check                        | How                                                     | Result                                                    |
+| ---------------------------- | ------------------------------------------------------- | --------------------------------------------------------- |
+| All tests                    | `pnpm test`                                             | ✅ 69 / 69 (38 database + 31 new)                         |
+| Tests can fail               | turn off helmet, re-run                                 | ✅ exactly the security-header test failed; restored      |
+| Real server: health          | `pnpm dev:api`, GET `/api/v1/health`                    | ✅ 200 `{ data: { status: "ok" } }` + `X-Request-Id`      |
+| Real server: ready           | GET `/api/v1/health/ready`                              | ✅ 200, database up                                       |
+| Database stopped             | `docker compose stop postgres`, GET ready, then restart | ✅ 503 (no details leaked); liveness 200; ready 200 again |
+| Unknown route / invalid JSON | GET `/api/v1/requisitions`, POST broken JSON            | ✅ 404 `NOT_FOUND`, 400 `INVALID_JSON` in the envelope    |
+| Port already in use          | start a second copy                                     | ✅ clear error, exit code 1                               |
+| Typecheck / lint / format    | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`      | ✅                                                        |
+
+**Approval:** Level 4 approved by project owner on 2026-11-21. Committed.
