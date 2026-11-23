@@ -11,13 +11,14 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  ShieldCheck,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
-import type { ManagerQueueItem, Page, Permission } from '@hr/shared';
+import type { HrQueueItem, ManagerQueueItem, Page, Permission } from '@hr/shared';
 import { useAuth, useCurrentUser } from '../auth/AuthProvider';
 import { api } from '../lib/api';
 import { cn } from '../lib/utils';
@@ -30,7 +31,7 @@ interface NavItem {
   permission: Permission;
   end?: boolean;
   /** Show a count next to the item (e.g. requisitions waiting for this manager). */
-  badge?: 'managerPending';
+  badge?: 'managerPending' | 'hrPending';
 }
 
 export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
@@ -65,6 +66,18 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
       },
     ],
   },
+  {
+    title: 'HR',
+    items: [
+      {
+        to: '/hr-approvals',
+        label: 'HR approvals',
+        icon: ShieldCheck,
+        permission: 'requisition.hr_queue',
+        badge: 'hrPending',
+      },
+    ],
+  },
 ];
 
 export function AppLayout() {
@@ -80,7 +93,13 @@ export function AppLayout() {
     enabled: can('requisition.manager_queue'),
     select: (page) => page.total,
   });
-  const badges = { managerPending: managerPending.data ?? 0 };
+  const hrPending = useQuery({
+    queryKey: ['requisitions', 'hr-queue', 'pending', 'count'],
+    queryFn: () => api<Page<HrQueueItem>>('/requisitions/hr-queue?filter=pending&pageSize=1'),
+    enabled: can('requisition.hr_queue'),
+    select: (page) => page.total,
+  });
+  const badges = { managerPending: managerPending.data ?? 0, hrPending: hrPending.data ?? 0 };
 
   const sections = NAV_SECTIONS.map((s) => ({
     ...s,

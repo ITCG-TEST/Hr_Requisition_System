@@ -192,6 +192,7 @@ const TEMPLATES: [code: string, name: string][] = [
   ['REQ_HR_APPROVED', 'HR approved (to requester and manager)'],
   ['REQ_HR_REJECTED', 'HR rejected (to requester and manager)'],
   ['REQ_HR_CLARIFICATION', 'HR clarification required (to requester)'],
+  ['REQ_RESUBMITTED_TO_HR', 'Requester answered HR and resubmitted (to HR)'],
   ['RECRUITER_ASSIGNED', 'Recruiter assigned (to recruiter)'],
   ['INTERVIEW_SCHEDULED', 'Interview scheduled (to candidate and interviewer)'],
   ['INTERVIEW_FEEDBACK_SUBMITTED', 'Interview feedback submitted (to HR)'],

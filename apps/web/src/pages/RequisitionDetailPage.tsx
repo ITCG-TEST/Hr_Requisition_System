@@ -7,8 +7,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, Circle, X } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router';
 import type { RequisitionDetail } from '@hr/shared';
-import { useCurrentUser } from '../auth/AuthProvider';
-import { ManagerDecisionPanel } from '../components/ManagerDecisionPanel';
+import { useAuth, useCurrentUser } from '../auth/AuthProvider';
+import { DecisionPanel } from '../components/DecisionPanel';
 import { buttonVariants } from '../components/ui/button';
 import { Alert, Badge, Card, Spinner } from '../components/ui/display';
 import { api, ApiError } from '../lib/api';
@@ -26,7 +26,7 @@ import {
   RECRUITMENT_STATUS_LABEL,
 } from '../lib/format';
 import { cn } from '../lib/utils';
-import { latestChangeRequest } from './EditRequisitionPage';
+import { changeRequestTitle, latestChangeRequest, resubmitTarget } from './EditRequisitionPage';
 import { NotFoundPage } from './StatusPages';
 
 type StepState = 'done' | 'current' | 'failed' | 'todo';
@@ -75,6 +75,7 @@ export function RequisitionDetailPage() {
   const location = useLocation();
   const flash = location.state as { justSubmitted?: boolean; justResubmitted?: boolean } | null;
   const user = useCurrentUser();
+  const { can } = useAuth();
 
   const query = useQuery({
     queryKey: ['requisition', id],
@@ -113,6 +114,13 @@ export function RequisitionDetailPage() {
         <Link to="/approvals" className="text-sm text-primary underline-offset-4 hover:underline">
           Back to approvals
         </Link>
+      ) : r.requester.id !== user.id && can('requisition.hr_queue') ? (
+        <Link
+          to="/hr-approvals"
+          className="text-sm text-primary underline-offset-4 hover:underline"
+        >
+          Back to HR approvals
+        </Link>
       ) : (
         <Link to="/" className="text-sm text-primary underline-offset-4 hover:underline">
           Back to dashboard
@@ -120,19 +128,22 @@ export function RequisitionDetailPage() {
       )}
 
       {flash?.justResubmitted ? (
-        <Alert tone="info" title={`${r.requestNo} has been sent back to ${r.manager.name}`}>
-          Your changes are saved and your manager has been asked to review it again.
+        <Alert
+          tone="info"
+          title={`${r.requestNo} has been sent back to ${r.hrStatus === 'PENDING' && r.managerStatus === 'APPROVED' ? 'HR' : r.manager.name}`}
+        >
+          Your changes are saved and it will be reviewed again.
         </Alert>
       ) : null}
 
       {r.allowedActions.includes('RESUBMIT') ? (
-        <Alert tone="info" title={`${changeRequest?.actor ?? r.manager.name} asked for changes`}>
+        <Alert tone="info" title={changeRequestTitle(r)}>
           {changeRequest?.remarks ? <p>“{changeRequest.remarks}”</p> : null}
           <Link
             to={`/requisitions/${r.id}/edit`}
             className={cn(buttonVariants({ size: 'sm' }), 'mt-3')}
           >
-            Edit and resubmit
+            Edit and resubmit to {resubmitTarget(r)}
           </Link>
         </Alert>
       ) : null}
@@ -159,8 +170,9 @@ export function RequisitionDetailPage() {
       </header>
 
       {r.allowedActions.includes('MANAGER_DECIDE') ? (
-        <ManagerDecisionPanel requisition={r} />
+        <DecisionPanel requisition={r} stage="MANAGER" />
       ) : null}
+      {r.allowedActions.includes('HR_DECIDE') ? <DecisionPanel requisition={r} stage="HR" /> : null}
 
       <Card className="p-6">
         <h2 className="sr-only">Progress</h2>

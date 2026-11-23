@@ -6,13 +6,15 @@
  *   GET  /requisitions/mine                      my requisitions (filter, pages)     requisition.view_own
  *   GET  /requisitions/mine/summary              counts for the dashboard tiles      requisition.view_own
  *   GET  /requisitions/manager-queue             waiting for me / decided by me      requisition.manager_queue
+ *   GET  /requisitions/hr-queue                  waiting / question sent / decided   requisition.hr_queue
  *   GET  /requisitions/:id                       one requisition with its activity   requester / its manager / HR
  *   PUT  /requisitions/:id                       edit + resubmit after changes       the requester
  *   POST /requisitions/:id/manager-decision      approve / reject / ask for changes  the assigned manager
+ *   POST /requisitions/:id/hr-decision           approve / reject / ask a question   requisition.approve_hr
  */
 import { Router, type Request } from 'express';
 import { z } from 'zod';
-import { MANAGER_QUEUE_FILTERS, MY_REQUISITION_FILTERS } from '@hr/shared';
+import { HR_QUEUE_FILTERS, MANAGER_QUEUE_FILTERS, MY_REQUISITION_FILTERS } from '@hr/shared';
 import { currentUser, requirePermission } from '../auth/require-permission';
 import { notFound } from '../lib/errors';
 import type { RequisitionService } from '../requisitions/requisition-service';
@@ -27,6 +29,8 @@ const queueQuery = z.object({
   filter: z.enum(MANAGER_QUEUE_FILTERS).default('pending'),
   ...paging,
 });
+
+const hrQueueQuery = z.object({ filter: z.enum(HR_QUEUE_FILTERS).default('pending'), ...paging });
 
 /** A malformed id can never match a requisition: answer 404 like any unknown id. */
 function requisitionId(req: Request) {
@@ -61,6 +65,11 @@ export function requisitionsRouter(service: RequisitionService, workflow: Workfl
     res.json({ data: await workflow.managerQueue(currentUser(req), filter, page, pageSize) });
   });
 
+  router.get('/hr-queue', requirePermission('requisition.hr_queue'), async (req, res) => {
+    const { filter, page, pageSize } = hrQueueQuery.parse(req.query);
+    res.json({ data: await workflow.hrQueue(filter, page, pageSize) });
+  });
+
   router.get('/:id', async (req, res) => {
     res.json({ data: await service.getForViewer(req, currentUser(req), requisitionId(req)) });
   });
@@ -80,6 +89,12 @@ export function requisitionsRouter(service: RequisitionService, workflow: Workfl
       });
     },
   );
+
+  router.post('/:id/hr-decision', requirePermission('requisition.approve_hr'), async (req, res) => {
+    res.json({
+      data: await workflow.hrDecide(req, currentUser(req), requisitionId(req), req.body),
+    });
+  });
 
   return router;
 }

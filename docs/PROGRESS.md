@@ -15,7 +15,7 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 | 6     | Requisition APIs                                                           | ✅ Approved 2026-11-23 |
 | 7     | Employee interface                                                         | ✅ Approved 2026-11-23 |
 | 8     | Manager approval workflow                                                  | ✅ Approved 2026-11-23 |
-| 9     | HR approval workflow                                                       | ⏳                     |
+| 9     | HR approval workflow                                                       | ✅ Approved 2026-11-23 |
 | 10    | Recruiter assignment & vacancy tracking                                    | ⏳                     |
 | 11    | Email notifications (outbox + worker)                                      | ⏳                     |
 | 12+   | Candidates, Import, Referrals, Admin, Reports, Testing/Security/Deployment | ⏳                     |
@@ -181,6 +181,27 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 **Development database:** the real-server check created `HR-2026-0002` (approved by Dev Manager, now waiting for HR). `HR-2026-0001` is still waiting for Dev Manager, so the owner can try approving it.
 
 **Approval:** Level 8 approved by project owner on 2026-11-23. Committed (0204b58).
+
+## Level 9 — HR approval workflow
+
+**What was built:** API `GET /requisitions/hr-queue` (waiting / question sent / decided) and `POST /requisitions/:id/hr-decision` (approve for recruitment, reject, ask a question). The requester's resubmission now also handles HR's question: it goes back to HR only, with an optional answer. `HR_DECIDE` was added to `allowedActions`, plus the new email template `REQ_RESUBMITTED_TO_HR`. Web: an "HR approvals" menu item with a count of what's waiting, the HR approvals page, one shared decision box for manager and HR, an "HR asked a question" notice, and an "Your answer to HR" box on the edit page.
+**Decisions:** D-015 (includes the new "HR can't approve their own requisition" safeguard).
+**Issues found and fixed:**
+
+1. Screen tests failed at random on this machine, because several simulated browsers ran in parallel. Screen test files now run one after another, with longer wait limits. Three runs in a row passed.
+2. A Level 8 test assumed exactly one HR user. It now checks "every active HR user", because the Level 9 tests add a second HR person.
+
+| Check                     | How                                                                 | Result                                                    |
+| ------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------- |
+| All tests                 | `pnpm test`                                                         | ✅ 197 / 197 (157 API + 40 web)                           |
+| Tests can fail            | remove the "not your own requisition" check, re-run                 | ✅ exactly that test failed; restored                     |
+| Real servers              | raise → HR too early → manager → HR question → answer → HR approves | ✅ 409 too early; back to HR only; HR rounds 1 and 2 kept |
+| Development database      | `pnpm db:seed`                                                      | ✅ new template added (17 templates)                      |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`                  | ✅                                                        |
+
+**Development database:** `HR-2026-0003` is HR-approved and ready for recruitment. `HR-2026-0002` is waiting for HR, so the owner can try the HR screen. `HR-2026-0001` is waiting for Dev Manager.
+
+**Approval:** Level 9 approved by project owner on 2026-11-23. Committed. The "HR cannot approve their own requisition" safeguard is kept.
 
 ---
 

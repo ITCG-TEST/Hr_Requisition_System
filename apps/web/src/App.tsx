@@ -7,6 +7,7 @@
  *   /requisitions/:id      one requisition (manager decides here)
  *   /requisitions/:id/edit edit and resubmit after "changes requested"
  *   /approvals             manager: requisitions waiting for me
+ *   /hr-approvals          HR: requisitions approved by managers
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -17,6 +18,7 @@ import { AppLayout } from './components/AppLayout';
 import { ApiError } from './lib/api';
 import { DashboardPage } from './pages/DashboardPage';
 import { EditRequisitionPage } from './pages/EditRequisitionPage';
+import { HrQueuePage } from './pages/HrQueuePage';
 import { ManagerQueuePage } from './pages/ManagerQueuePage';
 import { NewRequisitionPage } from './pages/NewRequisitionPage';
 import { RequisitionDetailPage } from './pages/RequisitionDetailPage';
@@ -54,6 +56,14 @@ export const routes: RouteObject[] = [
             element: (
               <RequirePermission permission="requisition.create">
                 <EditRequisitionPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'hr-approvals',
+            element: (
+              <RequirePermission permission="requisition.hr_queue">
+                <HrQueuePage />
               </RequirePermission>
             ),
           },

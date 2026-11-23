@@ -1076,6 +1076,114 @@
       "reason": "Owner replied 'continue'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0073",
+      "date": "2026-11-23",
+      "level": "L9",
+      "type": "Feature",
+      "summary": "HR approval API: HR queue, HR decision, question loop back to HR only.",
+      "details": "GET /requisitions/hr-queue, POST /requisitions/:id/hr-decision. Only manager-approved requisitions (BR-003); remarks required except approve (BR-017); approve sets APPROVED_FOR_RECRUITMENT (BR-004); HR cannot decide on own requisition (403, audited); resubmit after a question returns to HR only with optional answer, manager approval stands (D-008); optimistic locking; one transaction with decision, history, emails and audit.",
+      "files": [
+        "apps/api/src/requisitions/workflow.ts",
+        "apps/api/src/routes/requisitions.ts",
+        "apps/api/src/requisitions/requisition-service.ts",
+        "apps/api/src/notifications/outbox.ts",
+        "packages/shared/src/requisition.ts"
+      ],
+      "reason": "Level 9: SRS HR approval stage.",
+      "requestedBy": "Owner (Level 9 plan)",
+      "verification": "hr-workflow.test.ts passed; flow checked on real servers."
+    },
+    {
+      "id": "CHG-0074",
+      "date": "2026-11-23",
+      "level": "L9",
+      "type": "Data",
+      "summary": "New email template REQ_RESUBMITTED_TO_HR (17 templates).",
+      "details": "Seed adds the template; DATABASE_DESIGN.md updated. Development database re-seeded (idempotent).",
+      "files": ["apps/api/prisma/seed.ts", "docs/database/DATABASE_DESIGN.md"],
+      "reason": "HR must be told when the requester answers their question.",
+      "requestedBy": "Claude (technical)",
+      "verification": "Seed reported 17 templates."
+    },
+    {
+      "id": "CHG-0075",
+      "date": "2026-11-23",
+      "level": "L9",
+      "type": "Feature",
+      "summary": "HR screens: HR approvals page, shared decision box, answering HR.",
+      "details": "HR approvals menu item with waiting count; HR approvals page (Waiting for HR / Question sent / Decided); DecisionPanel replaces ManagerDecisionPanel for both stages; requester notice \"HR asked a question\"; edit page shows \"Your answer to HR\" and \"Resubmit to HR\".",
+      "files": [
+        "apps/web/src/pages/HrQueuePage.tsx",
+        "apps/web/src/components/DecisionPanel.tsx",
+        "apps/web/src/components/ManagerDecisionPanel.tsx",
+        "apps/web/src/pages/RequisitionDetailPage.tsx",
+        "apps/web/src/pages/EditRequisitionPage.tsx",
+        "apps/web/src/pages/NewRequisitionPage.tsx",
+        "apps/web/src/components/AppLayout.tsx",
+        "apps/web/src/App.tsx",
+        "apps/web/src/lib/format.ts"
+      ],
+      "reason": "Approved prototype screen 5.",
+      "requestedBy": "Owner (Level 9 plan)",
+      "verification": "hr-approval.test.tsx passed."
+    },
+    {
+      "id": "CHG-0076",
+      "date": "2026-11-23",
+      "level": "L9",
+      "type": "Fix",
+      "summary": "Random screen-test timeouts; Level 8 test assumed a single HR user.",
+      "details": "Web test files run one after another with a 5-second wait limit and a 30-second test limit (three consecutive full runs passed). The manager approval test now expects an email to every active HR user.",
+      "files": [
+        "apps/web/vitest.config.ts",
+        "apps/web/src/test/setup.ts",
+        "apps/api/test/requisitions/manager-workflow.test.ts"
+      ],
+      "reason": "Tests must be reliable, not pass by luck.",
+      "requestedBy": "Claude (technical)",
+      "verification": "Full suite passed repeatedly."
+    },
+    {
+      "id": "CHG-0077",
+      "date": "2026-11-23",
+      "level": "L9",
+      "type": "Test",
+      "summary": "9 API and 4 web tests for HR approval; 197 in total.",
+      "details": "HR queue scope and permissions, approve/reject/question with emails and audit, too early (409), manager/employee/Admin 403, own requisition 403 audited, twice/stale 409, the full question loop back to HR only; web: HR menu count, queue, question needs text, approve payload, requester notice, answer sent.",
+      "files": [
+        "apps/api/test/requisitions/hr-workflow.test.ts",
+        "apps/web/src/pages/hr-approval.test.tsx",
+        "apps/web/src/pages/manager-approval.test.tsx"
+      ],
+      "reason": "Prove the HR stage follows the business rules.",
+      "requestedBy": "Owner (Level 9 plan)",
+      "verification": "197/197 passed; removing the own-requisition check failed exactly its test."
+    },
+    {
+      "id": "CHG-0078",
+      "date": "2026-11-23",
+      "level": "L9",
+      "type": "Docs",
+      "summary": "Level 9 docs: D-015, PROGRESS Level 9.",
+      "details": "Also records sample requisitions HR-2026-0003 (HR-approved) and HR-2026-0002 (waiting for HR).",
+      "files": ["docs/DECISIONS.md", "docs/PROGRESS.md"],
+      "reason": "Keep the docs in step with the code.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0079",
+      "date": "2026-11-23",
+      "level": "L9",
+      "type": "Docs",
+      "summary": "Level 9 approved; HR own-requisition safeguard kept; Level 9 committed.",
+      "details": "PROGRESS.md: Level 9 marked approved.",
+      "files": ["docs/PROGRESS.md"],
+      "reason": "Owner replied 'continue'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

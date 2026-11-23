@@ -11,8 +11,22 @@ import { api, ApiError } from '../lib/api';
 import { RequisitionForm } from './NewRequisitionPage';
 import { NotFoundPage } from './StatusPages';
 
+/** The latest "send it back" decision: the manager's changes, or HR's question. */
 export function latestChangeRequest(r: RequisitionDetail) {
-  return [...r.approvals].reverse().find((a) => a.decision === 'CHANGES_REQUESTED');
+  return [...r.approvals]
+    .reverse()
+    .find((a) => a.decision === 'CHANGES_REQUESTED' || a.decision === 'CLARIFICATION_REQUIRED');
+}
+
+/** Where a resubmission goes: back to HR only after an HR question (D-008), else the manager. */
+export function resubmitTarget(r: RequisitionDetail) {
+  return r.hrStatus === 'CLARIFICATION_REQUIRED' ? 'HR' : r.manager.name;
+}
+
+export function changeRequestTitle(r: RequisitionDetail) {
+  const ask = latestChangeRequest(r);
+  if (ask?.stage === 'HR') return `HR asked a question (${ask.actor})`;
+  return `${ask?.actor ?? r.manager.name} asked for changes`;
 }
 
 export function EditRequisitionPage() {
@@ -66,11 +80,11 @@ export function EditRequisitionPage() {
         </Link>
         <h1 className="text-[28px] font-bold">Edit and resubmit {r.requestNo}</h1>
         <p className="text-[15px] text-muted">
-          After you resubmit, it goes back to {r.manager.name} for another review.
+          After you resubmit, it goes back to {resubmitTarget(r)} for another review.
         </p>
       </header>
       {ask ? (
-        <Alert tone="info" title={`${ask.actor} asked for changes`}>
+        <Alert tone="info" title={changeRequestTitle(r)}>
           “{ask.remarks}”
         </Alert>
       ) : null}

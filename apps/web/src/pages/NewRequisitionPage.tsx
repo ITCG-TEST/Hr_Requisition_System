@@ -8,6 +8,7 @@
  */
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Controller, useForm, type FieldPath } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router';
 import {
@@ -100,6 +101,9 @@ export function RequisitionForm({
   const queryClient = useQueryClient();
   // Blockers are about raising a NEW request (e.g. no manager); an existing one keeps its manager.
   const blocked = !existing && options.blockers.length > 0;
+  // Edit mode: a short answer or note sent with the resubmission (e.g. the answer to HR).
+  const [responseNote, setResponseNote] = useState('');
+  const answeringHr = existing?.hrStatus === 'CLARIFICATION_REQUIRED';
 
   const form = useForm<RequisitionInput, unknown, RequisitionValidated>({
     resolver: zodResolver(requisitionInputSchema),
@@ -129,7 +133,11 @@ export function RequisitionForm({
       existing
         ? api<RequisitionDetail>(`/requisitions/${existing.id}`, {
             method: 'PUT',
-            body: { ...values, version: existing.version },
+            body: {
+              ...values,
+              version: existing.version,
+              responseNote: responseNote.trim() || undefined,
+            },
           })
         : api<RequisitionDetail>('/requisitions', { method: 'POST', body: values }),
     onSuccess: async (saved) => {
@@ -431,6 +439,30 @@ export function RequisitionForm({
         </Field>
       </Card>
 
+      {existing ? (
+        <Card className="p-6">
+          <Field
+            label={answeringHr ? 'Your answer to HR' : 'Note to your manager'}
+            hint={
+              answeringHr
+                ? 'Answer HR’s question here. It is shown in the requisition’s activity.'
+                : 'Optional. Say what you changed.'
+            }
+          >
+            {(id, d) => (
+              <Textarea
+                id={id}
+                rows={3}
+                maxLength={REQUISITION_LIMITS.maxRemarksLength}
+                aria-describedby={d}
+                value={responseNote}
+                onChange={(e) => setResponseNote(e.target.value)}
+              />
+            )}
+          </Field>
+        </Card>
+      ) : null}
+
       {serverError ? <Alert tone="danger">{serverError}</Alert> : null}
       {Object.keys(errors).length > 0 && formState.isSubmitted ? (
         <Alert tone="danger">Please correct the highlighted fields.</Alert>
@@ -446,9 +478,11 @@ export function RequisitionForm({
         <Button type="submit" disabled={blocked || submit.isPending}>
           {submit.isPending
             ? 'Submitting…'
-            : existing
-              ? 'Resubmit to manager'
-              : 'Submit to manager'}
+            : answeringHr
+              ? 'Resubmit to HR'
+              : existing
+                ? 'Resubmit to manager'
+                : 'Submit to manager'}
         </Button>
       </div>
     </form>

@@ -104,10 +104,14 @@ export function allowedActions(
   ) {
     actions.push('MANAGER_DECIDE');
   }
+  if (has('requisition.approve_hr') && r.hrStatus === 'PENDING' && r.requesterId !== viewer.id) {
+    actions.push('HR_DECIDE');
+  }
   if (
     r.requesterId === viewer.id &&
     has('requisition.create') &&
-    r.managerStatus === 'CHANGES_REQUESTED'
+    (r.managerStatus === 'CHANGES_REQUESTED' ||
+      (r.managerStatus === 'APPROVED' && r.hrStatus === 'CLARIFICATION_REQUIRED'))
   ) {
     actions.push('RESUBMIT');
   }

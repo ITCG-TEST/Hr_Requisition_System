@@ -185,9 +185,11 @@ export interface RequisitionSummary {
 /**
  * What the viewer may do right now (computed by the server for the viewer):
  *   MANAGER_DECIDE  the assigned manager may approve / reject / ask for changes
- *   RESUBMIT        the requester may edit and send it back after "changes requested"
+ *   HR_DECIDE       HR may approve for recruitment / reject / ask the requester a question
+ *   RESUBMIT        the requester may edit and send it back (after "changes requested" by the
+ *                   manager, or a question from HR)
  */
-export const REQUISITION_ACTIONS = ['MANAGER_DECIDE', 'RESUBMIT'] as const;
+export const REQUISITION_ACTIONS = ['MANAGER_DECIDE', 'HR_DECIDE', 'RESUBMIT'] as const;
 export type RequisitionAction = (typeof REQUISITION_ACTIONS)[number];
 
 export interface RequisitionDetail extends RequisitionSummary {
@@ -284,3 +286,50 @@ export interface ManagerQueueItem extends RequisitionSummary {
   managerCycle: number;
   requirementReceivedAt: string;
 }
+
+// ---------------------------------------------------------------------------
+// HR approval (Level 9)
+// ---------------------------------------------------------------------------
+
+export const HR_DECISIONS = ['APPROVED', 'REJECTED', 'CLARIFICATION_REQUIRED'] as const;
+export type HrDecision = (typeof HR_DECISIONS)[number];
+
+/** POST /api/v1/requisitions/:id/hr-decision — BR-017: remarks required unless approving. */
+export const hrDecisionSchema = z
+  .object({
+    decision: z.enum(HR_DECISIONS, 'Choose approve, reject or ask a question'),
+    remarks: z
+      .string()
+      .trim()
+      .max(REQUISITION_LIMITS.maxRemarksLength, 'Remarks are too long')
+      .optional(),
+    version: z.number().int().positive(),
+  })
+  .superRefine((input, ctx) => {
+    if (input.decision !== 'APPROVED' && !input.remarks) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['remarks'],
+        message:
+          input.decision === 'REJECTED'
+            ? 'Please say why you are rejecting it'
+            : 'Please write your question for the requester',
+      });
+    }
+  });
+
+export const HR_QUEUE_FILTERS = ['pending', 'clarification', 'decided'] as const;
+export type HrQueueFilter = (typeof HR_QUEUE_FILTERS)[number];
+
+/** One row in HR's approval queue. */
+export interface HrQueueItem extends RequisitionSummary {
+  requesterName: string;
+  managerName: string;
+  /** Which HR review round this is (2+ = answered a question from HR). */
+  hrCycle: number;
+}
+
+/** Optional note sent with a resubmission ("answer to HR", "what I changed"). */
+export const resubmitNoteSchema = z.object({
+  responseNote: z.string().trim().max(REQUISITION_LIMITS.maxRemarksLength).optional(),
+});

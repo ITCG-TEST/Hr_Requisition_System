@@ -209,6 +209,19 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-015 — HR approval workflow (Level 9)
+
+**Date:** 2026-11-23 · **Status:** Accepted (Level 9)
+
+- **Only manager-approved requisitions reach HR (BR-003).** Deciding earlier is refused (409), and the HR queue never lists them.
+- **HR decisions:** approve for recruitment (remarks optional), reject or ask the requester a question (remarks required, BR-017). Approving sets `recruitment_status = APPROVED_FOR_RECRUITMENT` (BR-004). Assigning a recruiter and publishing the vacancy are Level 10.
+- **Emails queued:** approved or rejected → requester and manager (`REQ_HR_APPROVED` / `REQ_HR_REJECTED`). Question → requester (`REQ_HR_CLARIFICATION`). Answer → every active HR user (new template **`REQ_RESUBMITTED_TO_HR`**, added to the seed; 17 templates).
+- **Question loop goes back to HR only (D-008):** the manager's approval stands and the HR round increases. The requester can add an answer (`responseNote`), which is kept in the requisition's history.
+- **Separation of duties (new safeguard, owner may remove):** an HR user cannot decide on a requisition they raised themselves (403, audited). Another HR user must decide.
+- **Single HR role (SRS Q4 default):** any user with `requisition.approve_hr` may decide. There is no separate "HR approver" yet.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

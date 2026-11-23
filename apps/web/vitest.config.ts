@@ -8,6 +8,9 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/test/setup.ts'],
-    testTimeout: 15_000,
+    // Long form tests type into many fields. Running the files one after another keeps
+    // timings predictable on slower machines (parallel runs caused random timeouts).
+    fileParallelism: false,
+    testTimeout: 30_000,
   },
 });

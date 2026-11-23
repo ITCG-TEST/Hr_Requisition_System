@@ -117,7 +117,13 @@ describe('manager decision', () => {
     const emails = await prisma.notificationOutbox.findMany({
       where: { relatedEntityId: r.id, templateCode: 'REQ_MANAGER_APPROVED' },
     });
-    expect(emails.map((e) => e.recipientEmail)).toEqual(['hr@dev.example.com']);
+    // Every active HR user is emailed (other test files may add HR users).
+    const hrUsers = await prisma.user.findMany({
+      where: { isActive: true, roles: { some: { role: { code: 'HR' } } } },
+      select: { email: true },
+    });
+    expect(emails.map((e) => e.recipientEmail).sort()).toEqual(hrUsers.map((u) => u.email).sort());
+    expect(emails.map((e) => e.recipientEmail)).toContain('hr@dev.example.com');
     expect((await auditFor(res)).map((a) => a.action)).toContain('requisition.manager_decided');
   });
 

@@ -17,7 +17,8 @@ export type RequisitionTemplate =
   | 'REQ_CHANGES_REQUESTED'
   | 'REQ_HR_APPROVED'
   | 'REQ_HR_REJECTED'
-  | 'REQ_HR_CLARIFICATION';
+  | 'REQ_HR_CLARIFICATION'
+  | 'REQ_RESUBMITTED_TO_HR';
 
 export async function queueRequisitionEmail(
   tx: Prisma.TransactionClient,

@@ -136,7 +136,7 @@ describe('changes requested → edit and resubmit', () => {
     renderApp(`/requisitions/${asked.id}`, { signedInAs: 'DEV-0004' });
     expect(await screen.findByText('Dev Manager asked for changes')).toBeInTheDocument();
     expect(screen.getByText('“Please make it 2 vacancies”')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Edit and resubmit' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Edit and resubmit to Dev Manager' })).toHaveAttribute(
       'href',
       `/requisitions/${asked.id}/edit`,
     );

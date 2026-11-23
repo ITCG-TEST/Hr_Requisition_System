@@ -1,25 +1,59 @@
 /**
- * The manager's decision box on a requisition (prototype screen 4):
- * approve (goes to HR) · ask for changes · reject. Remarks are required for
- * the last two (BR-017) — checked here for instant feedback, and by the API.
+ * The decision box on a requisition, for both approval stages:
+ *
+ *   MANAGER (Level 8): approve (goes to HR) · ask for changes · reject
+ *   HR      (Level 9): approve for recruitment · ask the requester a question · reject
+ *
+ * Remarks are required for everything except approving (BR-017) — checked here
+ * for instant feedback, and again by the API.
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
-import { managerDecisionSchema, type ManagerDecision, type RequisitionDetail } from '@hr/shared';
+import { hrDecisionSchema, managerDecisionSchema, type RequisitionDetail } from '@hr/shared';
 import { api, ApiError } from '../lib/api';
 import { Button } from './ui/button';
 import { Alert, Card } from './ui/display';
 import { Textarea } from './ui/form-controls';
 
-export function ManagerDecisionPanel({ requisition }: { requisition: RequisitionDetail }) {
+const STAGES = {
+  MANAGER: {
+    endpoint: 'manager-decision',
+    schema: managerDecisionSchema,
+    returnDecision: 'CHANGES_REQUESTED',
+    approveLabel: 'Approve and send to HR',
+    returnLabel: 'Ask for changes',
+    remarksHint: '(required to reject or ask for changes)',
+    intro: (r: RequisitionDetail) =>
+      `${r.requester.name} reports to you. Approving sends it to HR.`,
+  },
+  HR: {
+    endpoint: 'hr-decision',
+    schema: hrDecisionSchema,
+    returnDecision: 'CLARIFICATION_REQUIRED',
+    approveLabel: 'Approve for recruitment',
+    returnLabel: 'Ask requester a question',
+    remarksHint: '(required to reject or ask a question)',
+    intro: (r: RequisitionDetail) =>
+      `Approved by ${r.manager.name}. Approving lets recruitment start; ${r.requester.name} and ${r.manager.name} are emailed.`,
+  },
+} as const;
+
+export function DecisionPanel({
+  requisition,
+  stage,
+}: {
+  requisition: RequisitionDetail;
+  stage: keyof typeof STAGES;
+}) {
+  const config = STAGES[stage];
   const queryClient = useQueryClient();
   const remarksId = useId();
   const [remarks, setRemarks] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);
 
   const decide = useMutation({
-    mutationFn: (decision: ManagerDecision) =>
-      api<RequisitionDetail>(`/requisitions/${requisition.id}/manager-decision`, {
+    mutationFn: (decision: string) =>
+      api<RequisitionDetail>(`/requisitions/${requisition.id}/${config.endpoint}`, {
         method: 'POST',
         body: { decision, remarks: remarks.trim() || undefined, version: requisition.version },
       }),
@@ -35,8 +69,8 @@ export function ManagerDecisionPanel({ requisition }: { requisition: Requisition
     },
   });
 
-  function submit(decision: ManagerDecision) {
-    const check = managerDecisionSchema.safeParse({
+  function submit(decision: string) {
+    const check = config.schema.safeParse({
       decision,
       remarks: remarks.trim() || undefined,
       version: requisition.version,
@@ -53,15 +87,14 @@ export function ManagerDecisionPanel({ requisition }: { requisition: Requisition
   return (
     <Card className="flex flex-col gap-4 border-primary/40 p-6">
       <div>
-        <h2 className="text-lg font-semibold">Your decision</h2>
-        <p className="text-sm text-muted">
-          {requisition.requester.name} reports to you. Approving sends it to HR.
-        </p>
+        <h2 className="text-lg font-semibold">
+          {stage === 'HR' ? 'HR decision' : 'Your decision'}
+        </h2>
+        <p className="text-sm text-muted">{config.intro(requisition)}</p>
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor={remarksId} className="text-sm font-semibold">
-          Remarks{' '}
-          <span className="font-normal text-muted">(required to reject or ask for changes)</span>
+          Remarks <span className="font-normal text-muted">{config.remarksHint}</span>
         </label>
         <Textarea
           id={remarksId}
@@ -87,11 +120,11 @@ export function ManagerDecisionPanel({ requisition }: { requisition: Requisition
         <Button variant="danger" disabled={busy} onClick={() => submit('REJECTED')}>
           Reject
         </Button>
-        <Button variant="outline" disabled={busy} onClick={() => submit('CHANGES_REQUESTED')}>
-          Ask for changes
+        <Button variant="outline" disabled={busy} onClick={() => submit(config.returnDecision)}>
+          {config.returnLabel}
         </Button>
         <Button disabled={busy} onClick={() => submit('APPROVED')}>
-          {busy ? 'Saving…' : 'Approve and send to HR'}
+          {busy ? 'Saving…' : config.approveLabel}
         </Button>
       </div>
     </Card>
