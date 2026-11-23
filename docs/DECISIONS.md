@@ -167,6 +167,21 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-012 — Requisition API rules (Level 6)
+
+**Date:** 2026-11-23 · **Status:** Accepted (Level 6)
+
+- **No drafts.** The approved design has no draft status, so `POST /requisitions` raises **and** submits in one step. The number, requisition, `SUBMITTED` history, the email to the manager (outbox) and the audit row are saved in **one transaction**.
+- **Server decides the sensitive fields.** Requester, department, reporting manager, dates, statuses and the request number come from the server. Anything the browser sends for them is ignored.
+- **The year in `HR-2026-0001` and the requisition date follow the company time zone** (`default_time_zone` setting, Asia/Kolkata).
+- **Limits:** 1–100 vacancies; experience 0–50 years in half-year steps; at most 30 skills (duplicates removed, ignoring case); currency must be in the `allowed_currencies` setting. Chosen list values must exist **and be active**.
+- **422 `BUSINESS_RULE`** when the request is valid but a rule stops it, e.g. no reporting manager. The form-options endpoint warns about this in advance (`blockers`).
+- **Not allowed to see it → 404, not 403**, so people can't discover which requisitions exist. The attempt is still audited (`requisition.view_denied`). The requester, the assigned manager and HR may open a requisition. Admin may not (SEC-004).
+- **Editing and resubmitting** after "changes requested" (manager) or "clarification required" (HR) is built with those decisions in Levels 8 and 9.
+- **Tests use their own database** (`hr_recruitment_test`, rebuilt every run). Requisition history can't be deleted by design, so tests must never write to the development database. The reset only ever drops a database whose name ends in `_test`.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

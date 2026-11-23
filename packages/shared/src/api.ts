@@ -17,6 +17,7 @@ export const ERROR_CODES = [
   'FORBIDDEN',
   'NOT_FOUND',
   'CONFLICT',
+  'BUSINESS_RULE',
   'SERVICE_UNAVAILABLE',
   'INTERNAL_ERROR',
 ] as const;

@@ -12,7 +12,7 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 | 3     | Database implementation (Prisma, migrations, seed)                         | ✅ Approved 2026-11-20 |
 | 4     | Backend foundation & API (Express, errors, health)                         | ✅ Approved 2026-11-21 |
 | 5     | Authentication (Entra + dev mode) & RBAC                                   | ✅ Approved 2026-11-23 |
-| 6     | Requisition APIs                                                           | ⏳                     |
+| 6     | Requisition APIs                                                           | ✅ Approved 2026-11-23 |
 | 7     | Employee interface                                                         | ⏳                     |
 | 8     | Manager approval workflow                                                  | ⏳                     |
 | 9     | HR approval workflow                                                       | ⏳                     |
@@ -125,3 +125,24 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 
 **Approval:** Level 5 approved by project owner on 2026-11-23. Committed.
 **Open:** who registers the two Microsoft Entra apps (docs/auth/ENTRA_SETUP.md), and when. Development continues in dev mode.
+
+## Level 6 — Requisition APIs
+
+**What was built:** `GET /requisitions/form-options`, `POST /requisitions` (raise and submit), `GET /requisitions/mine` (open/closed filter, paging) and `GET /requisitions/:id` (requester, assigned manager or HR). Request numbers `HR-YYYY-NNNN` are safe under concurrency, the year follows India time, one transaction covers number, history, email outbox and audit, and the shared validation rules can be reused by the frontend. Tests now run against a separate, auto-rebuilt test database.
+**Decisions:** D-012.
+**Removed during the level:** a "replacing whom?" field from the prototype. The approved database has no column for it, so it is waiting for the owner's decision.
+
+| Check                     | How                                                        | Result                                                    |
+| ------------------------- | ---------------------------------------------------------- | --------------------------------------------------------- |
+| All tests                 | `pnpm test` (separate test database, rebuilt each run)     | ✅ 132 / 132 (101 earlier + 31 new)                       |
+| Tests can fail            | let anyone open any requisition, re-run                    | ✅ exactly the 2 "must not see it" tests failed; restored |
+| Concurrency               | 10 submissions at the same moment                          | ✅ 10 different, consecutive numbers                      |
+| Nothing saved on refusal  | submit without a reporting manager                         | ✅ 422; no row; request number not used up                |
+| India-time year           | 00:30 IST on 1 Jan 2027 (still 31 Dec in UTC)              | ✅ year 2027                                              |
+| Real server               | raise as Dev Employee; open as Dev Manager / other manager | ✅ `HR-2026-0001` created; 200 / 404                      |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`         | ✅                                                        |
+
+**Development database note:** the real-server check created one sample requisition, `HR-2026-0001` (Dev Employee → Dev Manager, pending).
+
+**Approval:** Level 6 approved by project owner on 2026-11-23. Committed.
+**Open:** whether to add a "replacing whom?" field for replacement hires (needs a small database change).

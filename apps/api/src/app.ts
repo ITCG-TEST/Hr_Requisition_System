@@ -24,6 +24,8 @@ import { requestLogging } from './http/request-logging';
 import type { Logger } from './lib/logger';
 import { devUsersRouter, meRouter } from './routes/auth';
 import { healthRouter, type DatabaseCheck } from './routes/health';
+import { requisitionsRouter } from './routes/requisitions';
+import { createRequisitionService } from './requisitions/requisition-service';
 
 export const API_PREFIX = '/api/v1';
 export const JSON_BODY_LIMIT = '1mb';
@@ -70,6 +72,7 @@ export function createApp(deps: AppDeps) {
     }),
   );
   app.use(`${API_PREFIX}/auth`, meRouter());
+  app.use(`${API_PREFIX}/requisitions`, requisitionsRouter(createRequisitionService(prisma)));
   if (deps.protectedRoutes) app.use(API_PREFIX, deps.protectedRoutes);
 
   app.use(notFoundHandler);

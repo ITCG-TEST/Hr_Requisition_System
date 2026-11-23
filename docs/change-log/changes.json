@@ -731,6 +731,101 @@
       "reason": "Owner approved Level 5 ('continue').",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0052",
+      "date": "2026-11-23",
+      "level": "L6",
+      "type": "Feature",
+      "summary": "Requisition API: form options, raise and submit, my requisitions, view one.",
+      "details": "GET /requisitions/form-options, POST /requisitions, GET /requisitions/mine, GET /requisitions/:id. One transaction writes the request number, requisition, SUBMITTED history, REQ_SUBMITTED outbox email to the manager and the audit row. Access: requester, assigned manager, HR; others get 404 (audited).",
+      "files": [
+        "apps/api/src/requisitions/requisition-service.ts",
+        "apps/api/src/routes/requisitions.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/audit/audit-log.ts",
+        "apps/api/src/lib/errors.ts"
+      ],
+      "reason": "Level 6: employees can raise requisitions and follow them (SRS FR-REQ).",
+      "requestedBy": "Owner (Level 6 plan)",
+      "verification": "requisitions.test.ts passed; real server created HR-2026-0001."
+    },
+    {
+      "id": "CHG-0053",
+      "date": "2026-11-23",
+      "level": "L6",
+      "type": "Feature",
+      "summary": "Concurrency-safe request numbers HR-YYYY-NNNN with the year in company time.",
+      "details": "Atomic id_counters upsert inside the submission transaction; the number is given back if the submission fails. Company date and year come from the default_time_zone setting.",
+      "files": [
+        "apps/api/src/requisitions/request-number.ts",
+        "apps/api/src/lib/company-time.ts",
+        "apps/api/src/lib/settings.ts"
+      ],
+      "reason": "FR-REQ-005/006; D-007 time zone.",
+      "requestedBy": "Owner (Level 6 plan)",
+      "verification": "10 simultaneous submissions got 10 consecutive numbers; 00:30 IST on 1 January counts as the new year."
+    },
+    {
+      "id": "CHG-0054",
+      "date": "2026-11-23",
+      "level": "L6",
+      "type": "Feature",
+      "summary": "Shared requisition validation rules and types (used by API now, by the web form in Level 7).",
+      "details": "requisitionInputSchema (required fields, limits, experience and budget ranges, skill de-duplication), status enums, response types, new error code BUSINESS_RULE (422). zod added to @hr/shared.",
+      "files": [
+        "packages/shared/src/requisition.ts",
+        "packages/shared/src/index.ts",
+        "packages/shared/src/api.ts",
+        "packages/shared/package.json",
+        "pnpm-lock.yaml"
+      ],
+      "reason": "The browser and server check a form the same way.",
+      "requestedBy": "Claude (technical)",
+      "verification": "Validation tests passed."
+    },
+    {
+      "id": "CHG-0055",
+      "date": "2026-11-23",
+      "level": "L6",
+      "type": "Test",
+      "summary": "Tests use a separate database rebuilt on every run; 31 new requisition tests (132 in total).",
+      "details": "global-setup drops and recreates hr_recruitment_test (guard: name must end in _test), applies migrations and runs the seed; setup-env points DATABASE_URL at it. New tests: form options, submission and its outbox/audit/history, validation, deactivated list values, no-manager refusal without side effects, concurrency, my list, access rules, company time.",
+      "files": [
+        "apps/api/test/global-setup.ts",
+        "apps/api/test/test-database.ts",
+        "apps/api/test/setup-env.ts",
+        "apps/api/vitest.config.ts",
+        "apps/api/test/requisitions/requisitions.test.ts",
+        "apps/api/test/requisitions/company-time.test.ts"
+      ],
+      "reason": "Requisition history cannot be deleted by design, so tests must not write to the development database.",
+      "requestedBy": "Claude (technical)",
+      "verification": "132/132 passed; allowing everyone to view made exactly 2 tests fail."
+    },
+    {
+      "id": "CHG-0056",
+      "date": "2026-11-23",
+      "level": "L6",
+      "type": "Docs",
+      "summary": "Level 6 docs: D-012, README test section, PROGRESS Level 6.",
+      "details": "Also records the sample requisition HR-2026-0001 created in the development database during verification.",
+      "files": ["docs/DECISIONS.md", "README.md", "docs/PROGRESS.md"],
+      "reason": "Keep the docs in step with the code.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0057",
+      "date": "2026-11-23",
+      "level": "L6",
+      "type": "Docs",
+      "summary": "Level 6 approved by the owner; progress updated, Level 6 committed, Word change log rebuilt.",
+      "details": "PROGRESS.md: Level 6 marked approved; \"replacing whom?\" field recorded as an open question. Change_Audit_Log.docx regenerated (was blocked while open in WPS).",
+      "files": ["docs/PROGRESS.md", "docs/Change_Audit_Log.docx"],
+      "reason": "Owner approved Level 6 ('continue, approved').",
+      "requestedBy": "Owner",
+      "verification": "git commit created; Word file contains every entry."
     }
   ]
 }

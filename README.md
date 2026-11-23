@@ -34,6 +34,12 @@ Sign-in: in development (`AUTH_MODE=dev`) the app sends the chosen test user's e
 in the `X-Dev-User` header (`GET /api/v1/auth/dev-users` lists them). Production uses Microsoft
 sign-in (`AUTH_MODE=entra`). Setup: [docs/auth/ENTRA_SETUP.md](docs/auth/ENTRA_SETUP.md).
 
+## Tests
+
+`pnpm test` runs all automated tests. Database tests use a **separate database**,
+`hr_recruitment_test`, which is dropped and rebuilt (migrations + seed) at the start of
+every run, so your development data is never touched. Docker must be running.
+
 ## Repository layout
 
 ```
