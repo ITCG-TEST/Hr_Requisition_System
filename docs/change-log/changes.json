@@ -1064,6 +1064,18 @@
       "reason": "Owner requested Modules 2 and 3 with inspection first.",
       "requestedBy": "Owner",
       "verification": "Awaiting owner review."
+    },
+    {
+      "id": "CHG-0072",
+      "date": "2026-11-23",
+      "level": "L8",
+      "type": "Docs",
+      "summary": "Level 8 and M1 approved; Phase 2 working decisions recorded.",
+      "details": "Level 8 code committed as 0204b58. PROGRESS.md: Level 8 and M1 approved; decisions A, B, C, D, F, H adopted as recommended; E and G open.",
+      "files": ["docs/PROGRESS.md"],
+      "reason": "Owner replied 'continue'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

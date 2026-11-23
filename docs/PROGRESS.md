@@ -14,7 +14,7 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 | 5     | Authentication (Entra + dev mode) & RBAC                                   | ✅ Approved 2026-11-23 |
 | 6     | Requisition APIs                                                           | ✅ Approved 2026-11-23 |
 | 7     | Employee interface                                                         | ✅ Approved 2026-11-23 |
-| 8     | Manager approval workflow                                                  | 🟡 Awaiting review     |
+| 8     | Manager approval workflow                                                  | ✅ Approved 2026-11-23 |
 | 9     | HR approval workflow                                                       | ⏳                     |
 | 10    | Recruiter assignment & vacancy tracking                                    | ⏳                     |
 | 11    | Email notifications (outbox + worker)                                      | ⏳                     |
@@ -180,7 +180,7 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 
 **Development database:** the real-server check created `HR-2026-0002` (approved by Dev Manager, now waiting for HR). `HR-2026-0001` is still waiting for Dev Manager, so the owner can try approving it.
 
-**Pending:** Owner review.
+**Approval:** Level 8 approved by project owner on 2026-11-23. Committed (0204b58).
 
 ---
 
@@ -188,20 +188,20 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 
 Requested by the owner on 2026-11-23. The levels are numbered **M1–M10** so they don't clash with the Module 1 levels above. Same process: Explain → Plan → Implement → Show → Test → Verify → wait for approval.
 
-| Level | Scope                                                 | Status             |
-| ----- | ----------------------------------------------------- | ------------------ |
-| M1    | Existing project inspection                           | 🟡 Awaiting review |
-| M2    | Module architecture                                   | ⏳                 |
-| M3    | Database changes (ERD, migrations after approval)     | ⏳                 |
-| M4–M5 | Module 2 frontend and backend (order to be confirmed) | ⏳                 |
-| M6–M7 | Module 3 frontend and backend (order to be confirmed) | ⏳                 |
-| M8    | Integration                                           | ⏳                 |
-| M9    | Testing and security                                  | ⏳                 |
-| M10   | Documentation and handover                            | ⏳                 |
+| Level | Scope                                                 | Status                 |
+| ----- | ----------------------------------------------------- | ---------------------- |
+| M1    | Existing project inspection                           | ✅ Approved 2026-11-23 |
+| M2    | Module architecture                                   | ⏳                     |
+| M3    | Database changes (ERD, migrations after approval)     | ⏳                     |
+| M4–M5 | Module 2 frontend and backend (order to be confirmed) | ⏳                     |
+| M6–M7 | Module 3 frontend and backend (order to be confirmed) | ⏳                     |
+| M8    | Integration                                           | ⏳                     |
+| M9    | Testing and security                                  | ⏳                     |
+| M10   | Documentation and handover                            | ⏳                     |
 
 ## M1 — Inspection findings (summary)
 
 - **Already in the database (Level 3, approved design):** `candidates` (central, with `origin` DIRECT / REFERRAL / IMPORT and normalised email/phone indexes), `candidate_requisitions` (one candidate ↔ many requisitions, legacy rows without a requisition, `referral_id`, `import_record_id`), `import_batches`, `import_records` (original row JSON, mapped JSON, errors, possible duplicate, verification status), `import_verification_history`, `referrals` (REF numbers, both categories, consent, status, link to candidate), `referral_status_history` (with `visible_to_referrer`), `documents` (resumes, import files) and the email templates `REFERRAL_SUBMITTED`, `REFERRAL_STATUS_UPDATED`, `REMINDER_PENDING_VERIFICATION`, `REMINDER_PENDING_APPROVAL`. The permissions `candidate.manage`, `candidate.view_confidential`, `import.manage`, `referral.create`, `referral.view_own` and `referral.manage` exist.
 - **Gaps (small, additive changes):** a "Duplicate / Linked" verification outcome; a verification status for candidates created outside imports (policy needed); several preferred locations on a referral (currently one); recording HR's per-row choice during import preview (link / skip / process); a candidate-number generator (`CAN-YYYY-NNNN`, prefix already planned).
 - **Depends on Module 1 work not yet built:** HR approval (Level 9), recruiter assignment and publishing (Level 10), candidate / application management, the email-sending worker (Level 11), file storage (SharePoint / local).
-- **Owner decisions needed:** listed in the M1 report (design colours, level order, finishing Module 1 first, verification policy for manual records, multi-location referrals, escalation rules, cancellation rights, Admin access to Module 2).
+- **Owner decisions (2026-11-23, owner replied "continue" to the recommendations):** A — keep the ITCG teal design; B — backend before screens within each module; C — finish Module 1 Levels 9–10 before M2; D — HR-created candidates need no second verification by default (Admin setting); F — reminders now, escalation later when rules are defined (SRS Q12); H — Admin has no candidate access by default, granted per role if needed. **Still open:** E — several preferred locations on a referral; G — who may cancel a requisition.
