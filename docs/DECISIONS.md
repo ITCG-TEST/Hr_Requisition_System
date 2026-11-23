@@ -196,6 +196,19 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-014 — Manager approval workflow (Level 8)
+
+**Date:** 2026-11-23 · **Status:** Accepted (Level 8)
+
+- **Only the assigned manager decides (BR-001).** Someone who can see the requisition (the requester, HR) gets **403**. Anyone else gets **404**. Both are audited as DENIED. The manager role alone is not enough: the requisition's `manager_id` must be the signed-in user.
+- **Decisions:** approve (remarks optional), reject or ask for changes (remarks required, BR-017). Approving starts HR's turn (`hr_status = PENDING`, BR-003). One transaction writes the status, the decision row (stage, round), the history, the emails and the audit row.
+- **Emails queued:** approved → every active HR user (`REQ_MANAGER_APPROVED`). Rejected → requester (`REQ_MANAGER_REJECTED`). Changes requested → requester (`REQ_CHANGES_REQUESTED`), each with the manager's remarks. Resubmitted → manager again (`REQ_SUBMITTED`, next round).
+- **Resubmission goes back to the same manager** (SRS Q3 default: the approval stays with the original manager unless Admin reassigns). The round number increases. Earlier rounds' decisions are kept, and the history records each changed field with its old and new value.
+- **Two people at once:** every action carries the `version` the person saw. If it changed meanwhile, the answer is **409** "changed by someone else, please reload", and nothing is saved. A test clicks approve, reject and approve at the same moment: exactly one is saved.
+- **The web app never acts on its own.** It shows buttons from `allowedActions`, computed by the server for the viewer, and the server checks again on every action.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

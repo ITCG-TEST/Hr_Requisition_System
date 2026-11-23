@@ -5,11 +5,21 @@
  * so an employee never sees Manager or HR sections. Later levels add their
  * items to NAV_SECTIONS.
  */
-import { FilePlus2, LayoutDashboard, LogOut, Menu, X, type LucideIcon } from 'lucide-react';
+import {
+  ClipboardCheck,
+  FilePlus2,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
-import type { Permission } from '@hr/shared';
+import type { ManagerQueueItem, Page, Permission } from '@hr/shared';
 import { useAuth, useCurrentUser } from '../auth/AuthProvider';
+import { api } from '../lib/api';
 import { cn } from '../lib/utils';
 import { Button } from './ui/button';
 
@@ -19,6 +29,8 @@ interface NavItem {
   icon: LucideIcon;
   permission: Permission;
   end?: boolean;
+  /** Show a count next to the item (e.g. requisitions waiting for this manager). */
+  badge?: 'managerPending';
 }
 
 export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
@@ -41,6 +53,18 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
       },
     ],
   },
+  {
+    title: 'Manager',
+    items: [
+      {
+        to: '/approvals',
+        label: 'Approvals',
+        icon: ClipboardCheck,
+        permission: 'requisition.manager_queue',
+        badge: 'managerPending',
+      },
+    ],
+  },
 ];
 
 export function AppLayout() {
@@ -48,6 +72,15 @@ export function AppLayout() {
   const { can, signOut, state } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const isDev = state.status === 'signedIn' && state.mode === 'dev';
+
+  const managerPending = useQuery({
+    queryKey: ['requisitions', 'manager-queue', 'pending', 'count'],
+    queryFn: () =>
+      api<Page<ManagerQueueItem>>('/requisitions/manager-queue?filter=pending&pageSize=1'),
+    enabled: can('requisition.manager_queue'),
+    select: (page) => page.total,
+  });
+  const badges = { managerPending: managerPending.data ?? 0 };
 
   const sections = NAV_SECTIONS.map((s) => ({
     ...s,
@@ -110,7 +143,13 @@ export function AppLayout() {
                 }
               >
                 <item.icon className="size-4" aria-hidden />
-                {item.label}
+                <span className="flex-1">{item.label}</span>
+                {item.badge && badges[item.badge] > 0 ? (
+                  <span className="min-w-6 rounded-full bg-primary px-1.5 text-center text-xs leading-5 font-semibold text-white">
+                    {badges[item.badge]}
+                    <span className="sr-only"> waiting</span>
+                  </span>
+                ) : null}
               </NavLink>
             ))}
           </div>

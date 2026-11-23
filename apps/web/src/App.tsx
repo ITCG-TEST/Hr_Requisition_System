@@ -4,7 +4,9 @@
  *   /sign-in               sign in (public)
  *   /                      my dashboard
  *   /requisitions/new      raise a requisition
- *   /requisitions/:id      one requisition
+ *   /requisitions/:id      one requisition (manager decides here)
+ *   /requisitions/:id/edit edit and resubmit after "changes requested"
+ *   /approvals             manager: requisitions waiting for me
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -14,6 +16,8 @@ import { RequireAuth, RequirePermission } from './auth/guards';
 import { AppLayout } from './components/AppLayout';
 import { ApiError } from './lib/api';
 import { DashboardPage } from './pages/DashboardPage';
+import { EditRequisitionPage } from './pages/EditRequisitionPage';
+import { ManagerQueuePage } from './pages/ManagerQueuePage';
 import { NewRequisitionPage } from './pages/NewRequisitionPage';
 import { RequisitionDetailPage } from './pages/RequisitionDetailPage';
 import { SignInPage } from './pages/SignInPage';
@@ -45,6 +49,22 @@ export const routes: RouteObject[] = [
             ),
           },
           { path: 'requisitions/:id', element: <RequisitionDetailPage /> },
+          {
+            path: 'requisitions/:id/edit',
+            element: (
+              <RequirePermission permission="requisition.create">
+                <EditRequisitionPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'approvals',
+            element: (
+              <RequirePermission permission="requisition.manager_queue">
+                <ManagerQueuePage />
+              </RequirePermission>
+            ),
+          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

@@ -26,6 +26,7 @@ import { authConfigRouter, devUsersRouter, meRouter } from './routes/auth';
 import { healthRouter, type DatabaseCheck } from './routes/health';
 import { requisitionsRouter } from './routes/requisitions';
 import { createRequisitionService } from './requisitions/requisition-service';
+import { createWorkflowService } from './requisitions/workflow';
 
 export const API_PREFIX = '/api/v1';
 export const JSON_BODY_LIMIT = '1mb';
@@ -73,7 +74,9 @@ export function createApp(deps: AppDeps) {
     }),
   );
   app.use(`${API_PREFIX}/auth`, meRouter());
-  app.use(`${API_PREFIX}/requisitions`, requisitionsRouter(createRequisitionService(prisma)));
+  const requisitions = createRequisitionService(prisma);
+  const workflow = createWorkflowService(prisma, requisitions);
+  app.use(`${API_PREFIX}/requisitions`, requisitionsRouter(requisitions, workflow));
   if (deps.protectedRoutes) app.use(API_PREFIX, deps.protectedRoutes);
 
   app.use(notFoundHandler);

@@ -7,6 +7,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, Circle, X } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router';
 import type { RequisitionDetail } from '@hr/shared';
+import { useCurrentUser } from '../auth/AuthProvider';
+import { ManagerDecisionPanel } from '../components/ManagerDecisionPanel';
+import { buttonVariants } from '../components/ui/button';
 import { Alert, Badge, Card, Spinner } from '../components/ui/display';
 import { api, ApiError } from '../lib/api';
 import {
@@ -23,6 +26,7 @@ import {
   RECRUITMENT_STATUS_LABEL,
 } from '../lib/format';
 import { cn } from '../lib/utils';
+import { latestChangeRequest } from './EditRequisitionPage';
 import { NotFoundPage } from './StatusPages';
 
 type StepState = 'done' | 'current' | 'failed' | 'todo';
@@ -69,7 +73,8 @@ const stepStyle: Record<StepState, string> = {
 export function RequisitionDetailPage() {
   const { id } = useParams();
   const location = useLocation();
-  const justSubmitted = (location.state as { justSubmitted?: boolean } | null)?.justSubmitted;
+  const flash = location.state as { justSubmitted?: boolean; justResubmitted?: boolean } | null;
+  const user = useCurrentUser();
 
   const query = useQuery({
     queryKey: ['requisition', id],
@@ -85,6 +90,7 @@ export function RequisitionDetailPage() {
 
   const r = query.data;
   const status = overallStatus(r);
+  const changeRequest = latestChangeRequest(r);
   const budgetFrom = formatMoney(r.salaryBudgetMin, r.salaryCurrency);
   const budgetTo = formatMoney(r.salaryBudgetMax, r.salaryCurrency);
   const budget =
@@ -103,11 +109,35 @@ export function RequisitionDetailPage() {
 
   return (
     <div className="flex max-w-5xl flex-col gap-6">
-      <Link to="/" className="text-sm text-primary underline-offset-4 hover:underline">
-        Back to dashboard
-      </Link>
+      {r.manager.id === user.id && r.requester.id !== user.id ? (
+        <Link to="/approvals" className="text-sm text-primary underline-offset-4 hover:underline">
+          Back to approvals
+        </Link>
+      ) : (
+        <Link to="/" className="text-sm text-primary underline-offset-4 hover:underline">
+          Back to dashboard
+        </Link>
+      )}
 
-      {justSubmitted ? (
+      {flash?.justResubmitted ? (
+        <Alert tone="info" title={`${r.requestNo} has been sent back to ${r.manager.name}`}>
+          Your changes are saved and your manager has been asked to review it again.
+        </Alert>
+      ) : null}
+
+      {r.allowedActions.includes('RESUBMIT') ? (
+        <Alert tone="info" title={`${changeRequest?.actor ?? r.manager.name} asked for changes`}>
+          {changeRequest?.remarks ? <p>“{changeRequest.remarks}”</p> : null}
+          <Link
+            to={`/requisitions/${r.id}/edit`}
+            className={cn(buttonVariants({ size: 'sm' }), 'mt-3')}
+          >
+            Edit and resubmit
+          </Link>
+        </Alert>
+      ) : null}
+
+      {flash?.justSubmitted ? (
         <Alert tone="info" title={`Requisition ${r.requestNo} has been sent to ${r.manager.name}`}>
           Your manager will be emailed. You’ll get an email when they decide. You can follow its
           progress here or on your dashboard.
@@ -127,6 +157,10 @@ export function RequisitionDetailPage() {
         </div>
         <Badge tone={status.tone}>{status.label}</Badge>
       </header>
+
+      {r.allowedActions.includes('MANAGER_DECIDE') ? (
+        <ManagerDecisionPanel requisition={r} />
+      ) : null}
 
       <Card className="p-6">
         <h2 className="sr-only">Progress</h2>

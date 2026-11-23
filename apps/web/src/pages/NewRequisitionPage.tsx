@@ -1,5 +1,6 @@
 /**
- * Raise a requisition (prototype screen 3).
+ * Raise a requisition (prototype screen 3). The same form is reused to edit
+ * and resubmit after the manager asks for changes (EditRequisitionPage).
  *
  * The form is checked with the SAME rules the server uses (@hr/shared), so
  * mistakes show immediately. The server still checks everything again, and
@@ -65,38 +66,80 @@ export function NewRequisitionPage() {
   );
 }
 
-function RequisitionForm({ options }: { options: RequisitionFormOptions }) {
+/** The form values for an existing requisition (edit mode). */
+function valuesFrom(r: RequisitionDetail): RequisitionInput {
+  return {
+    jobRoleId: r.jobRoleId,
+    locationId: r.location.id,
+    domainId: r.domain.id,
+    employmentTypeId: r.employmentType.id,
+    hiringType: r.hiringType,
+    priority: r.priority,
+    vacancyCount: r.vacancyCount,
+    minExperienceYears: r.minExperienceYears,
+    maxExperienceYears: r.maxExperienceYears,
+    salaryBudgetMin: r.salaryBudgetMin === null ? null : Number(r.salaryBudgetMin),
+    salaryBudgetMax: r.salaryBudgetMax === null ? null : Number(r.salaryBudgetMax),
+    salaryCurrency: r.salaryCurrency,
+    reasonForHiring: r.reasonForHiring,
+    jobDescription: r.jobDescription,
+    requiredSkills: r.requiredSkills,
+    remarks: r.remarks ?? '',
+  };
+}
+
+export function RequisitionForm({
+  options,
+  existing,
+}: {
+  options: RequisitionFormOptions;
+  /** Given = edit and resubmit this requisition; missing = raise a new one. */
+  existing?: RequisitionDetail;
+}) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const blocked = options.blockers.length > 0;
+  // Blockers are about raising a NEW request (e.g. no manager); an existing one keeps its manager.
+  const blocked = !existing && options.blockers.length > 0;
 
   const form = useForm<RequisitionInput, unknown, RequisitionValidated>({
     resolver: zodResolver(requisitionInputSchema),
     mode: 'onTouched',
-    defaultValues: {
-      jobRoleId: '',
-      locationId: options.locations.length === 1 ? options.locations[0]!.id : '',
-      domainId: '',
-      employmentTypeId: '',
-      hiringType: 'NEW_POSITION',
-      priority: 'MEDIUM',
-      vacancyCount: 1,
-      requiredSkills: [],
-      salaryCurrency: options.currencies.default,
-      reasonForHiring: '',
-      jobDescription: '',
-      remarks: '',
-    },
+    defaultValues: existing
+      ? valuesFrom(existing)
+      : {
+          jobRoleId: '',
+          locationId: options.locations.length === 1 ? options.locations[0]!.id : '',
+          domainId: '',
+          employmentTypeId: '',
+          hiringType: 'NEW_POSITION',
+          priority: 'MEDIUM',
+          vacancyCount: 1,
+          requiredSkills: [],
+          salaryCurrency: options.currencies.default,
+          reasonForHiring: '',
+          jobDescription: '',
+          remarks: '',
+        },
   });
   const { register, handleSubmit, control, setError, formState } = form;
   const errors = formState.errors;
 
   const submit = useMutation({
     mutationFn: (values: RequisitionValidated) =>
-      api<RequisitionDetail>('/requisitions', { method: 'POST', body: values }),
-    onSuccess: async (created) => {
+      existing
+        ? api<RequisitionDetail>(`/requisitions/${existing.id}`, {
+            method: 'PUT',
+            body: { ...values, version: existing.version },
+          })
+        : api<RequisitionDetail>('/requisitions', { method: 'POST', body: values }),
+    onSuccess: async (saved) => {
+      // Leave this page FIRST (and wait until we have): once the saved requisition is no longer
+      // editable, the edit page would otherwise redirect on its own and lose the confirmation.
+      await navigate(`/requisitions/${saved.id}`, {
+        state: existing ? { justResubmitted: true } : { justSubmitted: true },
+      });
+      queryClient.setQueryData(['requisition', saved.id], saved);
       await queryClient.invalidateQueries({ queryKey: ['requisitions'] });
-      navigate(`/requisitions/${created.id}`, { state: { justSubmitted: true } });
     },
     onError: (err) => {
       if (err instanceof ApiError) {
@@ -133,8 +176,11 @@ function RequisitionForm({ options }: { options: RequisitionFormOptions }) {
           [
             ['Requested by', options.requester.fullName],
             ['Department', options.requester.department?.name ?? 'Not set'],
-            ['Reporting manager', options.requester.manager?.name ?? 'Not set'],
-            ['Date', formatDate(options.today)],
+            [
+              'Reporting manager',
+              existing?.manager.name ?? options.requester.manager?.name ?? 'Not set',
+            ],
+            ['Date', formatDate(existing?.requisitionDate ?? options.today)],
           ] as const
         ).map(([label, value]) => (
           <Field key={label} label={label}>
@@ -391,11 +437,18 @@ function RequisitionForm({ options }: { options: RequisitionFormOptions }) {
       ) : null}
 
       <div className="flex flex-wrap justify-end gap-3">
-        <Link to="/" className={buttonVariants({ variant: 'outline' })}>
+        <Link
+          to={existing ? `/requisitions/${existing.id}` : '/'}
+          className={buttonVariants({ variant: 'outline' })}
+        >
           Cancel
         </Link>
         <Button type="submit" disabled={blocked || submit.isPending}>
-          {submit.isPending ? 'Submitting…' : 'Submit to manager'}
+          {submit.isPending
+            ? 'Submitting…'
+            : existing
+              ? 'Resubmit to manager'
+              : 'Submit to manager'}
         </Button>
       </div>
     </form>

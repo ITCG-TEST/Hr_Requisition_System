@@ -182,8 +182,18 @@ export interface RequisitionSummary {
   createdAt: string;
 }
 
+/**
+ * What the viewer may do right now (computed by the server for the viewer):
+ *   MANAGER_DECIDE  the assigned manager may approve / reject / ask for changes
+ *   RESUBMIT        the requester may edit and send it back after "changes requested"
+ */
+export const REQUISITION_ACTIONS = ['MANAGER_DECIDE', 'RESUBMIT'] as const;
+export type RequisitionAction = (typeof REQUISITION_ACTIONS)[number];
+
 export interface RequisitionDetail extends RequisitionSummary {
+  /** Optimistic locking: send it back with any change; a mismatch means someone else changed it. */
   version: number;
+  allowedActions: RequisitionAction[];
   requester: NamedRef & { employeeCode: string };
   manager: NamedRef;
   recruiter: NamedRef | null;
@@ -227,4 +237,50 @@ export interface Page<T> {
   total: number;
   page: number;
   pageSize: number;
+}
+
+// ---------------------------------------------------------------------------
+// Manager approval (Level 8)
+// ---------------------------------------------------------------------------
+
+export const MANAGER_DECISIONS = ['APPROVED', 'REJECTED', 'CHANGES_REQUESTED'] as const;
+export type ManagerDecision = (typeof MANAGER_DECISIONS)[number];
+
+/** POST /api/v1/requisitions/:id/manager-decision — BR-017: remarks required unless approving. */
+export const managerDecisionSchema = z
+  .object({
+    decision: z.enum(MANAGER_DECISIONS, 'Choose approve, reject or ask for changes'),
+    remarks: z
+      .string()
+      .trim()
+      .max(REQUISITION_LIMITS.maxRemarksLength, 'Remarks are too long')
+      .optional(),
+    version: z.number().int().positive(),
+  })
+  .superRefine((input, ctx) => {
+    if (input.decision !== 'APPROVED' && !input.remarks) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['remarks'],
+        message:
+          input.decision === 'REJECTED'
+            ? 'Please say why you are rejecting it'
+            : 'Please say what should be changed',
+      });
+    }
+  });
+export type ManagerDecisionInput = z.input<typeof managerDecisionSchema>;
+
+/** PUT /api/v1/requisitions/:id — the requisition fields plus the version that was edited. */
+export const versionSchema = z.object({ version: z.number().int().positive() });
+
+export const MANAGER_QUEUE_FILTERS = ['pending', 'decided'] as const;
+export type ManagerQueueFilter = (typeof MANAGER_QUEUE_FILTERS)[number];
+
+/** One row in the manager's approval queue. */
+export interface ManagerQueueItem extends RequisitionSummary {
+  requesterName: string;
+  /** Which review round this is (2+ = sent back after changes). */
+  managerCycle: number;
+  requirementReceivedAt: string;
 }

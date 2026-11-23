@@ -956,6 +956,114 @@
       "reason": "Owner approved Level 7 ('continue').",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0065",
+      "date": "2026-11-23",
+      "level": "L8",
+      "type": "Feature",
+      "summary": "Manager approval API: queue, decision (approve / reject / ask for changes), edit and resubmit.",
+      "details": "GET /requisitions/manager-queue, POST /requisitions/:id/manager-decision, PUT /requisitions/:id. Only the assigned manager decides (BR-001); remarks required except for approve (BR-017); approve starts HR (BR-003); optimistic locking with version (409 when stale); resubmission goes to the same manager, next round, with field-level history. One transaction per action including emails and audit.",
+      "files": [
+        "apps/api/src/requisitions/workflow.ts",
+        "apps/api/src/routes/requisitions.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/requisitions/requisition-service.ts",
+        "packages/shared/src/requisition.ts"
+      ],
+      "reason": "Level 8: SRS manager approval (FR-REQ manager stage).",
+      "requestedBy": "Owner (Level 8 plan)",
+      "verification": "manager-workflow.test.ts passed; full flow checked on the real servers."
+    },
+    {
+      "id": "CHG-0066",
+      "date": "2026-11-23",
+      "level": "L8",
+      "type": "Feature",
+      "summary": "Email outbox helper and allowed actions per viewer.",
+      "details": "queueRequisitionEmail writes one outbox row per recipient (key: template, requisition, round, recipient) with the remarks; activeUserIdsWithPermission finds all HR users. allowedActions (MANAGER_DECIDE, RESUBMIT) is computed by the server for the person viewing.",
+      "files": [
+        "apps/api/src/notifications/outbox.ts",
+        "apps/api/src/requisitions/requisition-service.ts"
+      ],
+      "reason": "Emails are never lost or duplicated; the screen shows only buttons the server will accept.",
+      "requestedBy": "Claude (technical)",
+      "verification": "Tests check outbox rows and allowedActions for manager, requester and HR."
+    },
+    {
+      "id": "CHG-0067",
+      "date": "2026-11-23",
+      "level": "L8",
+      "type": "Feature",
+      "summary": "Manager and requester screens: Approvals page, decision box, edit and resubmit.",
+      "details": "Approvals menu item with a waiting count; approvals page with Waiting for me / Decided; decision box (remarks required to reject or ask for changes, shows \"changed by someone else\"); \"asked for changes\" notice with the manager remarks; edit page reusing the requisition form.",
+      "files": [
+        "apps/web/src/pages/ManagerQueuePage.tsx",
+        "apps/web/src/components/ManagerDecisionPanel.tsx",
+        "apps/web/src/pages/EditRequisitionPage.tsx",
+        "apps/web/src/pages/NewRequisitionPage.tsx",
+        "apps/web/src/pages/RequisitionDetailPage.tsx",
+        "apps/web/src/components/AppLayout.tsx",
+        "apps/web/src/App.tsx"
+      ],
+      "reason": "Approved prototype screen 4 and the employee side of \"changes requested\".",
+      "requestedBy": "Owner (Level 8 plan)",
+      "verification": "manager-approval.test.tsx passed."
+    },
+    {
+      "id": "CHG-0068",
+      "date": "2026-11-23",
+      "level": "L8",
+      "type": "Fix",
+      "summary": "Resubmit confirmation could disappear (two redirects at once).",
+      "details": "After resubmitting, the edit page redirected by itself while the app redirected with the confirmation. The edit page now shows \"can’t be edited now\" instead of redirecting, and the form waits for navigation before updating cached data.",
+      "files": [
+        "apps/web/src/pages/EditRequisitionPage.tsx",
+        "apps/web/src/pages/NewRequisitionPage.tsx"
+      ],
+      "reason": "Found by the new screen test.",
+      "requestedBy": "Claude (technical)",
+      "verification": "The resubmit test passes; navigation log showed a single PUSH with the confirmation."
+    },
+    {
+      "id": "CHG-0069",
+      "date": "2026-11-23",
+      "level": "L8",
+      "type": "Test",
+      "summary": "13 API and 8 web tests for the manager workflow; 184 in total.",
+      "details": "Queue scope, permissions, allowedActions, approve/reject/changes with emails and audit, BR-001 (other manager 404 audited), requester/HR/Admin 403, decide twice, stale version, simultaneous clicks, resubmit rounds and history, edit validation; web: menu count, queue, remarks required, approve payload, 409 message, requester never sees the box, edit prefill and resubmit.",
+      "files": [
+        "apps/api/test/requisitions/manager-workflow.test.ts",
+        "apps/web/src/pages/manager-approval.test.tsx",
+        "apps/web/src/test/fixtures.ts"
+      ],
+      "reason": "Prove only the right manager can decide and every round is recorded.",
+      "requestedBy": "Owner (Level 8 plan)",
+      "verification": "184/184 passed; removing the BR-001 check failed exactly its test."
+    },
+    {
+      "id": "CHG-0070",
+      "date": "2026-11-23",
+      "level": "L8",
+      "type": "Docs",
+      "summary": "Level 8 docs: D-014, PROGRESS Level 8.",
+      "details": "Also records sample requisition HR-2026-0002 (approved by manager, waiting for HR) in the development database.",
+      "files": ["docs/DECISIONS.md", "docs/PROGRESS.md"],
+      "reason": "Keep the docs in step with the code.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0071",
+      "date": "2026-11-23",
+      "level": "M1",
+      "type": "Docs",
+      "summary": "Phase 2 (Modules 2 and 3) added to the progress document; M1 inspection findings recorded.",
+      "details": "New level table M1–M10 for Recruitment Data Management and Employee Referral; inspection summary of existing tables, gaps, dependencies and owner decisions. No code changed.",
+      "files": ["docs/PROGRESS.md"],
+      "reason": "Owner requested Modules 2 and 3 with inspection first.",
+      "requestedBy": "Owner",
+      "verification": "Awaiting owner review."
     }
   ]
 }

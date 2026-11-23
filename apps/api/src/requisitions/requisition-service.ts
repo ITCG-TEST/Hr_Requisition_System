@@ -1,5 +1,7 @@
 /**
- * Requisition business logic (Level 6): raise, list own, view one.
+ * Requisition business logic: raise, list own, view one (Level 6).
+ * Decisions and resubmission live in workflow.ts (Level 8+), reusing the
+ * shapes and helpers exported here.
  *
  * Routes stay thin (parse input, call this, send the result). All rules live
  * here, and the database checks from Level 3 are the last line of defence.
@@ -17,6 +19,7 @@ import {
   type Page,
   type Permission,
   type RequisitionDetail,
+  type RequisitionAction,
   type RequisitionFormOptions,
   type RequisitionSummary,
 } from '@hr/shared';
@@ -26,20 +29,21 @@ import type { Prisma } from '../generated/prisma/client';
 import { companyDate, companyYear } from '../lib/company-time';
 import { AppError, businessRule, notFound } from '../lib/errors';
 import { loadCompanySettings } from '../lib/settings';
+import { queueRequisitionEmail } from '../notifications/outbox';
 import { nextRequestNumber } from './request-number';
 
 // ---------------------------------------------------------------------------
 // Shapes loaded from the database
 // ---------------------------------------------------------------------------
 
-const ref = { select: { id: true, name: true } } as const;
+export const ref = { select: { id: true, name: true } } as const;
 
-const summaryInclude = {
+export const summaryInclude = {
   jobRole: ref,
   department: { select: { name: true } },
 } satisfies Prisma.RequisitionInclude;
 
-const detailInclude = {
+export const detailInclude = {
   ...summaryInclude,
   requester: { select: { id: true, fullName: true, employeeCode: true } },
   manager: { select: { id: true, fullName: true } },
@@ -57,13 +61,16 @@ const detailInclude = {
   },
 } satisfies Prisma.RequisitionInclude;
 
-type SummaryRow = Prisma.RequisitionGetPayload<{ include: typeof summaryInclude }>;
-type DetailRow = Prisma.RequisitionGetPayload<{ include: typeof detailInclude }>;
+export type SummaryRow = Prisma.RequisitionGetPayload<{ include: typeof summaryInclude }>;
+export type DetailRow = Prisma.RequisitionGetPayload<{ include: typeof detailInclude }>;
 
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
-const person = (u: { id: string; fullName: string }): NamedRef => ({ id: u.id, name: u.fullName });
+export const person = (u: { id: string; fullName: string }): NamedRef => ({
+  id: u.id,
+  name: u.fullName,
+});
 
-function toSummary(r: SummaryRow): RequisitionSummary {
+export function toSummary(r: SummaryRow): RequisitionSummary {
   return {
     id: r.id,
     requestNo: r.requestNo,
@@ -80,10 +87,38 @@ function toSummary(r: SummaryRow): RequisitionSummary {
   };
 }
 
-function toDetail(r: DetailRow): RequisitionDetail {
+/**
+ * What the person looking at this requisition may do right now. The web app
+ * shows buttons from this list; the API checks the same rules again on every action.
+ */
+export function allowedActions(
+  r: Pick<DetailRow, 'requesterId' | 'managerId' | 'managerStatus' | 'hrStatus'>,
+  viewer: CurrentUser,
+): RequisitionAction[] {
+  const has = (p: Permission) => viewer.permissions.includes(p);
+  const actions: RequisitionAction[] = [];
+  if (
+    r.managerId === viewer.id &&
+    has('requisition.manager_queue') &&
+    r.managerStatus === 'PENDING'
+  ) {
+    actions.push('MANAGER_DECIDE');
+  }
+  if (
+    r.requesterId === viewer.id &&
+    has('requisition.create') &&
+    r.managerStatus === 'CHANGES_REQUESTED'
+  ) {
+    actions.push('RESUBMIT');
+  }
+  return actions;
+}
+
+export function toDetail(r: DetailRow, viewer: CurrentUser): RequisitionDetail {
   return {
     ...toSummary(r),
     version: r.version,
+    allowedActions: allowedActions(r, viewer),
     requester: { ...person(r.requester), employeeCode: r.requester.employeeCode },
     manager: person(r.manager),
     recruiter: r.recruiter ? person(r.recruiter) : null,
@@ -120,7 +155,7 @@ function toDetail(r: DetailRow): RequisitionDetail {
 }
 
 /** "Closed" = finished one way or another; everything else is still in progress. */
-const closedWhere: Prisma.RequisitionWhereInput = {
+export const closedWhere: Prisma.RequisitionWhereInput = {
   OR: [
     { managerStatus: 'REJECTED' },
     { hrStatus: 'REJECTED' },
@@ -128,8 +163,35 @@ const closedWhere: Prisma.RequisitionWhereInput = {
   ],
 };
 
-const fieldError = (issues: FieldIssue[]) =>
+export const fieldError = (issues: FieldIssue[]) =>
   new AppError(400, 'VALIDATION_ERROR', 'Some fields are missing or invalid', issues);
+
+/** Every chosen list value must exist and still be active. */
+export async function checkMasterChoices(
+  prisma: PrismaClient,
+  input: {
+    jobRoleId: string;
+    locationId: string;
+    domainId: string;
+    employmentTypeId: string;
+  },
+): Promise<FieldIssue[]> {
+  const active = { isActive: true };
+  const [jobRole, location, domain, employmentType] = await Promise.all([
+    prisma.designation.findFirst({ where: { id: input.jobRoleId, ...active } }),
+    prisma.location.findFirst({ where: { id: input.locationId, ...active } }),
+    prisma.domain.findFirst({ where: { id: input.domainId, ...active } }),
+    prisma.employmentType.findFirst({ where: { id: input.employmentTypeId, ...active } }),
+  ]);
+  const issues: FieldIssue[] = [];
+  if (!jobRole) issues.push({ path: 'jobRoleId', message: 'This job role is not available' });
+  if (!location) issues.push({ path: 'locationId', message: 'This location is not available' });
+  if (!domain) issues.push({ path: 'domainId', message: 'This domain is not available' });
+  if (!employmentType) {
+    issues.push({ path: 'employmentTypeId', message: 'This employment type is not available' });
+  }
+  return issues;
+}
 
 // ---------------------------------------------------------------------------
 
@@ -193,30 +255,6 @@ export function createRequisitionService(prisma: PrismaClient) {
     };
   }
 
-  /** Every chosen list value must exist and still be active. */
-  async function checkMasterChoices(input: {
-    jobRoleId: string;
-    locationId: string;
-    domainId: string;
-    employmentTypeId: string;
-  }): Promise<FieldIssue[]> {
-    const active = { isActive: true };
-    const [jobRole, location, domain, employmentType] = await Promise.all([
-      prisma.designation.findFirst({ where: { id: input.jobRoleId, ...active } }),
-      prisma.location.findFirst({ where: { id: input.locationId, ...active } }),
-      prisma.domain.findFirst({ where: { id: input.domainId, ...active } }),
-      prisma.employmentType.findFirst({ where: { id: input.employmentTypeId, ...active } }),
-    ]);
-    const issues: FieldIssue[] = [];
-    if (!jobRole) issues.push({ path: 'jobRoleId', message: 'This job role is not available' });
-    if (!location) issues.push({ path: 'locationId', message: 'This location is not available' });
-    if (!domain) issues.push({ path: 'domainId', message: 'This domain is not available' });
-    if (!employmentType) {
-      issues.push({ path: 'employmentTypeId', message: 'This employment type is not available' });
-    }
-    return issues;
-  }
-
   /**
    * Raise AND submit a requisition (there are no drafts in the approved design).
    * One transaction: number → requisition → history → email to manager → audit.
@@ -230,7 +268,7 @@ export function createRequisitionService(prisma: PrismaClient) {
     const settings = await loadCompanySettings(prisma);
 
     const currency = input.salaryCurrency ?? settings.defaultCurrency;
-    const issues = await checkMasterChoices(input);
+    const issues = await checkMasterChoices(prisma, input);
     if (!settings.allowedCurrencies.includes(currency)) {
       issues.push({
         path: 'salaryCurrency',
@@ -289,26 +327,11 @@ export function createRequisitionService(prisma: PrismaClient) {
         },
       });
 
-      // The email itself is sent later by the worker (Level 11). Writing it here, in the
-      // same transaction, guarantees it is never lost and never sent for a failed submit.
-      await tx.notificationOutbox.create({
-        data: {
-          eventKey: `REQ_SUBMITTED:${created.id}:${created.managerCycle}:${manager.id}`,
-          templateCode: 'REQ_SUBMITTED',
-          recipientEmail: (await tx.user.findUniqueOrThrow({ where: { id: manager.id } })).email,
-          recipientUserId: manager.id,
-          relatedEntityType: 'requisition',
-          relatedEntityId: created.id,
-          payload: {
-            requestNo,
-            jobRole: created.jobRole.name,
-            vacancyCount: created.vacancyCount,
-            priority: created.priority,
-            requesterName: requester.fullName,
-            managerName: manager.fullName,
-            path: `/requisitions/${created.id}`,
-          },
-        },
+      await queueRequisitionEmail(tx, {
+        template: 'REQ_SUBMITTED',
+        requisitionId: created.id,
+        round: `M${created.managerCycle}`,
+        recipientIds: [manager.id],
       });
 
       await tx.auditLog.create({
@@ -323,13 +346,13 @@ export function createRequisitionService(prisma: PrismaClient) {
       return created.id;
     });
 
-    return getDetail(id);
+    return getDetail(id, user);
   }
 
-  async function getDetail(id: string): Promise<RequisitionDetail> {
+  async function getDetail(id: string, viewer: CurrentUser): Promise<RequisitionDetail> {
     const row = await prisma.requisition.findUnique({ where: { id }, include: detailInclude });
     if (!row) throw notFound('Requisition not found');
-    return toDetail(row);
+    return toDetail(row, viewer);
   }
 
   /**
@@ -356,7 +379,7 @@ export function createRequisitionService(prisma: PrismaClient) {
       }
       throw notFound('Requisition not found');
     }
-    return toDetail(row);
+    return toDetail(row, user);
   }
 
   async function listMine(
@@ -401,7 +424,7 @@ export function createRequisitionService(prisma: PrismaClient) {
     return { total, needsYourAction, waitingForManager, waitingForHr, inRecruitment, closed };
   }
 
-  return { formOptions, create, getForViewer, listMine, countsMine };
+  return { formOptions, create, getDetail, getForViewer, listMine, countsMine };
 }
 
 export type RequisitionService = ReturnType<typeof createRequisitionService>;

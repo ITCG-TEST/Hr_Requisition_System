@@ -14,7 +14,7 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 | 5     | Authentication (Entra + dev mode) & RBAC                                   | ✅ Approved 2026-11-23 |
 | 6     | Requisition APIs                                                           | ✅ Approved 2026-11-23 |
 | 7     | Employee interface                                                         | ✅ Approved 2026-11-23 |
-| 8     | Manager approval workflow                                                  | ⏳                     |
+| 8     | Manager approval workflow                                                  | 🟡 Awaiting review     |
 | 9     | HR approval workflow                                                       | ⏳                     |
 | 10    | Recruiter assignment & vacancy tracking                                    | ⏳                     |
 | 11    | Email notifications (outbox + worker)                                      | ⏳                     |
@@ -163,3 +163,45 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 **Not checked by me:** how the pages look in a real browser. I have no browser here, so the owner's visual review is the check for this.
 
 **Approval:** Level 7 approved by project owner on 2026-11-23. Committed.
+
+## Level 8 — Manager approval workflow
+
+**What was built:** API `GET /requisitions/manager-queue`, `POST /requisitions/:id/manager-decision` (approve, reject, ask for changes) and `PUT /requisitions/:id` (edit and resubmit after changes were requested), plus `allowedActions` on each requisition. Web: an "Approvals" menu item with a count of what's waiting, the approvals page (waiting / decided), a decision box on the requisition page, an "asked for changes" notice with **Edit and resubmit**, and the edit page reusing the requisition form.
+**Decisions:** D-014.
+**Issue found and fixed:** after resubmitting, the confirmation message sometimes disappeared. The edit page redirected by itself at the same moment as the app's own redirect. The edit page now explains instead of redirecting, and a test covers it.
+
+| Check                     | How                                                        | Result                                                     |
+| ------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------- |
+| All tests                 | `pnpm test`                                                | ✅ 184 / 184 (148 API + 36 web)                            |
+| Tests can fail            | remove the "assigned manager only" check (BR-001), re-run  | ✅ exactly the BR-001 test failed; restored                |
+| Double click / race       | approve + reject + approve at the same moment              | ✅ one saved, two refused (409), one decision row          |
+| Real servers              | raise → other manager tries → changes → resubmit → approve | ✅ 404 for other manager; rounds 1 and 2 kept; now with HR |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`         | ✅                                                         |
+
+**Development database:** the real-server check created `HR-2026-0002` (approved by Dev Manager, now waiting for HR). `HR-2026-0001` is still waiting for Dev Manager, so the owner can try approving it.
+
+**Pending:** Owner review.
+
+---
+
+# Phase 2 — Module 2 (Recruitment Data Management) and Module 3 (Employee Referral)
+
+Requested by the owner on 2026-11-23. The levels are numbered **M1–M10** so they don't clash with the Module 1 levels above. Same process: Explain → Plan → Implement → Show → Test → Verify → wait for approval.
+
+| Level | Scope                                                 | Status             |
+| ----- | ----------------------------------------------------- | ------------------ |
+| M1    | Existing project inspection                           | 🟡 Awaiting review |
+| M2    | Module architecture                                   | ⏳                 |
+| M3    | Database changes (ERD, migrations after approval)     | ⏳                 |
+| M4–M5 | Module 2 frontend and backend (order to be confirmed) | ⏳                 |
+| M6–M7 | Module 3 frontend and backend (order to be confirmed) | ⏳                 |
+| M8    | Integration                                           | ⏳                 |
+| M9    | Testing and security                                  | ⏳                 |
+| M10   | Documentation and handover                            | ⏳                 |
+
+## M1 — Inspection findings (summary)
+
+- **Already in the database (Level 3, approved design):** `candidates` (central, with `origin` DIRECT / REFERRAL / IMPORT and normalised email/phone indexes), `candidate_requisitions` (one candidate ↔ many requisitions, legacy rows without a requisition, `referral_id`, `import_record_id`), `import_batches`, `import_records` (original row JSON, mapped JSON, errors, possible duplicate, verification status), `import_verification_history`, `referrals` (REF numbers, both categories, consent, status, link to candidate), `referral_status_history` (with `visible_to_referrer`), `documents` (resumes, import files) and the email templates `REFERRAL_SUBMITTED`, `REFERRAL_STATUS_UPDATED`, `REMINDER_PENDING_VERIFICATION`, `REMINDER_PENDING_APPROVAL`. The permissions `candidate.manage`, `candidate.view_confidential`, `import.manage`, `referral.create`, `referral.view_own` and `referral.manage` exist.
+- **Gaps (small, additive changes):** a "Duplicate / Linked" verification outcome; a verification status for candidates created outside imports (policy needed); several preferred locations on a referral (currently one); recording HR's per-row choice during import preview (link / skip / process); a candidate-number generator (`CAN-YYYY-NNNN`, prefix already planned).
+- **Depends on Module 1 work not yet built:** HR approval (Level 9), recruiter assignment and publishing (Level 10), candidate / application management, the email-sending worker (Level 11), file storage (SharePoint / local).
+- **Owner decisions needed:** listed in the M1 report (design colours, level order, finishing Module 1 first, verification policy for manual records, multi-location referrals, escalation rules, cancellation rights, Admin access to Module 2).
