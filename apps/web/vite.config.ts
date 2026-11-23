@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 
 // The single .env file lives at the repository root.
 const ENV_DIR = '../../';
@@ -10,7 +11,7 @@ export default defineConfig(({ mode }) => {
   const apiPort = env['API_PORT'] || '4100';
 
   return {
-    plugins: [react()],
+    plugins: [react(), tailwindcss()],
     envDir: ENV_DIR,
     server: {
       port: 5173,

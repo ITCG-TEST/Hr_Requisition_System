@@ -4,6 +4,7 @@
  *   GET  /api/v1/requisitions/form-options   lists + prefilled requester data   requisition.create
  *   POST /api/v1/requisitions                raise and submit                    requisition.create
  *   GET  /api/v1/requisitions/mine           my requisitions (filter, pages)     requisition.view_own
+ *   GET  /api/v1/requisitions/mine/summary   counts for the dashboard tiles      requisition.view_own
  *   GET  /api/v1/requisitions/:id            one requisition with its activity   requester / its manager / HR
  */
 import { Router } from 'express';
@@ -36,6 +37,10 @@ export function requisitionsRouter(service: RequisitionService): Router {
   router.get('/mine', requirePermission('requisition.view_own'), async (req, res) => {
     const { filter, page, pageSize } = listQuery.parse(req.query);
     res.json({ data: await service.listMine(currentUser(req), filter, page, pageSize) });
+  });
+
+  router.get('/mine/summary', requirePermission('requisition.view_own'), async (req, res) => {
+    res.json({ data: await service.countsMine(currentUser(req)) });
   });
 
   router.get('/:id', async (req, res) => {

@@ -826,6 +826,136 @@
       "reason": "Owner approved Level 6 ('continue, approved').",
       "requestedBy": "Owner",
       "verification": "git commit created; Word file contains every entry."
+    },
+    {
+      "id": "CHG-0058",
+      "date": "2026-11-23",
+      "level": "L7",
+      "type": "Feature",
+      "summary": "Web app foundation: Tailwind with ITCG colours, shadcn-style components, routing, data loading, API client.",
+      "details": "Tailwind CSS 4 with purpose-named colours; Button, form controls with accessible Field, Card, Badge, Alert, Spinner; React Router 7 routes; TanStack Query; one API client that unwraps the response envelope and reacts to 401. ITCG logo and favicon.",
+      "files": [
+        "apps/web/package.json",
+        "apps/web/vite.config.ts",
+        "apps/web/index.html",
+        "apps/web/public/itcg-logo.png",
+        "apps/web/src/index.css",
+        "apps/web/src/main.tsx",
+        "apps/web/src/App.tsx",
+        "apps/web/src/lib/api.ts",
+        "apps/web/src/lib/utils.ts",
+        "apps/web/src/lib/format.ts",
+        "apps/web/src/components/ui/button.tsx",
+        "apps/web/src/components/ui/form-controls.tsx",
+        "apps/web/src/components/ui/display.tsx",
+        "pnpm-lock.yaml"
+      ],
+      "reason": "Level 7: the real screens are built on these.",
+      "requestedBy": "Owner (Level 7 plan)",
+      "verification": "Web build and typecheck passed."
+    },
+    {
+      "id": "CHG-0059",
+      "date": "2026-11-23",
+      "level": "L7",
+      "type": "Feature",
+      "summary": "Sign-in in the browser: dev test-user picker, sign-in state, route guards, role-based menu.",
+      "details": "AuthProvider keeps the dev user for the tab only; RequireAuth sends signed-out visitors to /sign-in and back afterwards (only to pages inside the app); RequirePermission; AppLayout menu filtered by permissions; sign out; development-mode banner; Entra mode explains Microsoft sign-in is being set up.",
+      "files": [
+        "apps/web/src/auth/AuthProvider.tsx",
+        "apps/web/src/auth/guards.tsx",
+        "apps/web/src/components/AppLayout.tsx",
+        "apps/web/src/pages/SignInPage.tsx",
+        "apps/web/src/pages/StatusPages.tsx"
+      ],
+      "reason": "Owner noticed in the prototype that employees must not see Manager/HR menus.",
+      "requestedBy": "Owner",
+      "verification": "Screen tests passed; showing every menu item made the menu test fail."
+    },
+    {
+      "id": "CHG-0060",
+      "date": "2026-11-23",
+      "level": "L7",
+      "type": "Feature",
+      "summary": "Employee screens: dashboard, raise requisition, requisition page.",
+      "details": "Dashboard with summary tiles, filter and pages kept in the address bar. Form with shared validation, skills chips, radio chips, blockers shown up front and server field errors. Requisition page with progress steps, details in plain language (Indian number format) and activity.",
+      "files": [
+        "apps/web/src/pages/DashboardPage.tsx",
+        "apps/web/src/pages/NewRequisitionPage.tsx",
+        "apps/web/src/pages/RequisitionDetailPage.tsx",
+        "apps/web/src/components/SkillsInput.tsx"
+      ],
+      "reason": "SRS employee requisition flow; approved prototype screens 2 and 3.",
+      "requestedBy": "Owner (Level 7 plan)",
+      "verification": "Screen tests passed; web and API checked together."
+    },
+    {
+      "id": "CHG-0061",
+      "date": "2026-11-23",
+      "level": "L7",
+      "type": "Feature",
+      "summary": "API: GET /auth/config and GET /requisitions/mine/summary.",
+      "details": "config tells the web app which sign-in to show (public). summary gives the dashboard tile counts (needs your action, waiting for manager or HR, in recruitment, closed).",
+      "files": [
+        "apps/api/src/routes/auth.ts",
+        "apps/api/src/routes/requisitions.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/requisitions/requisition-service.ts",
+        "packages/shared/src/auth.ts",
+        "packages/shared/src/requisition.ts"
+      ],
+      "reason": "Needed by the sign-in page and dashboard.",
+      "requestedBy": "Claude (technical)",
+      "verification": "3 new API tests passed."
+    },
+    {
+      "id": "CHG-0062",
+      "date": "2026-11-23",
+      "level": "L7",
+      "type": "Test",
+      "summary": "28 web screen tests (simulated browser + fake API) and 3 API tests; 163 in total.",
+      "details": "Sign-in, redirect and return, safe return address, Entra-mode message, server down, sign out, session ended; dashboard tiles, statuses, employee-only menu, filter, empty state; form prefill, validation, submit, server field errors, blockers; requisition page and 404; formatting.",
+      "files": [
+        "apps/web/vitest.config.ts",
+        "apps/web/tsconfig.json",
+        "apps/web/src/test/setup.ts",
+        "apps/web/src/test/render-app.tsx",
+        "apps/web/src/test/fixtures.ts",
+        "apps/web/src/lib/format.test.ts",
+        "apps/web/src/pages/sign-in.test.tsx",
+        "apps/web/src/pages/dashboard.test.tsx",
+        "apps/web/src/pages/new-requisition.test.tsx",
+        "apps/web/src/pages/requisition-detail.test.tsx",
+        "apps/api/test/requisitions/requisitions.test.ts",
+        "apps/api/test/auth/auth.test.ts"
+      ],
+      "reason": "Prove the screens behave correctly and keep doing so.",
+      "requestedBy": "Owner (Level 7 plan)",
+      "verification": "163/163 passed."
+    },
+    {
+      "id": "CHG-0063",
+      "date": "2026-11-23",
+      "level": "L7",
+      "type": "Docs",
+      "summary": "Level 7 docs: D-013, README test note, PROGRESS Level 7.",
+      "details": "Records React Router 7 (React 18), the component approach, and what was deferred (Microsoft button, vacancies/referrals, bundle splitting).",
+      "files": ["docs/DECISIONS.md", "README.md", "docs/PROGRESS.md"],
+      "reason": "Keep the docs in step with the code.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0064",
+      "date": "2026-11-23",
+      "level": "L7",
+      "type": "Docs",
+      "summary": "Level 7 approved by the owner; progress updated and Level 7 committed.",
+      "details": "PROGRESS.md: Level 7 marked approved.",
+      "files": ["docs/PROGRESS.md"],
+      "reason": "Owner approved Level 7 ('continue').",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

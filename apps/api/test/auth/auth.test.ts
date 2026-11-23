@@ -109,6 +109,15 @@ describe('dev mode sign-in', () => {
     expect(res.status).toBe(401);
   });
 
+  it('tells the web app which sign-in to show, without signing in', async () => {
+    const dev = await request(devApp()).get('/api/v1/auth/config');
+    expect(dev.body).toEqual({ data: { mode: 'dev' } });
+    const entra = await request(entraApp()).get('/api/v1/auth/config');
+    expect(entra.body).toEqual({ data: { mode: 'entra' } });
+    // The test-user list does not exist at all in Microsoft mode.
+    expect((await request(entraApp()).get('/api/v1/auth/dev-users')).status).toBe(401);
+  });
+
   it('health checks stay public', async () => {
     expect((await request(devApp()).get('/api/v1/health')).status).toBe(200);
   });

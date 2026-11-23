@@ -315,3 +315,37 @@ describe('GET /requisitions/:id (who may see it)', () => {
     expect((await request(app).get(`/api/v1/requisitions/${id}`)).status).toBe(401);
   });
 });
+
+// ---------------------------------------------------------------------------
+describe('GET /requisitions/mine/summary (dashboard tiles)', () => {
+  it('counts my requisitions by where they are', async () => {
+    const before = (await request(app).get('/api/v1/requisitions/mine/summary').set(as('DEV-0004')))
+      .body.data;
+    const created = await submit('DEV-0004', validInput());
+    await prisma.requisition.update({
+      where: { id: created.body.data.id },
+      data: { managerStatus: 'CHANGES_REQUESTED' },
+    });
+    const after = (await request(app).get('/api/v1/requisitions/mine/summary').set(as('DEV-0004')))
+      .body.data;
+    expect(after.total).toBe(before.total + 1);
+    expect(after.needsYourAction).toBe(before.needsYourAction + 1);
+    expect(after.waitingForManager).toBe(before.waitingForManager);
+    const list = (
+      await request(app).get('/api/v1/requisitions/mine?pageSize=1').set(as('DEV-0004'))
+    ).body.data;
+    expect(after.total).toBe(list.total);
+  });
+
+  it('is zero for someone who has raised nothing', async () => {
+    const res = await request(app).get('/api/v1/requisitions/mine/summary').set(as('DEV-0002'));
+    expect(res.body.data).toEqual({
+      total: 0,
+      needsYourAction: 0,
+      waitingForManager: 0,
+      waitingForHr: 0,
+      inRecruitment: 0,
+      closed: 0,
+    });
+  });
+});

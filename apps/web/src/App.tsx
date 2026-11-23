@@ -1,20 +1,79 @@
 /**
- * Level 1 placeholder page. Proves the web package builds and imports @hr/shared.
- * Tailwind, shadcn/ui, routing and the real layout arrive in Level 7.
+ * The app's pages (routes) and the providers every page needs.
+ *
+ *   /sign-in               sign in (public)
+ *   /                      my dashboard
+ *   /requisitions/new      raise a requisition
+ *   /requisitions/:id      one requisition
  */
-import { APP_NAME, COMPANY_NAME, ROLES } from '@hr/shared';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useState } from 'react';
+import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router';
+import { AuthProvider } from './auth/AuthProvider';
+import { RequireAuth, RequirePermission } from './auth/guards';
+import { AppLayout } from './components/AppLayout';
+import { ApiError } from './lib/api';
+import { DashboardPage } from './pages/DashboardPage';
+import { NewRequisitionPage } from './pages/NewRequisitionPage';
+import { RequisitionDetailPage } from './pages/RequisitionDetailPage';
+import { SignInPage } from './pages/SignInPage';
+import { ErrorPage, NotFoundPage } from './pages/StatusPages';
+
+export const routes: RouteObject[] = [
+  { path: '/sign-in', element: <SignInPage />, errorElement: <ErrorPage /> },
+  {
+    element: <RequireAuth />,
+    errorElement: <ErrorPage />,
+    children: [
+      {
+        element: <AppLayout />,
+        children: [
+          {
+            index: true,
+            element: (
+              <RequirePermission permission="requisition.view_own">
+                <DashboardPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'requisitions/new',
+            element: (
+              <RequirePermission permission="requisition.create">
+                <NewRequisitionPage />
+              </RequirePermission>
+            ),
+          },
+          { path: 'requisitions/:id', element: <RequisitionDetailPage /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
+    ],
+  },
+];
+
+export function createQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 30_000,
+        // Don't retry "you can't" answers (4xx); retry network/server hiccups once.
+        retry: (count, err) =>
+          !(err instanceof ApiError && err.status >= 400 && err.status < 500) && count < 1,
+        refetchOnWindowFocus: true,
+      },
+    },
+  });
+}
 
 export function App() {
+  const [queryClient] = useState(createQueryClient);
+  const [router] = useState(() => createBrowserRouter(routes));
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', padding: 32, color: '#1e2a4a' }}>
-      <h1>{APP_NAME}</h1>
-      <p>{COMPANY_NAME}</p>
-      <p>Level 1 skeleton is running. Roles loaded from @hr/shared:</p>
-      <ul>
-        {ROLES.map((role) => (
-          <li key={role}>{role}</li>
-        ))}
-      </ul>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }

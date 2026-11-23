@@ -1,0 +1,126 @@
+/**
+ * Turning API values into words people read. Status names are written for
+ * the employee ("Waiting for manager"), not the database ("PENDING").
+ */
+import type {
+  HiringPriority,
+  HiringType,
+  HrStatus,
+  ManagerStatus,
+  RecruitmentStatus,
+  RequisitionSummary,
+} from '@hr/shared';
+
+export type Tone = 'neutral' | 'warning' | 'success' | 'danger' | 'info';
+
+export const MANAGER_STATUS_LABEL: Record<ManagerStatus, string> = {
+  PENDING: 'Waiting for manager',
+  APPROVED: 'Approved',
+  REJECTED: 'Rejected',
+  CHANGES_REQUESTED: 'Changes requested',
+};
+
+export const HR_STATUS_LABEL: Record<HrStatus, string> = {
+  NOT_STARTED: 'Not started',
+  PENDING: 'Waiting for HR',
+  APPROVED: 'Approved',
+  REJECTED: 'Rejected',
+  CLARIFICATION_REQUIRED: 'Question from HR',
+};
+
+export const RECRUITMENT_STATUS_LABEL: Record<RecruitmentStatus, string> = {
+  NOT_STARTED: 'Not started',
+  APPROVED_FOR_RECRUITMENT: 'Ready to recruit',
+  IN_PROGRESS: 'Hiring in progress',
+  ON_HOLD: 'On hold',
+  PARTIALLY_FILLED: 'Partly filled',
+  COMPLETED: 'Completed',
+  CANCELLED: 'Cancelled',
+  CLOSED: 'Closed',
+};
+
+export const PRIORITY_LABEL: Record<HiringPriority, string> = {
+  LOW: 'Low',
+  MEDIUM: 'Medium',
+  HIGH: 'High',
+  URGENT: 'Urgent',
+};
+
+export const HIRING_TYPE_LABEL: Record<HiringType, string> = {
+  NEW_POSITION: 'New position',
+  REPLACEMENT: 'Replacement',
+};
+
+export const EVENT_LABEL: Record<string, string> = {
+  SUBMITTED: 'Raised and sent to manager',
+  RESUBMITTED: 'Updated and sent to manager again',
+  RESUBMITTED_TO_HR: 'Updated and sent to HR again',
+  MANAGER_APPROVED: 'Approved by manager',
+  MANAGER_REJECTED: 'Rejected by manager',
+  MANAGER_CHANGES_REQUESTED: 'Manager asked for changes',
+  HR_APPROVED: 'Approved by HR',
+  HR_REJECTED: 'Rejected by HR',
+  HR_CLARIFICATION_REQUIRED: 'HR asked a question',
+  RECRUITER_ASSIGNED: 'Recruiter assigned',
+  PUBLISHED: 'Published as an open vacancy',
+  CLOSED: 'Closed',
+};
+
+/** One overall status for a requisition, as the requester would describe it. */
+export function overallStatus(
+  r: Pick<RequisitionSummary, 'managerStatus' | 'hrStatus' | 'recruitmentStatus'>,
+): { label: string; tone: Tone } {
+  if (r.managerStatus === 'REJECTED') return { label: 'Rejected by manager', tone: 'danger' };
+  if (r.managerStatus === 'CHANGES_REQUESTED') return { label: 'Changes requested', tone: 'info' };
+  if (r.managerStatus === 'PENDING') return { label: 'Waiting for manager', tone: 'warning' };
+  if (r.hrStatus === 'REJECTED') return { label: 'Rejected by HR', tone: 'danger' };
+  if (r.hrStatus === 'CLARIFICATION_REQUIRED') return { label: 'Question from HR', tone: 'info' };
+  if (r.hrStatus === 'PENDING') return { label: 'Waiting for HR', tone: 'warning' };
+  const recruitment = RECRUITMENT_STATUS_LABEL[r.recruitmentStatus];
+  if (['COMPLETED', 'CLOSED'].includes(r.recruitmentStatus))
+    return { label: recruitment, tone: 'success' };
+  if (r.recruitmentStatus === 'CANCELLED') return { label: recruitment, tone: 'neutral' };
+  return {
+    label: r.recruitmentStatus === 'NOT_STARTED' ? 'Approved' : recruitment,
+    tone: 'success',
+  };
+}
+
+const dateFormat = new Intl.DateTimeFormat('en-IN', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'Asia/Kolkata',
+});
+const dateTimeFormat = new Intl.DateTimeFormat('en-IN', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Kolkata',
+});
+
+/** "2026-11-23" → "23 Nov 2026" (date-only values are calendar dates, no time zone shift). */
+export function formatDate(isoDate: string) {
+  return dateFormat.format(new Date(`${isoDate.slice(0, 10)}T12:00:00+05:30`));
+}
+
+export function formatDateTime(iso: string) {
+  return dateTimeFormat.format(new Date(iso));
+}
+
+/** "1200000.00" + "INR" → "₹12,00,000" (Indian digit grouping). */
+export function formatMoney(amount: string | null, currency: string) {
+  if (amount === null) return null;
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency,
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 0,
+  }).format(Number(amount));
+}
+
+export function formatExperience(min: number, max: number) {
+  return min === max ? `${min} years` : `${min}–${max} years`;
+}

@@ -13,7 +13,7 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 | 4     | Backend foundation & API (Express, errors, health)                         | ✅ Approved 2026-11-21 |
 | 5     | Authentication (Entra + dev mode) & RBAC                                   | ✅ Approved 2026-11-23 |
 | 6     | Requisition APIs                                                           | ✅ Approved 2026-11-23 |
-| 7     | Employee interface                                                         | ⏳                     |
+| 7     | Employee interface                                                         | ✅ Approved 2026-11-23 |
 | 8     | Manager approval workflow                                                  | ⏳                     |
 | 9     | HR approval workflow                                                       | ⏳                     |
 | 10    | Recruiter assignment & vacancy tracking                                    | ⏳                     |
@@ -146,3 +146,20 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 
 **Approval:** Level 6 approved by project owner on 2026-11-23. Committed.
 **Open:** whether to add a "replacing whom?" field for replacement hires (needs a small database change).
+
+## Level 7 — Employee interface
+
+**What was built:** the real web app, following the approved prototype: a sign-in page with the development test-user picker, a menu that shows only what the user may use, the employee dashboard (summary tiles, my requisitions with filter and pages), the "Raise a requisition" form (shared validation, skills chips, server errors shown per field, blockers shown up front), the requisition page (progress steps, details, activity), and not-found, no-access and error pages. Two small API additions: `GET /auth/config` and `GET /requisitions/mine/summary`.
+**Decisions:** D-013.
+
+| Check                     | How                                                         | Result                                                                  |
+| ------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------- |
+| All tests                 | `pnpm test`                                                 | ✅ 163 / 163 (135 API + 28 web screen tests)                            |
+| Tests can fail            | show every menu item to everyone, re-run                    | ✅ exactly the "employee only sees employee menu" test failed; restored |
+| Web production build      | `pnpm --filter @hr/web build`                               | ✅ built (205 kB compressed JavaScript)                                 |
+| Web + API together        | `pnpm dev:api` + `pnpm dev:web`, requests through port 5173 | ✅ page, logo, deep links and API calls through the proxy               |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`          | ✅                                                                      |
+
+**Not checked by me:** how the pages look in a real browser. I have no browser here, so the owner's visual review is the check for this.
+
+**Approval:** Level 7 approved by project owner on 2026-11-23. Committed.

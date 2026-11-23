@@ -182,6 +182,20 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-013 — Frontend foundation (Level 7)
+
+**Date:** 2026-11-23 · **Status:** Accepted (Level 7)
+
+- **React Router 7.18.6, not 8.** Version 8 requires React 19, and the approved stack is React 18. Version 7 has the same routing features.
+- **UI components in the shadcn/ui style, written into the project** (`src/components/ui`). They are the same kind of copy-in components the shadcn CLI generates, but only the few we need, with ITCG colours. Tailwind CSS 4 with colours named by purpose in `index.css`.
+- **Data:** TanStack Query for loading and caching. Forms use react-hook-form with the **shared** zod rules from `@hr/shared`, so the browser and server check the same things, and errors the server finds are shown next to the right field.
+- **Sign-in in the browser:** in development the chosen test user is kept for the browser tab only (sessionStorage). When the API says 401, the app returns to sign-in with a message. The **Microsoft sign-in button** is added once the Entra app registrations exist. Until then the sign-in page says so in Entra mode.
+- **The menu shows only what the user may use**, from their permissions. The API still checks every request, so the menu is convenience, not security.
+- **Accessibility:** real labels, buttons and radio buttons, a visible keyboard focus, a "skip to content" link, error messages connected to their fields, and text contrast of at least 4.5:1.
+- **Not in Level 7:** "Open vacancies" and "Refer a candidate" from the prototype belong to the referrals level. The bundle is 205 kB compressed; splitting it per page is left for the performance work.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

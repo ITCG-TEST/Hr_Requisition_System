@@ -11,6 +11,7 @@ import {
   requisitionInputSchema,
   type CurrentUser,
   type FieldIssue,
+  type MyRequisitionCounts,
   type MyRequisitionFilter,
   type NamedRef,
   type Page,
@@ -381,7 +382,26 @@ export function createRequisitionService(prisma: PrismaClient) {
     return { items: rows.map(toSummary), total, page, pageSize };
   }
 
-  return { formOptions, create, getForViewer, listMine };
+  async function countsMine(user: CurrentUser): Promise<MyRequisitionCounts> {
+    const mine = { requesterId: user.id };
+    const notClosed = { NOT: closedWhere };
+    const count = (where: Prisma.RequisitionWhereInput) =>
+      prisma.requisition.count({ where: { AND: [mine, where] } });
+    const [total, needsYourAction, waitingForManager, waitingForHr, inRecruitment, closed] =
+      await Promise.all([
+        count({}),
+        count({
+          OR: [{ managerStatus: 'CHANGES_REQUESTED' }, { hrStatus: 'CLARIFICATION_REQUIRED' }],
+        }),
+        count({ managerStatus: 'PENDING' }),
+        count({ hrStatus: 'PENDING' }),
+        count({ AND: [{ hrStatus: 'APPROVED' }, notClosed] }),
+        count(closedWhere),
+      ]);
+    return { total, needsYourAction, waitingForManager, waitingForHr, inRecruitment, closed };
+  }
+
+  return { formOptions, create, getForViewer, listMine, countsMine };
 }
 
 export type RequisitionService = ReturnType<typeof createRequisitionService>;

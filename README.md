@@ -36,7 +36,8 @@ sign-in (`AUTH_MODE=entra`). Setup: [docs/auth/ENTRA_SETUP.md](docs/auth/ENTRA_S
 
 ## Tests
 
-`pnpm test` runs all automated tests. Database tests use a **separate database**,
+`pnpm test` runs all automated tests: the API tests and the web screen tests (a simulated
+browser with a fake API). Database tests use a **separate database**,
 `hr_recruitment_test`, which is dropped and rebuilt (migrations + seed) at the start of
 every run, so your development data is never touched. Docker must be running.
 

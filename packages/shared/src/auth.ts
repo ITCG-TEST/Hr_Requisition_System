@@ -41,6 +41,11 @@ export type AuthMode = (typeof AUTH_MODES)[number];
 /** Header the frontend sends in dev mode: the employee code of the chosen test user. */
 export const DEV_USER_HEADER = 'X-Dev-User';
 
+/** GET /api/v1/auth/config — public; tells the web app which sign-in screen to show. */
+export interface AuthConfig {
+  mode: AuthMode;
+}
+
 /** GET /api/v1/auth/me — who is signed in and what they may do. */
 export interface CurrentUser {
   id: string;

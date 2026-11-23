@@ -130,7 +130,21 @@ export const requisitionInputSchema = z
     }
   });
 
+/** What the form holds (before cleaning). */
 export type RequisitionInput = z.input<typeof requisitionInputSchema>;
+/** What is sent after validation (trimmed, skills de-duplicated). */
+export type RequisitionValidated = z.output<typeof requisitionInputSchema>;
+
+/** GET /api/v1/requisitions/mine/summary — the dashboard tiles. */
+export interface MyRequisitionCounts {
+  total: number;
+  /** Changes requested by the manager or a question from HR: the requester must act. */
+  needsYourAction: number;
+  waitingForManager: number;
+  waitingForHr: number;
+  inRecruitment: number;
+  closed: number;
+}
 
 export interface NamedRef {
   id: string;

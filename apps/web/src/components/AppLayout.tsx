@@ -1,0 +1,141 @@
+/**
+ * The frame around every signed-in page: ITCG logo, menu, signed-in user.
+ *
+ * The menu shows only what this person may use (from their permissions),
+ * so an employee never sees Manager or HR sections. Later levels add their
+ * items to NAV_SECTIONS.
+ */
+import { FilePlus2, LayoutDashboard, LogOut, Menu, X, type LucideIcon } from 'lucide-react';
+import { useState } from 'react';
+import { NavLink, Outlet } from 'react-router';
+import type { Permission } from '@hr/shared';
+import { useAuth, useCurrentUser } from '../auth/AuthProvider';
+import { cn } from '../lib/utils';
+import { Button } from './ui/button';
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  permission: Permission;
+  end?: boolean;
+}
+
+export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
+  {
+    title: 'My work',
+    items: [
+      {
+        to: '/',
+        label: 'My dashboard',
+        icon: LayoutDashboard,
+        permission: 'requisition.view_own',
+        end: true,
+      },
+      {
+        to: '/requisitions/new',
+        label: 'Raise requisition',
+        icon: FilePlus2,
+        permission: 'requisition.create',
+        end: true,
+      },
+    ],
+  },
+];
+
+export function AppLayout() {
+  const user = useCurrentUser();
+  const { can, signOut, state } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const isDev = state.status === 'signedIn' && state.mode === 'dev';
+
+  const sections = NAV_SECTIONS.map((s) => ({
+    ...s,
+    items: s.items.filter((i) => can(i.permission)),
+  })).filter((s) => s.items.length > 0);
+
+  return (
+    <div className="min-h-screen md:flex">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2"
+      >
+        Skip to content
+      </a>
+
+      {/* Phone/tablet: top bar with a menu button */}
+      <header className="flex items-center justify-between border-b border-border bg-surface px-4 py-3 md:hidden">
+        <img src="/itcg-logo.png" alt="ITCG" className="h-7 w-auto" />
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-expanded={menuOpen}
+          aria-controls="main-menu"
+          onClick={() => setMenuOpen((o) => !o)}
+        >
+          {menuOpen ? <X aria-hidden /> : <Menu aria-hidden />}
+          Menu
+        </Button>
+      </header>
+
+      <nav
+        id="main-menu"
+        aria-label="Main menu"
+        className={cn(
+          'flex-col gap-6 border-r border-border bg-surface px-4 py-6 md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0',
+          menuOpen ? 'flex' : 'hidden',
+        )}
+      >
+        <img
+          src="/itcg-logo.png"
+          alt="ITCG Delivering Technology"
+          className="mx-2 hidden h-9 w-auto self-start md:block"
+        />
+        {sections.map((section) => (
+          <div key={section.title} className="flex flex-col gap-1">
+            <p className="mx-2 mb-1 text-xs font-semibold tracking-wider text-muted uppercase">
+              {section.title}
+            </p>
+            {section.items.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end ?? false}
+                onClick={() => setMenuOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    'flex min-h-10 items-center gap-3 rounded-lg px-3 text-[15px]',
+                    isActive ? 'bg-primary-soft font-semibold text-primary-ink' : 'hover:bg-subtle',
+                  )
+                }
+              >
+                <item.icon className="size-4" aria-hidden />
+                {item.label}
+              </NavLink>
+            ))}
+          </div>
+        ))}
+
+        <div className="mt-auto flex flex-col gap-3 border-t border-border pt-4">
+          <div className="px-2">
+            <p className="text-sm font-semibold">{user.fullName}</p>
+            <p className="text-[13px] text-muted">{user.designation ?? user.employeeCode}</p>
+          </div>
+          <Button variant="ghost" size="sm" className="justify-start" onClick={() => signOut()}>
+            <LogOut aria-hidden />
+            {isDev ? 'Sign out · switch test user' : 'Sign out'}
+          </Button>
+        </div>
+      </nav>
+
+      <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-8 md:py-8">
+        {isDev ? (
+          <p className="mb-4 inline-block rounded-md bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning-ink">
+            Development mode · signed in as test user {user.employeeCode}
+          </p>
+        ) : null}
+        <Outlet />
+      </main>
+    </div>
+  );
+}

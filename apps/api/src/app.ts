@@ -22,7 +22,7 @@ import type { PrismaClient } from './db/client';
 import { errorHandler, notFoundHandler } from './http/error-handler';
 import { requestLogging } from './http/request-logging';
 import type { Logger } from './lib/logger';
-import { devUsersRouter, meRouter } from './routes/auth';
+import { authConfigRouter, devUsersRouter, meRouter } from './routes/auth';
 import { healthRouter, type DatabaseCheck } from './routes/health';
 import { requisitionsRouter } from './routes/requisitions';
 import { createRequisitionService } from './requisitions/requisition-service';
@@ -59,6 +59,7 @@ export function createApp(deps: AppDeps) {
 
   // ---- public ----
   app.use(`${API_PREFIX}/health`, healthRouter(checkDatabase));
+  app.use(`${API_PREFIX}/auth/config`, authConfigRouter(env.AUTH_MODE));
   if (env.AUTH_MODE === 'dev') app.use(`${API_PREFIX}/auth/dev-users`, devUsersRouter(users));
   if (deps.extraRoutes) app.use(API_PREFIX, deps.extraRoutes);
 
