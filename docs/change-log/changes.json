@@ -613,6 +613,124 @@
       "reason": "Owner approved Level 4 ('continue').",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0044",
+      "date": "2026-11-21",
+      "level": "L5",
+      "type": "Feature",
+      "summary": "Sign-in for every protected endpoint: dev test-user mode and Microsoft Entra ID tokens.",
+      "details": "authenticate middleware: dev mode reads X-Dev-User (employee code); entra mode verifies the Bearer token, finds the user by Microsoft account ID or, on first sign-in, by email and links the account. 401 when not signed in or token invalid/expired; 403 when not set up or deactivated. last_login_at updated at most hourly.",
+      "files": [
+        "apps/api/src/auth/authenticate.ts",
+        "apps/api/src/auth/entra.ts",
+        "apps/api/src/auth/user-store.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/index.ts",
+        "apps/api/src/lib/errors.ts",
+        "apps/api/package.json",
+        "pnpm-lock.yaml"
+      ],
+      "reason": "Level 5: only known, active ITCG staff can use the system.",
+      "requestedBy": "Owner (Level 5 plan)",
+      "verification": "auth.test.ts and entra.test.ts passed; real server returned 401 / 200."
+    },
+    {
+      "id": "CHG-0045",
+      "date": "2026-11-21",
+      "level": "L5",
+      "type": "Feature",
+      "summary": "Role-based access control: requirePermission(...) and shared permission list.",
+      "details": "Routes declare the permission they need; missing it gives 403 and an audit row (DENIED). PERMISSIONS list in @hr/shared; the seed is type-checked against it; a test checks the database matches it.",
+      "files": [
+        "apps/api/src/auth/require-permission.ts",
+        "packages/shared/src/auth.ts",
+        "packages/shared/src/index.ts",
+        "apps/api/prisma/seed.ts",
+        "apps/api/src/types/express.d.ts"
+      ],
+      "reason": "Enforce SRS roles (incl. SEC-004: Admin cannot approve) on the server, not just by hiding menus.",
+      "requestedBy": "Owner (Level 5 plan)",
+      "verification": "Employee and Admin got 403 on an HR-only action; making the check allow everyone failed exactly those 2 tests."
+    },
+    {
+      "id": "CHG-0046",
+      "date": "2026-11-21",
+      "level": "L5",
+      "type": "Feature",
+      "summary": "Audit helper req.audit(...) writing to audit_logs with request ID, IP and browser.",
+      "details": "Used for sign-in, denied sign-in, account linking and access denied. Never breaks the request: failures are logged.",
+      "files": ["apps/api/src/audit/audit-log.ts"],
+      "reason": "Security events must be traceable (SEC-012).",
+      "requestedBy": "Claude (technical)",
+      "verification": "Audit rows checked by request ID in tests."
+    },
+    {
+      "id": "CHG-0047",
+      "date": "2026-11-21",
+      "level": "L5",
+      "type": "Feature",
+      "summary": "Endpoints GET /api/v1/auth/me and GET /api/v1/auth/dev-users.",
+      "details": "me: signed-in user with designation, department, manager, roles and permissions. dev-users: active users for the dev picker; only exists in dev mode.",
+      "files": ["apps/api/src/routes/auth.ts"],
+      "reason": "The frontend needs to know who is signed in and what to show.",
+      "requestedBy": "Owner (Level 5 plan)",
+      "verification": "curl against the real server."
+    },
+    {
+      "id": "CHG-0048",
+      "date": "2026-11-21",
+      "level": "L5",
+      "type": "Config",
+      "summary": "Auth settings validated at start-up; dev mode refused in production.",
+      "details": "AUTH_MODE, ENTRA_TENANT_ID, ENTRA_API_CLIENT_ID, ENTRA_API_AUDIENCE. entra mode requires tenant and API ID (GUIDs). .env.example points to the setup guide.",
+      "files": ["apps/api/src/config/env.ts", ".env.example"],
+      "reason": "A production server must never accept test-user sign-in.",
+      "requestedBy": "Claude (technical)",
+      "verification": "env.test.ts passed."
+    },
+    {
+      "id": "CHG-0049",
+      "date": "2026-11-21",
+      "level": "L5",
+      "type": "Test",
+      "summary": "32 new tests for sign-in, tokens, permissions and audit; 101 in total.",
+      "details": "entra.test.ts (10 token cases), auth.test.ts (dev and entra sign-in, linking, deactivated, unknown, RBAC, audit), env tests. Creates one hidden deactivated test user TEST-AUTH-INACTIVE.",
+      "files": [
+        "apps/api/test/auth/auth.test.ts",
+        "apps/api/test/auth/entra.test.ts",
+        "apps/api/test/auth/tokens.ts",
+        "apps/api/test/http/helpers.ts",
+        "apps/api/test/http/app.test.ts",
+        "apps/api/test/config/env.test.ts"
+      ],
+      "reason": "Prove only the right people get in and get the right access.",
+      "requestedBy": "Owner (Level 5 plan)",
+      "verification": "101/101 passed."
+    },
+    {
+      "id": "CHG-0050",
+      "date": "2026-11-21",
+      "level": "L5",
+      "type": "Docs",
+      "summary": "Level 5 docs: Entra setup guide, D-011, README sign-in note, PROGRESS Level 5.",
+      "details": "docs/auth/ENTRA_SETUP.md explains the two app registrations for the IT administrator.",
+      "files": ["docs/auth/ENTRA_SETUP.md", "docs/DECISIONS.md", "README.md", "docs/PROGRESS.md"],
+      "reason": "Keep docs in step with the code; IT needs exact steps for Microsoft sign-in.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0051",
+      "date": "2026-11-23",
+      "level": "L5",
+      "type": "Docs",
+      "summary": "Level 5 approved by the owner; progress updated and Level 5 committed.",
+      "details": "PROGRESS.md: Level 5 marked approved; Entra app registration owner/date recorded as open.",
+      "files": ["docs/PROGRESS.md"],
+      "reason": "Owner approved Level 5 ('continue').",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

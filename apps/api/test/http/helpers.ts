@@ -1,11 +1,19 @@
 /** Helpers for HTTP tests: build the app in memory and capture its log lines. */
 import { Writable } from 'node:stream';
 import type { Router } from 'express';
+import { afterAll } from 'vitest';
+import type { AuthMode } from '@hr/shared';
 import { createApp } from '../../src/app';
+import type { VerifyEntraToken } from '../../src/auth/entra';
+import { createPrismaClient } from '../../src/db/client';
 import { createLogger } from '../../src/lib/logger';
 import type { DatabaseCheck } from '../../src/routes/health';
 
 export const WEB_ORIGIN = 'http://localhost:5173';
+
+/** One real database connection per test file (the seeded dev users live there). */
+export const testPrisma = createPrismaClient();
+afterAll(() => testPrisma.$disconnect());
 
 export interface LogLine {
   level: number;
@@ -13,9 +21,15 @@ export interface LogLine {
   [key: string]: unknown;
 }
 
-export function buildTestApp(
-  options: { checkDatabase?: DatabaseCheck; extraRoutes?: Router } = {},
-) {
+export interface TestAppOptions {
+  checkDatabase?: DatabaseCheck;
+  extraRoutes?: Router;
+  protectedRoutes?: Router;
+  authMode?: AuthMode;
+  verifyEntraToken?: VerifyEntraToken;
+}
+
+export function buildTestApp(options: TestAppOptions = {}) {
   const logs: LogLine[] = [];
   const raw: string[] = [];
   const destination = new Writable({
@@ -28,10 +42,13 @@ export function buildTestApp(
   });
   const logger = createLogger({ NODE_ENV: 'test', LOG_LEVEL: 'info' }, destination);
   const app = createApp({
-    env: { WEB_ORIGIN },
+    env: { WEB_ORIGIN, AUTH_MODE: options.authMode ?? 'dev' },
     logger,
+    prisma: testPrisma,
     checkDatabase: options.checkDatabase ?? (async () => {}),
+    ...(options.verifyEntraToken ? { verifyEntraToken: options.verifyEntraToken } : {}),
     ...(options.extraRoutes ? { extraRoutes: options.extraRoutes } : {}),
+    ...(options.protectedRoutes ? { protectedRoutes: options.protectedRoutes } : {}),
   });
   return { app, logs, rawLogs: () => raw.join('') };
 }

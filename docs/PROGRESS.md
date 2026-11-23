@@ -11,7 +11,7 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 | 2     | Database design (ER diagram, entities, constraints, indexes)               | ✅ Approved 2026-11-20 |
 | 3     | Database implementation (Prisma, migrations, seed)                         | ✅ Approved 2026-11-20 |
 | 4     | Backend foundation & API (Express, errors, health)                         | ✅ Approved 2026-11-21 |
-| 5     | Authentication (Entra + dev mode) & RBAC                                   | ⏳                     |
+| 5     | Authentication (Entra + dev mode) & RBAC                                   | ✅ Approved 2026-11-23 |
 | 6     | Requisition APIs                                                           | ⏳                     |
 | 7     | Employee interface                                                         | ⏳                     |
 | 8     | Manager approval workflow                                                  | ⏳                     |
@@ -105,3 +105,23 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 | Typecheck / lint / format    | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`      | ✅                                                        |
 
 **Approval:** Level 4 approved by project owner on 2026-11-21. Committed.
+
+## Level 5 — Authentication & RBAC
+
+**What was built:** `authenticate` middleware (dev test-user header or Microsoft Entra token), Entra token verification (jose), first-sign-in account linking by email, `requirePermission(...)` for routes, `req.audit(...)` for audit rows, `GET /api/v1/auth/me` and `GET /api/v1/auth/dev-users`, start-up checks for auth settings, the shared `PERMISSIONS` list (the seed is now type-checked against it), and an Entra setup guide for the IT administrator.
+**Decisions:** D-011.
+**Issues found:** Docker Desktop was not running after the machine restarted, so the database tests could not connect. Docker was started and all tests pass. No code issue.
+**Not in this level:** the sign-in screen in the browser (Microsoft login button, test-user picker) is built with the frontend in Level 7. Real Entra sign-in needs the app registrations in `docs/auth/ENTRA_SETUP.md`; until then it is proven with test-signed tokens.
+
+| Check                     | How                                                  | Result                                                    |
+| ------------------------- | ---------------------------------------------------- | --------------------------------------------------------- |
+| All tests                 | `pnpm test`                                          | ✅ 101 / 101 (69 earlier + 32 new)                        |
+| Tests can fail            | make `requirePermission` allow everyone, re-run      | ✅ exactly the 2 "must be refused" tests failed; restored |
+| Token checks              | 10 cases: wrong app/tenant/key/algorithm, expired, … | ✅ all rejected                                           |
+| Real server: dev-users    | GET `/api/v1/auth/dev-users`                         | ✅ 6 dev users with roles                                 |
+| Real server: me           | GET `/api/v1/auth/me` without / with `X-Dev-User`    | ✅ 401 / 200 with roles and permissions                   |
+| Dev mode warning          | start-up log                                         | ✅ "AUTH_MODE=dev … Never use this in production."        |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`   | ✅                                                        |
+
+**Approval:** Level 5 approved by project owner on 2026-11-23. Committed.
+**Open:** who registers the two Microsoft Entra apps (docs/auth/ENTRA_SETUP.md), and when. Development continues in dev mode.

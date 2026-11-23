@@ -12,6 +12,7 @@
  * Every write is an upsert keyed on a stable code, so the seed can be re-run safely.
  */
 import { config } from 'dotenv';
+import type { Permission } from '@hr/shared';
 import { createPrismaClient } from '../src/db/client';
 
 config({ path: '../../.env', quiet: true });
@@ -42,7 +43,8 @@ const ROLES = [
   },
 ] as const;
 
-const PERMISSIONS: Record<string, string> = {
+// Typed against @hr/shared: a missing or misspelt permission is a compile error.
+const PERMISSIONS: Record<Permission, string> = {
   'requisition.create': 'Create and submit hiring requisitions',
   'requisition.view_own': 'View own requisitions and their approval progress',
   'vacancy.view_published': 'Browse published openings (no salary or internal remarks)',
@@ -69,7 +71,7 @@ const PERMISSIONS: Record<string, string> = {
   'audit.view': 'View audit logs',
 };
 
-const ROLE_PERMISSIONS: Record<(typeof ROLES)[number]['code'], string[]> = {
+const ROLE_PERMISSIONS: Record<(typeof ROLES)[number]['code'], Permission[]> = {
   EMPLOYEE: [
     'requisition.create',
     'requisition.view_own',

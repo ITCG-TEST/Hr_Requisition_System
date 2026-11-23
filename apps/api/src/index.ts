@@ -5,6 +5,7 @@
  */
 import { config } from 'dotenv';
 import { createApp } from './app';
+import { createEntraVerifier } from './auth/entra';
 import { EnvError, loadEnv, type Env } from './config/env';
 import { createPrismaClient } from './db/client';
 import { createLogger } from './lib/logger';
@@ -25,12 +26,28 @@ const env = readEnvOrExit();
 const logger = createLogger(env);
 const prisma = createPrismaClient(env.DATABASE_URL);
 
+const verifyEntraToken =
+  env.AUTH_MODE === 'entra'
+    ? createEntraVerifier({
+        tenantId: env.ENTRA_TENANT_ID!, // presence checked by loadEnv
+        audiences: [env.ENTRA_API_CLIENT_ID, env.ENTRA_API_AUDIENCE].filter(
+          (value): value is string => Boolean(value),
+        ),
+      })
+    : undefined;
+
+if (env.AUTH_MODE === 'dev') {
+  logger.warn('AUTH_MODE=dev: test-user sign-in is enabled. Never use this in production.');
+}
+
 const app = createApp({
   env,
   logger,
+  prisma,
   checkDatabase: async () => {
     await prisma.$queryRaw`SELECT 1`;
   },
+  ...(verifyEntraToken ? { verifyEntraToken } : {}),
 });
 
 // Express 5 calls this callback with an error if the port cannot be opened

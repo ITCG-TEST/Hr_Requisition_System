@@ -12,6 +12,7 @@ describe('loadEnv', () => {
       WEB_ORIGIN: 'http://localhost:5173',
       DATABASE_URL,
       LOG_LEVEL: 'info',
+      AUTH_MODE: 'dev',
     });
   });
 
@@ -26,6 +27,29 @@ describe('loadEnv', () => {
   it('refuses to start without DATABASE_URL, naming the variable', () => {
     expect(() => loadEnv({})).toThrow(EnvError);
     expect(() => loadEnv({})).toThrow(/DATABASE_URL/);
+  });
+
+  it('refuses dev sign-in in production', () => {
+    expect(() => loadEnv({ DATABASE_URL, NODE_ENV: 'production', AUTH_MODE: 'dev' })).toThrow(
+      /AUTH_MODE=dev is not allowed/,
+    );
+    // Production also defaults to dev unless told otherwise, so it must be set explicitly.
+    expect(() => loadEnv({ DATABASE_URL, NODE_ENV: 'production' })).toThrow(/AUTH_MODE/);
+  });
+
+  it('Microsoft sign-in needs the tenant and API IDs', () => {
+    expect(() => loadEnv({ DATABASE_URL, AUTH_MODE: 'entra' })).toThrow(/ENTRA_TENANT_ID/);
+    expect(() =>
+      loadEnv({ DATABASE_URL, AUTH_MODE: 'entra', ENTRA_TENANT_ID: 'not-a-guid' }),
+    ).toThrow(/GUID/);
+    const env = loadEnv({
+      DATABASE_URL,
+      NODE_ENV: 'production',
+      AUTH_MODE: 'entra',
+      ENTRA_TENANT_ID: '11111111-2222-4333-8444-555555555555',
+      ENTRA_API_CLIENT_ID: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+    });
+    expect(env.AUTH_MODE).toBe('entra');
   });
 
   it.each([

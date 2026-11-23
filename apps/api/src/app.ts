@@ -5,29 +5,45 @@
  * and send it requests (supertest), with fake dependencies where useful.
  *
  * Order matters — every request passes through these layers top to bottom:
- *   security headers → CORS → request ID + log → JSON body → routes → 404 → error handler
+ *   security headers → CORS → request ID + log → JSON body → audit helper
+ *   → PUBLIC routes (health, dev sign-in picker)
+ *   → authenticate (everything below needs a signed-in user)
+ *   → PROTECTED routes → 404 → error handler
  */
 import cors from 'cors';
 import express, { type Router } from 'express';
 import helmet from 'helmet';
+import { attachAudit } from './audit/audit-log';
+import { authenticate } from './auth/authenticate';
+import type { VerifyEntraToken } from './auth/entra';
+import { createUserStore } from './auth/user-store';
 import type { Env } from './config/env';
+import type { PrismaClient } from './db/client';
 import { errorHandler, notFoundHandler } from './http/error-handler';
 import { requestLogging } from './http/request-logging';
 import type { Logger } from './lib/logger';
+import { devUsersRouter, meRouter } from './routes/auth';
 import { healthRouter, type DatabaseCheck } from './routes/health';
 
 export const API_PREFIX = '/api/v1';
 export const JSON_BODY_LIMIT = '1mb';
 
 export interface AppDeps {
-  env: Pick<Env, 'WEB_ORIGIN'>;
+  env: Pick<Env, 'WEB_ORIGIN' | 'AUTH_MODE'>;
   logger: Logger;
+  prisma: PrismaClient;
   checkDatabase: DatabaseCheck;
-  /** Extra routes mounted under /api/v1 before the 404 handler (used by tests). */
+  /** Required when AUTH_MODE=entra. */
+  verifyEntraToken?: VerifyEntraToken;
+  /** Tests only: extra routes that need NO sign-in, mounted before authenticate. */
   extraRoutes?: Router;
+  /** Tests only: extra routes that need sign-in, mounted after authenticate. */
+  protectedRoutes?: Router;
 }
 
-export function createApp({ env, logger, checkDatabase, extraRoutes }: AppDeps) {
+export function createApp(deps: AppDeps) {
+  const { env, logger, prisma, checkDatabase, verifyEntraToken } = deps;
+  const users = createUserStore(prisma);
   const app = express();
 
   app.disable('x-powered-by'); // don't advertise "Express" to attackers
@@ -37,9 +53,24 @@ export function createApp({ env, logger, checkDatabase, extraRoutes }: AppDeps) 
   app.use(cors({ origin: env.WEB_ORIGIN, credentials: true }));
   app.use(requestLogging(logger));
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
+  app.use(attachAudit(prisma));
 
+  // ---- public ----
   app.use(`${API_PREFIX}/health`, healthRouter(checkDatabase));
-  if (extraRoutes) app.use(API_PREFIX, extraRoutes);
+  if (env.AUTH_MODE === 'dev') app.use(`${API_PREFIX}/auth/dev-users`, devUsersRouter(users));
+  if (deps.extraRoutes) app.use(API_PREFIX, deps.extraRoutes);
+
+  // ---- signed-in users only ----
+  app.use(
+    API_PREFIX,
+    authenticate({
+      mode: env.AUTH_MODE,
+      users,
+      ...(verifyEntraToken ? { verifyEntraToken } : {}),
+    }),
+  );
+  app.use(`${API_PREFIX}/auth`, meRouter());
+  if (deps.protectedRoutes) app.use(API_PREFIX, deps.protectedRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -153,6 +153,20 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-011 — Sign-in and permission rules (Level 5)
+
+**Date:** 2026-11-21 · **Status:** Accepted (Level 5)
+
+- **Two modes.** `dev`: the frontend names a test user in the `X-Dev-User` header. `entra`: a Microsoft access token in `Authorization: Bearer`. The server refuses to start with `dev` when `NODE_ENV=production`, and in `entra` mode the dev header is ignored.
+- **The API checks every token itself.** Signature (Microsoft's public keys), tenant (`iss` + `tid`), audience (this API), expiry (60 s clock tolerance), algorithm RS256 only, and a GUID `oid`. Only v2 tokens are accepted. No sessions or cookies, so there's no CSRF risk.
+- **Users are not created automatically.** A Microsoft account is only let in if an active user with the same email exists in `users`. The first sign-in links the Microsoft account ID (`entra_object_id`), and later sign-ins match on that ID. An email already linked to a different Microsoft account is refused. Users are created by Admin (later level) or seed.
+- **401 vs 403.** 401 means we don't know who you are (sign in again). 403 means we know you, but you're not set up, you're deactivated, or you lack the permission.
+- **Code checks permissions, never role names.** Roles are bundles of permissions in `role_permissions`. Whether a specific record belongs to the user (e.g. "is this my direct report's requisition?") is checked per feature.
+- **Audit.** Denied sign-ins, denied permissions, account linking and sign-ins are written to `audit_logs`. A successful sign-in is recorded at most once per hour per user (updates `last_login_at`), so normal API calls don't flood the log.
+- **Library:** jose 6.2.18 for token verification.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

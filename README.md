@@ -30,6 +30,10 @@ Check the backend is running:
 | http://localhost:4100/api/v1/health       | the API process is running (`200`)              |
 | http://localhost:4100/api/v1/health/ready | the API can reach the database (`200` or `503`) |
 
+Sign-in: in development (`AUTH_MODE=dev`) the app sends the chosen test user's employee code
+in the `X-Dev-User` header (`GET /api/v1/auth/dev-users` lists them). Production uses Microsoft
+sign-in (`AUTH_MODE=entra`). Setup: [docs/auth/ENTRA_SETUP.md](docs/auth/ENTRA_SETUP.md).
+
 ## Repository layout
 
 ```

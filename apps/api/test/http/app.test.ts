@@ -130,7 +130,8 @@ describe('security headers and CORS', () => {
 describe('error handling (standard { error } envelope)', () => {
   it('404 for an unknown endpoint, with the same request ID as the header', async () => {
     const { app } = buildTestApp();
-    const res = await request(app).get('/api/v1/does-not-exist');
+    // Signed in: unknown endpoints are 404. (Signed out they are 401 — see auth tests.)
+    const res = await request(app).get('/api/v1/does-not-exist').set('X-Dev-User', 'DEV-0004');
     expect(res.status).toBe(404);
     expect(res.body.error).toMatchObject({ code: 'NOT_FOUND' });
     expect(res.body.error.requestId).toBe(res.headers['x-request-id']);
