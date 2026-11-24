@@ -1431,6 +1431,18 @@
       "reason": "Owner replied 'continue'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0096",
+      "date": "2026-11-24",
+      "level": "M2/M3",
+      "type": "Docs",
+      "summary": "Module 3 (Referrals) architecture and database proposal.",
+      "details": "Found: the approved BR-014 check prevents linking a general referral to a requisition; referrals have no version; consent wording is not stored per referral. Proposes additive columns and one join table, and an optional rule change for question G. Nothing applied.",
+      "files": ["docs/modules/MODULE_3_REFERRALS.md", "docs/PROGRESS.md"],
+      "reason": "Agreed order: Referrals after Level 10.",
+      "requestedBy": "Owner",
+      "verification": "SQL proven on the test database and rolled back: 10 of 10 checks."
     }
   ]
 }

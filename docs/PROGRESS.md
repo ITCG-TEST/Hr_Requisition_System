@@ -278,3 +278,7 @@ Checked against the current code and database. No code changed.
 - **Further gaps missed in the first report:** only one possible duplicate per row; `import_verification_history` has no previous/new status; a historical "not joined" needs a reason and remarks (database rule), which old spreadsheets may lack; every candidate needs a source and received date; upload settings do not allow .xlsx/.csv; no email templates for import completed, verification result, or candidate linked to a requisition.
 - **Already matching:** consent wording, eight referral statuses, REF numbers, both referral categories, referral status history, normalised phone/email, legacy rows without an invented Request ID.
 - **Not needed:** `requisition_positions` (counts live on the requisition), separate `candidate_documents` (`documents` covers it).
+
+## M2 and M3 for Module 3 (Referrals) — proposal, 2026-11-24
+
+[MODULE_3_REFERRALS.md](modules/MODULE_3_REFERRALS.md): architecture, permissions, screens, API, status rules, privacy and five database changes, plus an optional sixth for question G. The SQL was run on the test database in a rolled-back transaction: 10 accept/refuse checks passed and the database was unchanged. **Nothing has been applied and no code written. Awaiting owner approval.**
