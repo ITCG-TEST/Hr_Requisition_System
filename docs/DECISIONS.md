@@ -268,6 +268,20 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-020 — Employee referral API (Module 3, R2)
+
+**Date:** 2026-11-24 · **Status:** Approved by owner 2026-11-24
+
+- **Files are stored outside the project folder** (`.hr-recruitment-storage` in the user profile) when `LOCAL_STORAGE_DIR` is empty, because OneDrive syncs the project. Choosing `sharepoint` stops the server: it is not built yet.
+- **The content decides the file type**, not its name or what the browser says: PDF, or Word without macros. 10 MB (setting). Not a virus scan.
+- **All or nothing:** REF number, referral, resume, history, email and audit together. If saving fails, the stored file is removed and the number given back.
+- **Duplicates:** the employee is warned (`DUPLICATE_WARNING`) only about their own earlier referral and may confirm. Other people's referrals and candidates are never hinted at.
+- **Employees see** status and date; never HR remarks, who changed it, or the stored file. The notification email to HR has no contact details.
+- **The consent wording** is stored with the referral; agreeing to an outdated version is refused.
+- **Defaults to confirm:** current designation may be empty (fresher); at least one location and one skill; the request number on an opportunity is shown only to HR.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

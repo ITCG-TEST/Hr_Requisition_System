@@ -24,7 +24,11 @@ import { requestLogging } from './http/request-logging';
 import type { Logger } from './lib/logger';
 import { authConfigRouter, devUsersRouter, meRouter } from './routes/auth';
 import { healthRouter, type DatabaseCheck } from './routes/health';
+import { createReferralService } from './referrals/referral-service';
+import { opportunitiesRouter, referralsRouter } from './routes/referrals';
 import { requisitionsRouter } from './routes/requisitions';
+import { receiveResume } from './storage/resume-upload';
+import type { FileStorage } from './storage/storage';
 import { createRecruitmentService } from './requisitions/recruitment';
 import { createRequisitionService } from './requisitions/requisition-service';
 import { createWorkflowService } from './requisitions/workflow';
@@ -37,6 +41,7 @@ export interface AppDeps {
   logger: Logger;
   prisma: PrismaClient;
   checkDatabase: DatabaseCheck;
+  storage: FileStorage;
   /** Required when AUTH_MODE=entra. */
   verifyEntraToken?: VerifyEntraToken;
   /** Tests only: extra routes that need NO sign-in, mounted before authenticate. */
@@ -79,6 +84,9 @@ export function createApp(deps: AppDeps) {
   const workflow = createWorkflowService(prisma, requisitions);
   const recruitment = createRecruitmentService(prisma, requisitions);
   app.use(`${API_PREFIX}/requisitions`, requisitionsRouter(requisitions, workflow, recruitment));
+  const referrals = createReferralService(prisma, deps.storage);
+  app.use(`${API_PREFIX}/opportunities`, opportunitiesRouter(referrals));
+  app.use(`${API_PREFIX}/referrals`, referralsRouter(referrals, receiveResume(prisma)));
   if (deps.protectedRoutes) app.use(API_PREFIX, deps.protectedRoutes);
 
   app.use(notFoundHandler);

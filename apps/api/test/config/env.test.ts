@@ -13,6 +13,7 @@ describe('loadEnv', () => {
       DATABASE_URL,
       LOG_LEVEL: 'info',
       AUTH_MODE: 'dev',
+      STORAGE_PROVIDER: 'local',
     });
   });
 
@@ -59,6 +60,7 @@ describe('loadEnv', () => {
     ['WEB_ORIGIN', 'not a url'],
     ['DATABASE_URL', 'mysql://localhost/db'],
     ['LOG_LEVEL', 'loud'],
+    ['STORAGE_PROVIDER', 'sharepoint'],
   ])('rejects invalid %s=%s', (key, value) => {
     expect(() => loadEnv({ DATABASE_URL, [key]: value })).toThrow(new RegExp(key));
   });

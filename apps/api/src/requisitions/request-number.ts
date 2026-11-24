@@ -8,13 +8,12 @@
  */
 import type { Prisma } from '../generated/prisma/client';
 
-export const REQUEST_NO_PREFIX = 'HR';
-
-export async function nextRequestNumber(tx: Prisma.TransactionClient, year: number) {
+/** HR-2026-0001 (requisitions), REF-2026-0001 (referrals): one counter per prefix and year. */
+export async function nextNumber(tx: Prisma.TransactionClient, prefix: 'HR' | 'REF', year: number) {
   const [row] = await tx.$queryRaw<{ last_value: number }[]>`
-    INSERT INTO id_counters (prefix, year, last_value) VALUES (${REQUEST_NO_PREFIX}, ${year}, 1)
+    INSERT INTO id_counters (prefix, year, last_value) VALUES (${prefix}, ${year}, 1)
     ON CONFLICT (prefix, year) DO UPDATE SET last_value = id_counters.last_value + 1
     RETURNING last_value`;
   if (!row) throw new Error('id_counters did not return a value');
-  return `${REQUEST_NO_PREFIX}-${year}-${String(row.last_value).padStart(4, '0')}`;
+  return `${prefix}-${year}-${String(row.last_value).padStart(4, '0')}`;
 }

@@ -1,4 +1,7 @@
 /** Helpers for HTTP tests: build the app in memory and capture its log lines. */
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Writable } from 'node:stream';
 import type { Router } from 'express';
 import { afterAll } from 'vitest';
@@ -7,6 +10,7 @@ import { createApp } from '../../src/app';
 import type { VerifyEntraToken } from '../../src/auth/entra';
 import { createPrismaClient } from '../../src/db/client';
 import { createLogger } from '../../src/lib/logger';
+import { LocalStorage, type FileStorage } from '../../src/storage/storage';
 import type { DatabaseCheck } from '../../src/routes/health';
 
 export const WEB_ORIGIN = 'http://localhost:5173';
@@ -14,6 +18,11 @@ export const WEB_ORIGIN = 'http://localhost:5173';
 /** One real database connection per test file (the seeded dev users live there). */
 export const testPrisma = createPrismaClient();
 afterAll(() => testPrisma.$disconnect());
+
+/** Uploaded files go to a temporary folder, removed after the test file. */
+export const testStorageRoot = mkdtempSync(join(tmpdir(), 'hr-test-storage-'));
+export const testStorage = new LocalStorage(testStorageRoot);
+afterAll(() => rmSync(testStorageRoot, { recursive: true, force: true }));
 
 export interface LogLine {
   level: number;
@@ -26,6 +35,7 @@ export interface TestAppOptions {
   extraRoutes?: Router;
   protectedRoutes?: Router;
   authMode?: AuthMode;
+  storage?: FileStorage;
   verifyEntraToken?: VerifyEntraToken;
 }
 
@@ -46,6 +56,7 @@ export function buildTestApp(options: TestAppOptions = {}) {
     logger,
     prisma: testPrisma,
     checkDatabase: options.checkDatabase ?? (async () => {}),
+    storage: options.storage ?? testStorage,
     ...(options.verifyEntraToken ? { verifyEntraToken: options.verifyEntraToken } : {}),
     ...(options.extraRoutes ? { extraRoutes: options.extraRoutes } : {}),
     ...(options.protectedRoutes ? { protectedRoutes: options.protectedRoutes } : {}),

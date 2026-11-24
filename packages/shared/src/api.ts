@@ -17,6 +17,8 @@ export const ERROR_CODES = [
   'FORBIDDEN',
   'NOT_FOUND',
   'CONFLICT',
+  /** Allowed, but the user should confirm first (e.g. they already referred this person). */
+  'DUPLICATE_WARNING',
   'BUSINESS_RULE',
   'SERVICE_UNAVAILABLE',
   'INTERNAL_ERROR',

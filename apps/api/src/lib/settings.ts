@@ -35,3 +35,45 @@ export async function loadCompanySettings(prisma: PrismaClient): Promise<Company
         : FALLBACK.allowedCurrencies,
   };
 }
+
+export interface ReferralSettings {
+  enabled: boolean;
+  consentText: string;
+  consentVersion: string;
+  maxUploadMb: number;
+  /** MIME types, as detected from the file's content. */
+  allowedTypes: string[];
+}
+
+export async function loadReferralSettings(prisma: PrismaClient): Promise<ReferralSettings> {
+  const rows = await prisma.systemSetting.findMany({
+    where: {
+      key: {
+        in: [
+          'referral.enabled',
+          'referral.consent_text',
+          'referral.consent_version',
+          'max_upload_mb',
+          'allowed_upload_types',
+        ],
+      },
+    },
+  });
+  const value = (key: string) => rows.find((r) => r.key === key)?.value;
+  const consentText = value('referral.consent_text');
+  const consentVersion = value('referral.consent_version');
+  const maxUploadMb = value('max_upload_mb');
+  const allowed = value('allowed_upload_types');
+  const hasConsent = typeof consentText === 'string' && typeof consentVersion === 'string';
+  return {
+    // Without a consent wording nobody can consent, so referrals are off.
+    enabled: value('referral.enabled') === true && hasConsent,
+    consentText: hasConsent ? consentText : '',
+    consentVersion: hasConsent ? consentVersion : '',
+    maxUploadMb:
+      typeof maxUploadMb === 'number' && maxUploadMb > 0 ? Math.min(maxUploadMb, 25) : 10,
+    allowedTypes: Array.isArray(allowed)
+      ? allowed.filter((t): t is string => typeof t === 'string')
+      : [],
+  };
+}

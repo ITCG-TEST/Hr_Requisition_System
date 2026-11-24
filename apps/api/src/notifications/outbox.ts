@@ -76,6 +76,38 @@ export async function queueRequisitionEmail(
   }
 }
 
+/** The same outbox for anything that is not a requisition (e.g. a referral). */
+export async function queueEmail(
+  tx: Prisma.TransactionClient,
+  options: {
+    template: 'REFERRAL_SUBMITTED' | 'REFERRAL_STATUS_UPDATED';
+    entityType: string;
+    entityId: string;
+    /** Part of the de-duplication key, as for requisitions. */
+    round: string;
+    recipientIds: string[];
+    payload: Prisma.InputJsonObject;
+  },
+) {
+  const recipients = await tx.user.findMany({
+    where: { id: { in: options.recipientIds }, isActive: true },
+    select: { id: true, email: true, fullName: true },
+  });
+  for (const recipient of recipients) {
+    await tx.notificationOutbox.create({
+      data: {
+        eventKey: `${options.template}:${options.entityId}:${options.round}:${recipient.id}`,
+        templateCode: options.template,
+        recipientEmail: recipient.email,
+        recipientUserId: recipient.id,
+        relatedEntityType: options.entityType,
+        relatedEntityId: options.entityId,
+        payload: { ...options.payload, recipientName: recipient.fullName },
+      },
+    });
+  }
+}
+
 /** Every active user holding a permission (e.g. all HR users for the HR queue). */
 export async function activeUserIdsWithPermission(
   tx: Prisma.TransactionClient,

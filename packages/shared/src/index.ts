@@ -16,3 +16,5 @@ export * from './api';
 export * from './auth';
 export * from './requisition';
 export * from './recruitment';
+export * from './contact';
+export * from './referral';

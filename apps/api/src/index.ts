@@ -9,6 +9,7 @@ import { createEntraVerifier } from './auth/entra';
 import { EnvError, loadEnv, type Env } from './config/env';
 import { createPrismaClient } from './db/client';
 import { createLogger } from './lib/logger';
+import { LocalStorage, localStorageRoot } from './storage/storage';
 
 config({ path: '../../.env', quiet: true }); // repository-root .env (no-op if absent)
 
@@ -40,6 +41,14 @@ if (env.AUTH_MODE === 'dev') {
   logger.warn('AUTH_MODE=dev: test-user sign-in is enabled. Never use this in production.');
 }
 
+const storageRoot = localStorageRoot(env.LOCAL_STORAGE_DIR);
+if (/onedrive/i.test(storageRoot)) {
+  logger.warn('LOCAL_STORAGE_DIR is inside OneDrive: uploaded resumes would be synced. Move it.');
+}
+if (env.NODE_ENV === 'production') {
+  logger.warn('Documents are stored on this server’s disk (SharePoint storage is not built yet).');
+}
+
 const app = createApp({
   env,
   logger,
@@ -47,6 +56,7 @@ const app = createApp({
   checkDatabase: async () => {
     await prisma.$queryRaw`SELECT 1`;
   },
+  storage: new LocalStorage(storageRoot),
   ...(verifyEntraToken ? { verifyEntraToken } : {}),
 });
 

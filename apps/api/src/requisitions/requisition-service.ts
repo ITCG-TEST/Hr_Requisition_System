@@ -30,7 +30,7 @@ import { companyDate, companyYear } from '../lib/company-time';
 import { AppError, businessRule, notFound } from '../lib/errors';
 import { loadCompanySettings } from '../lib/settings';
 import { queueRequisitionEmail } from '../notifications/outbox';
-import { nextRequestNumber } from './request-number';
+import { nextNumber } from './request-number';
 import { recruitmentActions, type RecruitmentState } from './recruitment';
 
 // ---------------------------------------------------------------------------
@@ -295,7 +295,7 @@ export function createRequisitionService(prisma: PrismaClient) {
     const today = companyDate(now, settings.timeZone);
 
     const id = await prisma.$transaction(async (tx) => {
-      const requestNo = await nextRequestNumber(tx, companyYear(now, settings.timeZone));
+      const requestNo = await nextNumber(tx, 'HR', companyYear(now, settings.timeZone));
 
       const created = await tx.requisition.create({
         data: {

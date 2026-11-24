@@ -1499,6 +1499,90 @@
       "reason": "Owner replied 'continue'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0101",
+      "date": "2026-11-24",
+      "level": "R2",
+      "type": "Feature",
+      "summary": "Employee referral API: opportunities, submit with resume, my referrals, withdraw.",
+      "details": "Safe fields only; own referrals only (others 404, audited); one transaction; duplicate warning only for own referrals; consent wording stored.",
+      "files": [
+        "apps/api/src/referrals/referral-service.ts",
+        "apps/api/src/routes/referrals.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/lib/settings.ts",
+        "apps/api/src/notifications/outbox.ts",
+        "apps/api/src/requisitions/request-number.ts",
+        "apps/api/src/requisitions/requisition-service.ts",
+        "packages/shared/src/referral.ts",
+        "packages/shared/src/contact.ts",
+        "packages/shared/src/api.ts"
+      ],
+      "reason": "Module 3 step R2.",
+      "requestedBy": "Owner (R2 plan)",
+      "verification": "280/280 API tests; flow checked on the real servers."
+    },
+    {
+      "id": "CHG-0102",
+      "date": "2026-11-24",
+      "level": "R2",
+      "type": "Security",
+      "summary": "Document storage and resume checks; files kept outside OneDrive.",
+      "details": "Local storage never overwrites (D-006), refuses paths outside its folder; content decides the type; size limit; multer 2.5.0. LOCAL_STORAGE_DIR left empty locally so files go to the user profile instead of the synced project folder.",
+      "files": [
+        "apps/api/src/storage/storage.ts",
+        "apps/api/src/storage/resume-upload.ts",
+        "apps/api/src/config/env.ts",
+        "apps/api/src/index.ts",
+        ".env.example",
+        "apps/api/package.json",
+        "pnpm-lock.yaml"
+      ],
+      "reason": "Resumes are confidential.",
+      "requestedBy": "Claude (technical)",
+      "verification": "Hostile-upload tests; real file stored outside the project."
+    },
+    {
+      "id": "CHG-0103",
+      "date": "2026-11-24",
+      "level": "R2",
+      "type": "Test",
+      "summary": "82 API tests for referrals and storage; 335 tests in total.",
+      "details": "Breaking four protections one at a time was caught by exactly the matching tests.",
+      "files": [
+        "apps/api/test/referrals/referrals.test.ts",
+        "apps/api/test/referrals/storage.test.ts",
+        "apps/api/test/http/helpers.ts",
+        "apps/api/test/config/env.test.ts"
+      ],
+      "reason": "Prove privacy and safety rules.",
+      "requestedBy": "Owner (R2 plan)",
+      "verification": "335/335 passed."
+    },
+    {
+      "id": "CHG-0104",
+      "date": "2026-11-24",
+      "level": "R2",
+      "type": "Docs",
+      "summary": "R2 docs: D-020 and PROGRESS.",
+      "details": "Records the sample referral REF-2026-0001.",
+      "files": ["docs/DECISIONS.md", "docs/PROGRESS.md"],
+      "reason": "Keep the docs in step.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0105",
+      "date": "2026-11-24",
+      "level": "R2",
+      "type": "Docs",
+      "summary": "R2 approved and committed.",
+      "details": "PROGRESS.md and D-020 updated.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Owner: 'continue, approved'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

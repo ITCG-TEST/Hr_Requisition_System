@@ -298,3 +298,19 @@ Checked against the current code and database. No code changed.
 
 **Note:** the database now allows a requester to cancel before the manager decides; the button and API for it are not built yet.
 **Approval:** accepted 2026-11-24 (owner replied "continue"). Committed. Requester Cancel button: after Referrals. Super Admin: option A.
+
+## R2 — Employee referral API (Module 3) — ✅ Approved 2026-11-24
+
+**What was built:** `GET /opportunities`, `GET /referrals/form-options`, `POST /referrals` (form + resume), `GET /referrals/mine` (list, summary, one) and withdraw; local file storage behind an interface SharePoint can implement; content checks for resumes; phone and email matching. No screens yet (R3). **Decisions:** D-020.
+
+| Check                     | How                                                    | Result                                                        |
+| ------------------------- | ------------------------------------------------------ | ------------------------------------------------------------- |
+| All tests                 | `pnpm test`                                            | ✅ 335 / 335 (280 API + 55 web)                               |
+| Tests can fail            | four protections broken one at a time                  | ✅ each caught by exactly its own tests; restored             |
+| Real servers              | opportunity, fake PDF, submit, another person opens it | ✅ no salary; fake PDF 400; `REF-2026-0001`; other person 404 |
+| Storage                   | real upload                                            | ✅ outside OneDrive; nothing inside the project               |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`     | ✅                                                            |
+
+**Not included:** virus scanning, SharePoint storage, sending the emails (Level 11).
+**Development database:** one sample referral, `REF-2026-0001` (made-up person).
+**Approval:** approved by owner on 2026-11-24 ("continue, approved"). Committed.

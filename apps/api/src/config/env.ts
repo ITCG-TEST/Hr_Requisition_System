@@ -27,8 +27,19 @@ const envSchema = z
       .uuid('ENTRA_API_CLIENT_ID must be the API app registration ID, a GUID')
       .optional(),
     ENTRA_API_AUDIENCE: z.string().min(1).optional(),
+
+    // ---- Document storage (R2) ----
+    STORAGE_PROVIDER: z.enum(['local', 'sharepoint']).default('local'),
+    LOCAL_STORAGE_DIR: z.string().min(1).optional(),
   })
   .superRefine((env, ctx) => {
+    if (env.STORAGE_PROVIDER === 'sharepoint') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STORAGE_PROVIDER'],
+        message: 'SharePoint storage is not built yet (use local)',
+      });
+    }
     if (env.AUTH_MODE === 'dev' && env.NODE_ENV === 'production') {
       ctx.addIssue({
         code: 'custom',
