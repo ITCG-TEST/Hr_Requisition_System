@@ -24,7 +24,12 @@ export function fakeApi(handlers: Record<string, Handler>) {
     const url = new URL(String(input), 'http://localhost');
     const method = init?.method ?? 'GET';
     const path = url.pathname.replace(/^\/api\/v1/, '');
-    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+    const body: unknown =
+      init?.body instanceof FormData
+        ? init.body
+        : init?.body
+          ? JSON.parse(String(init.body))
+          : undefined;
     calls.push({ method, path, headers: (init?.headers ?? {}) as Record<string, string>, body });
     const handler = handlers[`${method} ${path}`];
     const result: FakeResponse = handler

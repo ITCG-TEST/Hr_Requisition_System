@@ -6,6 +6,8 @@
  *   /requisitions/new      raise a requisition
  *   /requisitions/:id      one requisition (manager decides here)
  *   /requisitions/:id/edit edit and resubmit after "changes requested"
+ *   /opportunities         open vacancies to recommend someone for
+ *   /referrals             my referrals; /referrals/new, /referrals/:id
  *   /approvals             manager: requisitions waiting for me
  *   /hr-approvals          HR: requisitions approved by managers
  *   /recruitment           HR: recruitment of fully approved requisitions
@@ -21,7 +23,11 @@ import { DashboardPage } from './pages/DashboardPage';
 import { EditRequisitionPage } from './pages/EditRequisitionPage';
 import { HrQueuePage } from './pages/HrQueuePage';
 import { ManagerQueuePage } from './pages/ManagerQueuePage';
+import { MyReferralDetailPage } from './pages/MyReferralDetailPage';
+import { MyReferralsPage } from './pages/MyReferralsPage';
+import { NewReferralPage } from './pages/NewReferralPage';
 import { NewRequisitionPage } from './pages/NewRequisitionPage';
+import { OpportunitiesPage } from './pages/OpportunitiesPage';
 import { RecruitmentPage } from './pages/RecruitmentPage';
 import { RequisitionDetailPage } from './pages/RequisitionDetailPage';
 import { SignInPage } from './pages/SignInPage';
@@ -58,6 +64,38 @@ export const routes: RouteObject[] = [
             element: (
               <RequirePermission permission="requisition.create">
                 <EditRequisitionPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'opportunities',
+            element: (
+              <RequirePermission permission="vacancy.view_published">
+                <OpportunitiesPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'referrals',
+            element: (
+              <RequirePermission permission="referral.view_own">
+                <MyReferralsPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'referrals/new',
+            element: (
+              <RequirePermission permission="referral.create">
+                <NewReferralPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'referrals/:id',
+            element: (
+              <RequirePermission permission="referral.view_own">
+                <MyReferralDetailPage />
               </RequirePermission>
             ),
           },

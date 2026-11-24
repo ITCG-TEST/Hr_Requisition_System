@@ -19,13 +19,13 @@ import {
   type RequisitionInput,
   type RequisitionValidated,
 } from '@hr/shared';
+import { ChoiceGroup } from '../components/ChoiceGroup';
 import { SkillsInput } from '../components/SkillsInput';
 import { Button, buttonVariants } from '../components/ui/button';
 import { Alert, Card, Spinner } from '../components/ui/display';
 import { Field, Input, Select, Textarea } from '../components/ui/form-controls';
 import { api, ApiError } from '../lib/api';
 import { formatDate, HIRING_TYPE_LABEL, PRIORITY_LABEL } from '../lib/format';
-import { cn } from '../lib/utils';
 
 const optionalNumber = (v: unknown) =>
   v === '' || v === null || v === undefined ? null : Number(v);
@@ -486,42 +486,5 @@ export function RequisitionForm({
         </Button>
       </div>
     </form>
-  );
-}
-
-/** Real radio buttons styled as chips: keyboard and screen-reader friendly. */
-function ChoiceGroup({
-  legend,
-  name,
-  options,
-  register,
-  className,
-}: {
-  legend: string;
-  name: string;
-  options: [string, string][];
-  register: ReturnType<ReturnType<typeof useForm>['register']>;
-  className?: string;
-}) {
-  return (
-    <fieldset className={cn('flex flex-col gap-1.5', className)}>
-      <legend className="mb-1.5 text-sm font-semibold">
-        {legend}
-        <span aria-hidden="true" className="text-danger-ink">
-          {' '}
-          *
-        </span>
-      </legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map(([value, label]) => (
-          <label key={value} className="cursor-pointer">
-            <input type="radio" value={value} className="peer sr-only" {...register} name={name} />
-            <span className="inline-flex min-h-10 items-center rounded-lg border border-border-strong bg-surface px-4 text-sm font-semibold peer-checked:border-primary peer-checked:bg-primary-soft peer-checked:text-primary-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
-              {label}
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
   );
 }

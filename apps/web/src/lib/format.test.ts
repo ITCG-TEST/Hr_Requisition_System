@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatMoney, overallStatus } from './format';
+import { formatDate, formatDay, formatMoney, overallStatus } from './format';
 
 describe('formatting for people', () => {
   it('money uses Indian digit grouping', () => {
     expect(formatMoney('1200000.00', 'INR')).toBe('₹12,00,000');
     expect(formatMoney(null, 'INR')).toBeNull();
+  });
+
+  it('the day of a moment follows India time', () => {
+    expect(formatDay('2026-11-24T20:00:00.000Z')).toBe('25 Nov 2026'); // 01:30 in India
+    expect(formatDay('2026-11-24T10:00:00.000Z')).toBe('24 Nov 2026');
   });
 
   it('dates read like "23 Nov 2026", without shifting a day', () => {

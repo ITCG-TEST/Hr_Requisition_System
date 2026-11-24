@@ -68,7 +68,12 @@ describe('employee dashboard', () => {
     const links = within(menu)
       .getAllByRole('link')
       .map((l) => l.textContent);
-    expect(links).toEqual(['My dashboard', 'Raise requisition']);
+    expect(links).toEqual([
+      'My dashboard',
+      'Raise requisition',
+      'Open opportunities',
+      'My referrals',
+    ]);
     expect(within(menu).queryByText(/HR/)).not.toBeInTheDocument();
     expect(within(menu).queryByText(/Approvals/)).not.toBeInTheDocument();
   });

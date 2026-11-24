@@ -11,8 +11,10 @@ import {
   FilePlus2,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   ShieldCheck,
+  UserPlus,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -52,6 +54,23 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
         icon: FilePlus2,
         permission: 'requisition.create',
         end: true,
+      },
+    ],
+  },
+  {
+    title: 'Referrals',
+    items: [
+      {
+        to: '/opportunities',
+        label: 'Open opportunities',
+        icon: Megaphone,
+        permission: 'vacancy.view_published',
+      },
+      {
+        to: '/referrals',
+        label: 'My referrals',
+        icon: UserPlus,
+        permission: 'referral.view_own',
       },
     ],
   },
@@ -141,7 +160,7 @@ export function AppLayout() {
         id="main-menu"
         aria-label="Main menu"
         className={cn(
-          'flex-col gap-6 border-r border-border bg-surface px-4 py-6 md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0',
+          'flex-col gap-6 border-r border-border bg-surface px-4 py-6 md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto md:w-64 md:shrink-0',
           menuOpen ? 'flex' : 'hidden',
         )}
       >

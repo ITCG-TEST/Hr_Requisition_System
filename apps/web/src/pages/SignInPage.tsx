@@ -4,7 +4,7 @@
  * shown once the Entra settings exist (docs/auth/ENTRA_SETUP.md).
  */
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { APP_NAME, COMPANY_NAME, MAIN_DEV_LOGINS, type DevUserOption } from '@hr/shared';
@@ -195,9 +195,13 @@ export function SignInPage() {
                 ) : null}
                 <DevUserList users={mainUsers} busy={busy} onPick={pick} />
                 {otherUsers.length > 0 ? (
-                  <details>
+                  <details className="group">
                     <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary">
                       More test users ({otherUsers.length})
+                      <ChevronDown
+                        aria-hidden
+                        className="ml-1 size-4 transition-transform group-open:rotate-180"
+                      />
                     </summary>
                     <DevUserList users={otherUsers} busy={busy} onPick={pick} />
                   </details>

@@ -314,3 +314,20 @@ Checked against the current code and database. No code changed.
 **Not included:** virus scanning, SharePoint storage, sending the emails (Level 11).
 **Development database:** one sample referral, `REF-2026-0001` (made-up person).
 **Approval:** approved by owner on 2026-11-24 ("continue, approved"). Committed.
+
+## R3 — Employee referral screens (Module 3) — ✅ Approved 2026-11-24
+
+**What was built:** a Referrals menu for every role (Open opportunities, My referrals), the opportunity cards, the referral form with resume upload and consent, My referrals with tiles, and the detail page with status timeline and withdraw.
+
+| Check                    | How                                                                          | Result                                                    |
+| ------------------------ | ---------------------------------------------------------------------------- | --------------------------------------------------------- |
+| All tests                | `pnpm test`                                                                  | ✅ 355 / 355 (280 API + 75 web)                           |
+| Tests can fail           | send the wrong upload type; skip the file check                              | ✅ exactly the 1 and 3 matching tests failed; restored    |
+| Real browser (Edge)      | full flow: fake PDF refused, submit, list, withdraw; desktop and phone sizes | ✅ works; no sideways scrolling                           |
+| Roles                    | menu and access checked for all five logins                                  | ✅ everyone has Referrals; other people's referral is 404 |
+| Typecheck / lint / build | `pnpm typecheck`, `pnpm lint`, web build                                     | ✅                                                        |
+
+**Found by looking at the real screens, and fixed:** dropdowns looked disabled (since Level 7); "Last updated" was cut off; the job description did not look clickable; the side menu could not scroll on short screens.
+**Correction:** earlier levels said a real browser was not available for checking. Edge was available; it is used from R3 on.
+**Development database:** sample referral `REF-2026-0002` (withdrawn), from the browser check.
+**Approval:** approved by owner. Committed.

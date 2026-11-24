@@ -1583,6 +1583,88 @@
       "reason": "Owner: 'continue, approved'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0106",
+      "date": "2026-11-24",
+      "level": "R3",
+      "type": "Feature",
+      "summary": "Referral screens for every role: open opportunities, refer a candidate, my referrals.",
+      "details": "Menu, cards, form with resume and consent, duplicate confirmation, tiles, list, timeline, withdraw.",
+      "files": [
+        "apps/web/src/pages/OpportunitiesPage.tsx",
+        "apps/web/src/pages/NewReferralPage.tsx",
+        "apps/web/src/pages/MyReferralsPage.tsx",
+        "apps/web/src/pages/MyReferralDetailPage.tsx",
+        "apps/web/src/components/ChoiceGroup.tsx",
+        "apps/web/src/pages/NewRequisitionPage.tsx",
+        "apps/web/src/components/AppLayout.tsx",
+        "apps/web/src/App.tsx",
+        "apps/web/src/lib/api.ts",
+        "apps/web/src/lib/format.ts"
+      ],
+      "reason": "Module 3 step R3.",
+      "requestedBy": "Owner (R3 plan)",
+      "verification": "75/75 web tests; full flow in Edge."
+    },
+    {
+      "id": "CHG-0107",
+      "date": "2026-11-24",
+      "level": "R3",
+      "type": "Fix",
+      "summary": "Dropdowns looked disabled (since Level 7); cut-off column; unclear disclosure; menu not scrollable.",
+      "details": "Read-only styling applied to selects because browsers treat them as :read-only. Found by checking the real screens.",
+      "files": [
+        "apps/web/src/components/ui/form-controls.tsx",
+        "apps/web/src/pages/MyReferralsPage.tsx",
+        "apps/web/src/pages/OpportunitiesPage.tsx",
+        "apps/web/src/pages/SignInPage.tsx",
+        "apps/web/src/components/AppLayout.tsx"
+      ],
+      "reason": "Found in the Edge check.",
+      "requestedBy": "Claude (technical)",
+      "verification": "Re-checked in Edge: white dropdowns, nothing cut off, menu scrolls."
+    },
+    {
+      "id": "CHG-0108",
+      "date": "2026-11-24",
+      "level": "R3",
+      "type": "Test",
+      "summary": "20 web tests for R3; 355 in total.",
+      "details": "Includes file checks, duplicate confirmation, changed consent wording, roles.",
+      "files": [
+        "apps/web/src/pages/referrals.test.tsx",
+        "apps/web/src/pages/dashboard.test.tsx",
+        "apps/web/src/lib/format.test.ts",
+        "apps/web/src/test/render-app.tsx"
+      ],
+      "reason": "Prove the screens.",
+      "requestedBy": "Owner (R3 plan)",
+      "verification": "355/355; deliberate breaks caught."
+    },
+    {
+      "id": "CHG-0109",
+      "date": "2026-11-24",
+      "level": "R3",
+      "type": "Docs",
+      "summary": "R3 progress; correction about browser checks.",
+      "details": "Earlier levels wrongly said no browser was available.",
+      "files": ["docs/PROGRESS.md"],
+      "reason": "Accurate records.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0110",
+      "date": "2026-11-24",
+      "level": "R3",
+      "type": "Docs",
+      "summary": "R3 approved and committed.",
+      "details": "PROGRESS.md updated.",
+      "files": ["docs/PROGRESS.md"],
+      "reason": "Owner: 'approved'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

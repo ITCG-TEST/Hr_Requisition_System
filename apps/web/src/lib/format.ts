@@ -8,6 +8,8 @@ import type {
   HrStatus,
   ManagerStatus,
   RecruitmentStatus,
+  ReferralCategory,
+  ReferralStatus,
   RequisitionSummary,
 } from '@hr/shared';
 
@@ -49,6 +51,33 @@ export const PRIORITY_LABEL: Record<HiringPriority, string> = {
 export const HIRING_TYPE_LABEL: Record<HiringType, string> = {
   NEW_POSITION: 'New position',
   REPLACEMENT: 'Replacement',
+};
+
+export const REFERRAL_CATEGORY_LABEL: Record<ReferralCategory, string> = {
+  ACTIVE_VACANCY: 'Open vacancy',
+  GENERAL: 'General recommendation',
+};
+
+export const REFERRAL_STATUS_LABEL: Record<ReferralStatus, string> = {
+  SUBMITTED: 'Submitted',
+  HR_REVIEW: 'Under HR review',
+  SHORTLISTED: 'Shortlisted',
+  INTERVIEW: 'Interview',
+  SELECTED: 'Selected',
+  JOINED: 'Joined',
+  REJECTED: 'Not selected',
+  WITHDRAWN: 'Withdrawn',
+};
+
+export const REFERRAL_STATUS_TONE: Record<ReferralStatus, Tone> = {
+  SUBMITTED: 'warning',
+  HR_REVIEW: 'info',
+  SHORTLISTED: 'info',
+  INTERVIEW: 'info',
+  SELECTED: 'success',
+  JOINED: 'success',
+  REJECTED: 'danger',
+  WITHDRAWN: 'neutral',
 };
 
 export const EVENT_LABEL: Record<string, string> = {
@@ -108,6 +137,11 @@ const dateTimeFormat = new Intl.DateTimeFormat('en-IN', {
 /** "2026-11-23" → "23 Nov 2026" (date-only values are calendar dates, no time zone shift). */
 export function formatDate(isoDate: string) {
   return dateFormat.format(new Date(`${isoDate.slice(0, 10)}T12:00:00+05:30`));
+}
+
+/** The day of a moment, as seen in India: "2026-11-24T20:00:00Z" -> "25 Nov 2026". */
+export function formatDay(iso: string) {
+  return dateFormat.format(new Date(iso));
 }
 
 export function formatDateTime(iso: string) {

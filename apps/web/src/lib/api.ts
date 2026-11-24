@@ -47,7 +47,9 @@ export async function api<T>(
   init: { method?: string; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (init.body !== undefined) headers['Content-Type'] = 'application/json';
+  // A form with a file: the browser must set the type itself (it adds the part boundary).
+  const isForm = init.body instanceof FormData;
+  if (init.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   if (devUser) headers[DEV_USER_HEADER] = devUser;
   if (getAccessToken) {
     try {
@@ -63,7 +65,9 @@ export async function api<T>(
     response = await fetch(`${API_BASE}${path}`, {
       method: init.method ?? 'GET',
       headers,
-      ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+      ...(init.body !== undefined
+        ? { body: isForm ? (init.body as FormData) : JSON.stringify(init.body) }
+        : {}),
       ...(init.signal ? { signal: init.signal } : {}),
     });
   } catch {

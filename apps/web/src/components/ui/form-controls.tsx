@@ -13,11 +13,13 @@ import {
 import { cn } from '../../lib/utils';
 
 const control =
-  'w-full rounded-lg border border-border-strong bg-surface px-3 text-[15px] text-foreground placeholder:text-muted/80 focus-visible:border-primary aria-[invalid=true]:border-danger-ink disabled:bg-subtle read-only:bg-subtle read-only:text-muted';
+  'w-full rounded-lg border border-border-strong bg-surface px-3 text-[15px] text-foreground placeholder:text-muted/80 focus-visible:border-primary aria-[invalid=true]:border-danger-ink disabled:bg-subtle';
+// Text fields only: browsers count every dropdown as :read-only, which made them look disabled.
+const readOnly = 'read-only:bg-subtle read-only:text-muted';
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   ({ className, ...props }, ref) => (
-    <input ref={ref} className={cn(control, 'min-h-11', className)} {...props} />
+    <input ref={ref} className={cn(control, readOnly, 'min-h-11', className)} {...props} />
   ),
 );
 Input.displayName = 'Input';
@@ -26,7 +28,7 @@ export const Textarea = forwardRef<
   HTMLTextAreaElement,
   TextareaHTMLAttributes<HTMLTextAreaElement>
 >(({ className, ...props }, ref) => (
-  <textarea ref={ref} className={cn(control, 'min-h-24 py-2.5', className)} {...props} />
+  <textarea ref={ref} className={cn(control, readOnly, 'min-h-24 py-2.5', className)} {...props} />
 ));
 Textarea.displayName = 'Textarea';
 
