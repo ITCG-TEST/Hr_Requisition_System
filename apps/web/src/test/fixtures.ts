@@ -23,6 +23,8 @@ export const detail = (overrides: Partial<RequisitionDetail> = {}): RequisitionD
   requester: { id: 'u4', name: 'Dev Employee', employeeCode: 'DEV-0004' },
   manager: { id: 'u3', name: 'Dev Manager' },
   recruiter: null,
+  positionsCancelled: 0,
+  isPublished: false,
   location: { id: '33333333-3333-4333-8333-333333333333', name: 'Head Office (DEV)' },
   domain: { id: '44444444-4444-4444-8444-444444444444', name: 'Software Development (DEV)' },
   employmentType: { id: '55555555-5555-4555-8555-555555555555', name: 'Full-time' },

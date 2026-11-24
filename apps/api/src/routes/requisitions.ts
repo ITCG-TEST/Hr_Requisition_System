@@ -11,12 +11,21 @@
  *   PUT  /requisitions/:id                       edit + resubmit after changes       the requester
  *   POST /requisitions/:id/manager-decision      approve / reject / ask for changes  the assigned manager
  *   POST /requisitions/:id/hr-decision           approve / reject / ask a question   requisition.approve_hr
+ *   GET  /requisitions/recruitment               HR's recruitment list               recruitment.manage
+ *   GET  /requisitions/recruiters                who can be a recruiter              recruitment.manage
+ *   POST /requisitions/:id/recruitment-action    assign, publish, hold, cancel, …    recruitment.manage / requisition.publish
  */
 import { Router, type Request } from 'express';
 import { z } from 'zod';
-import { HR_QUEUE_FILTERS, MANAGER_QUEUE_FILTERS, MY_REQUISITION_FILTERS } from '@hr/shared';
+import {
+  HR_QUEUE_FILTERS,
+  MANAGER_QUEUE_FILTERS,
+  MY_REQUISITION_FILTERS,
+  RECRUITMENT_FILTERS,
+} from '@hr/shared';
 import { currentUser, requirePermission } from '../auth/require-permission';
 import { notFound } from '../lib/errors';
+import type { RecruitmentService } from '../requisitions/recruitment';
 import type { RequisitionService } from '../requisitions/requisition-service';
 import type { WorkflowService } from '../requisitions/workflow';
 
@@ -32,6 +41,11 @@ const queueQuery = z.object({
 
 const hrQueueQuery = z.object({ filter: z.enum(HR_QUEUE_FILTERS).default('pending'), ...paging });
 
+const recruitmentQuery = z.object({
+  filter: z.enum(RECRUITMENT_FILTERS).default('active'),
+  ...paging,
+});
+
 /** A malformed id can never match a requisition: answer 404 like any unknown id. */
 function requisitionId(req: Request) {
   const id = z.uuid().safeParse(req.params['id']);
@@ -39,7 +53,11 @@ function requisitionId(req: Request) {
   return id.data;
 }
 
-export function requisitionsRouter(service: RequisitionService, workflow: WorkflowService): Router {
+export function requisitionsRouter(
+  service: RequisitionService,
+  workflow: WorkflowService,
+  recruitment: RecruitmentService,
+): Router {
   const router = Router();
 
   router.get('/form-options', requirePermission('requisition.create'), async (req, res) => {
@@ -70,6 +88,15 @@ export function requisitionsRouter(service: RequisitionService, workflow: Workfl
     res.json({ data: await workflow.hrQueue(filter, page, pageSize) });
   });
 
+  router.get('/recruitment', requirePermission('recruitment.manage'), async (req, res) => {
+    const { filter, page, pageSize } = recruitmentQuery.parse(req.query);
+    res.json({ data: await recruitment.list(currentUser(req), filter, page, pageSize) });
+  });
+
+  router.get('/recruiters', requirePermission('recruitment.manage'), async (_req, res) => {
+    res.json({ data: await recruitment.recruiters() });
+  });
+
   router.get('/:id', async (req, res) => {
     res.json({ data: await service.getForViewer(req, currentUser(req), requisitionId(req)) });
   });
@@ -93,6 +120,13 @@ export function requisitionsRouter(service: RequisitionService, workflow: Workfl
   router.post('/:id/hr-decision', requirePermission('requisition.approve_hr'), async (req, res) => {
     res.json({
       data: await workflow.hrDecide(req, currentUser(req), requisitionId(req), req.body),
+    });
+  });
+
+  // The permission depends on the action, so the service checks it.
+  router.post('/:id/recruitment-action', async (req, res) => {
+    res.json({
+      data: await recruitment.act(req, currentUser(req), requisitionId(req), req.body),
     });
   });
 

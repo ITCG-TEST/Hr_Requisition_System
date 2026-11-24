@@ -134,7 +134,7 @@ describe('HR decision', () => {
       managerStatus: 'APPROVED',
       hrStatus: 'APPROVED',
       recruitmentStatus: 'APPROVED_FOR_RECRUITMENT',
-      allowedActions: [],
+      allowedActions: ['ASSIGN_RECRUITER', 'HOLD', 'CANCEL_POSITIONS'],
     });
     expect(
       res.body.data.approvals.map(

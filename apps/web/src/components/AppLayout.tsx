@@ -6,6 +6,7 @@
  * items to NAV_SECTIONS.
  */
 import {
+  Briefcase,
   ClipboardCheck,
   FilePlus2,
   LayoutDashboard,
@@ -75,6 +76,12 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
         icon: ShieldCheck,
         permission: 'requisition.hr_queue',
         badge: 'hrPending',
+      },
+      {
+        to: '/recruitment',
+        label: 'Recruitment',
+        icon: Briefcase,
+        permission: 'recruitment.manage',
       },
     ],
   },

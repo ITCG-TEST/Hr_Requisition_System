@@ -53,9 +53,7 @@ import {
   toSummary,
   type RequisitionService,
 } from './requisition-service';
-
-export const STALE_MESSAGE =
-  'This requisition was changed by someone else while you were looking at it. Please reload and try again.';
+import { STALE_MESSAGE } from './workflow-messages';
 
 const DECISION_EVENT = {
   APPROVED: { event: 'MANAGER_APPROVED', template: 'REQ_MANAGER_APPROVED' },

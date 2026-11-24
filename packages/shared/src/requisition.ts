@@ -5,6 +5,7 @@
  * the server (the real check — a browser can always be bypassed).
  */
 import { z } from 'zod';
+import type { RecruitmentAction } from './recruitment';
 
 export const HIRING_TYPES = ['NEW_POSITION', 'REPLACEMENT'] as const;
 export type HiringType = (typeof HIRING_TYPES)[number];
@@ -190,7 +191,8 @@ export interface RequisitionSummary {
  *                   manager, or a question from HR)
  */
 export const REQUISITION_ACTIONS = ['MANAGER_DECIDE', 'HR_DECIDE', 'RESUBMIT'] as const;
-export type RequisitionAction = (typeof REQUISITION_ACTIONS)[number];
+/** Plus HR's recruitment actions after both approvals (recruitment.ts, Level 10). */
+export type RequisitionAction = (typeof REQUISITION_ACTIONS)[number] | RecruitmentAction;
 
 export interface RequisitionDetail extends RequisitionSummary {
   /** Optimistic locking: send it back with any change; a mismatch means someone else changed it. */
@@ -199,6 +201,9 @@ export interface RequisitionDetail extends RequisitionSummary {
   requester: NamedRef & { employeeCode: string };
   manager: NamedRef;
   recruiter: NamedRef | null;
+  positionsCancelled: number;
+  /** Visible to employees as an open vacancy for referrals. */
+  isPublished: boolean;
   location: NamedRef;
   domain: NamedRef;
   employmentType: NamedRef;

@@ -25,6 +25,7 @@ import type { Logger } from './lib/logger';
 import { authConfigRouter, devUsersRouter, meRouter } from './routes/auth';
 import { healthRouter, type DatabaseCheck } from './routes/health';
 import { requisitionsRouter } from './routes/requisitions';
+import { createRecruitmentService } from './requisitions/recruitment';
 import { createRequisitionService } from './requisitions/requisition-service';
 import { createWorkflowService } from './requisitions/workflow';
 
@@ -76,7 +77,8 @@ export function createApp(deps: AppDeps) {
   app.use(`${API_PREFIX}/auth`, meRouter());
   const requisitions = createRequisitionService(prisma);
   const workflow = createWorkflowService(prisma, requisitions);
-  app.use(`${API_PREFIX}/requisitions`, requisitionsRouter(requisitions, workflow));
+  const recruitment = createRecruitmentService(prisma, requisitions);
+  app.use(`${API_PREFIX}/requisitions`, requisitionsRouter(requisitions, workflow, recruitment));
   if (deps.protectedRoutes) app.use(API_PREFIX, deps.protectedRoutes);
 
   app.use(notFoundHandler);

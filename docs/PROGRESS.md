@@ -17,7 +17,7 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 | 8     | Manager approval workflow                                                  | ✅ Approved 2026-11-23 |
 | 9     | HR approval workflow                                                       | ✅ Approved 2026-11-23 |
 | 9A    | Microsoft sign-in in the browser + real test users                         | ✅ Approved 2026-11-24 |
-| 10    | Recruiter assignment & vacancy tracking                                    | ⏳                     |
+| 10    | Recruiter assignment & vacancy tracking                                    | ✅ Approved 2026-11-24 |
 | 11    | Email notifications (outbox + worker)                                      | ⏳                     |
 | 12+   | Candidates, Import, Referrals, Admin, Reports, Testing/Security/Deployment | ⏳                     |
 
@@ -226,6 +226,24 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 **Not checked yet:** a real Microsoft sign-in. It needs the two app registrations and four IDs from the owner or IT (docs/auth/ENTRA_SETUP.md). Until then the POC users can also be picked in development mode.
 
 **Approval:** Level 9A accepted on 2026-11-24 (owner replied "continue"). Committed. Real Microsoft sign-in is still untested. Agreed order: Level 10, then Module 3 (Referrals), then Module 2 (Recruitment Data).
+
+## Level 10 — Recruiter assignment and vacancy tracking
+
+**What was built:** API `GET /requisitions/recruitment`, `GET /requisitions/recruiters` and `POST /requisitions/:id/recruitment-action` (assign recruiter, publish, stop publishing, hold, resume, cancel positions, close). Web: a Recruitment menu item and list for HR, and a recruitment box on the requisition page.
+**Decisions:** D-018.
+
+| Check                     | How                                           | Result                                                       |
+| ------------------------- | --------------------------------------------- | ------------------------------------------------------------ |
+| All tests                 | `pnpm test`                                   | ✅ 238 / 238 (183 API + 55 web)                              |
+| Tests can fail            | skip the permission check, re-run             | ✅ exactly the 4 "who may do it" tests failed; restored      |
+| Race                      | publish, hold and cancel at the same moment   | ✅ one saved, two refused (409)                              |
+| Real servers              | full flow on `HR-2026-0004`                   | ✅ too early 409; employee and super admin 403; flow correct |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `format:check` | ✅                                                           |
+
+**Not checked:** how the pages look in a browser. **Not built:** filling positions (needs candidates joining), reopening, requester cancelling before approval (needs a database rule change).
+**Development database:** `HR-2026-0004` is in recruitment, published, 2 of 3 positions open. `HR-2026-0003` is ready for a recruiter.
+
+**Approval:** Level 10 accepted on 2026-11-24 (owner replied "continue"). Committed.
 
 ---
 

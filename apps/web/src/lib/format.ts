@@ -63,6 +63,10 @@ export const EVENT_LABEL: Record<string, string> = {
   RESUBMITTED_TO_HR: 'Answered HR and sent back to HR',
   RECRUITER_ASSIGNED: 'Recruiter assigned',
   PUBLISHED: 'Published as an open vacancy',
+  UNPUBLISHED: 'No longer published',
+  PUT_ON_HOLD: 'Recruitment put on hold',
+  RESUMED: 'Recruitment resumed',
+  POSITIONS_CANCELLED: 'Positions cancelled',
   CLOSED: 'Closed',
 };
 

@@ -245,6 +245,19 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-018 — Recruitment tracking (Level 10)
+
+**Date:** 2026-11-24 · **Status:** Implemented; awaiting owner review
+
+- **Only after both approvals (BR-004).** Assigning the first recruiter starts recruitment (`IN_PROGRESS`). Any active user with `recruitment.manage` can be a recruiter (SRS Q4 default); Admin and Super Admin cannot.
+- **Publishing** needs active recruitment, an open position and `requisition.publish` (SRS Q5 default: HR). It is undone automatically when the requisition is completed, cancelled or closed. On hold keeps the flag, so resume restores it; the opportunities list (Module 3) must therefore also check that recruitment is active.
+- **Hold, cancel and close need a reason**, which the requester and manager can see. Resume returns to the earlier working status.
+- **Cancelling positions:** never more than are open (BR-008). Cancelling the last open position gives `COMPLETED` if some were filled, otherwise `CANCELLED`. Closing is possible only then (BR-009). It cannot be undone: there is no reopen yet.
+- **Emails queued:** recruiter assigned; positions cancelled and completed (requester and manager). New template `REQ_POSITIONS_CANCELLED` (18 templates).
+- **Not included: the requester cancelling before approval (question G).** BR-004's database check allows any status other than `NOT_STARTED` only when HR has approved. It needs an owner-approved change to that rule.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

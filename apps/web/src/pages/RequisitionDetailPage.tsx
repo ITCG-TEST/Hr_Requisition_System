@@ -9,6 +9,7 @@ import { Link, useLocation, useParams } from 'react-router';
 import type { RequisitionDetail } from '@hr/shared';
 import { useAuth, useCurrentUser } from '../auth/AuthProvider';
 import { DecisionPanel } from '../components/DecisionPanel';
+import { canManageRecruitment, RecruitmentPanel } from '../components/RecruitmentPanel';
 import { buttonVariants } from '../components/ui/button';
 import { Alert, Badge, Card, Spinner } from '../components/ui/display';
 import { api, ApiError } from '../lib/api';
@@ -114,6 +115,10 @@ export function RequisitionDetailPage() {
         <Link to="/approvals" className="text-sm text-primary underline-offset-4 hover:underline">
           Back to approvals
         </Link>
+      ) : r.hrStatus === 'APPROVED' && can('recruitment.manage') ? (
+        <Link to="/recruitment" className="text-sm text-primary underline-offset-4 hover:underline">
+          Back to recruitment
+        </Link>
       ) : r.requester.id !== user.id && can('requisition.hr_queue') ? (
         <Link
           to="/hr-approvals"
@@ -164,6 +169,7 @@ export function RequisitionDetailPage() {
           <p className="text-[15px] text-muted">
             {r.department} · {r.vacancyCount} {r.vacancyCount === 1 ? 'vacancy' : 'vacancies'}
             {r.positionsFilled > 0 ? ` · ${r.positionsFilled} filled` : ''}
+            {r.positionsCancelled > 0 ? ` · ${r.positionsCancelled} cancelled` : ''}
           </p>
         </div>
         <Badge tone={status.tone}>{status.label}</Badge>
@@ -173,6 +179,7 @@ export function RequisitionDetailPage() {
         <DecisionPanel requisition={r} stage="MANAGER" />
       ) : null}
       {r.allowedActions.includes('HR_DECIDE') ? <DecisionPanel requisition={r} stage="HR" /> : null}
+      {canManageRecruitment(r) ? <RecruitmentPanel requisition={r} /> : null}
 
       <Card className="p-6">
         <h2 className="sr-only">Progress</h2>

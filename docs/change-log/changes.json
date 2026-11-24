@@ -1336,6 +1336,101 @@
       "reason": "Owner replied 'continue'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0090",
+      "date": "2026-11-24",
+      "level": "L10",
+      "type": "Feature",
+      "summary": "Recruitment API: assign recruiter, publish, hold/resume, cancel positions, close.",
+      "details": "Only after both approvals (BR-004); permission per action; reasons required; never more cancelled than open (BR-008); close only when nothing is open (BR-009); optimistic locking; history, emails and audit in one transaction.",
+      "files": [
+        "apps/api/src/requisitions/recruitment.ts",
+        "apps/api/src/requisitions/workflow-messages.ts",
+        "apps/api/src/requisitions/workflow.ts",
+        "apps/api/src/requisitions/requisition-service.ts",
+        "apps/api/src/routes/requisitions.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/notifications/outbox.ts",
+        "packages/shared/src/recruitment.ts",
+        "packages/shared/src/requisition.ts",
+        "packages/shared/src/index.ts"
+      ],
+      "reason": "Level 10; also needed for open vacancies in Module 3.",
+      "requestedBy": "Owner (Level 10 plan)",
+      "verification": "183/183 API tests; full flow on the real servers."
+    },
+    {
+      "id": "CHG-0091",
+      "date": "2026-11-24",
+      "level": "L10",
+      "type": "Data",
+      "summary": "New email template REQ_POSITIONS_CANCELLED (18 templates).",
+      "details": "Added to the seed; development database re-seeded.",
+      "files": ["apps/api/prisma/seed.ts", "docs/database/DATABASE_DESIGN.md"],
+      "reason": "Requester and manager must know when positions are cancelled.",
+      "requestedBy": "Claude (technical)",
+      "verification": "Seed reported 18 templates."
+    },
+    {
+      "id": "CHG-0092",
+      "date": "2026-11-24",
+      "level": "L10",
+      "type": "Feature",
+      "summary": "HR Recruitment page and recruitment box.",
+      "details": "Recruitment menu item for HR; list by Active, No recruiter yet, Mine, On hold, Finished; box on the requisition page showing only what is possible now.",
+      "files": [
+        "apps/web/src/pages/RecruitmentPage.tsx",
+        "apps/web/src/components/RecruitmentPanel.tsx",
+        "apps/web/src/pages/RequisitionDetailPage.tsx",
+        "apps/web/src/components/AppLayout.tsx",
+        "apps/web/src/App.tsx",
+        "apps/web/src/lib/format.ts"
+      ],
+      "reason": "Level 10.",
+      "requestedBy": "Owner (Level 10 plan)",
+      "verification": "55/55 web tests; visual check awaiting owner."
+    },
+    {
+      "id": "CHG-0093",
+      "date": "2026-11-24",
+      "level": "L10",
+      "type": "Test",
+      "summary": "18 API and 7 web tests for recruitment; 238 in total.",
+      "details": "Skipping the permission check failed exactly the 4 permission tests.",
+      "files": [
+        "apps/api/test/requisitions/recruitment.test.ts",
+        "apps/api/test/requisitions/hr-workflow.test.ts",
+        "apps/web/src/pages/recruitment.test.tsx",
+        "apps/web/src/test/fixtures.ts"
+      ],
+      "reason": "Prove the recruitment rules.",
+      "requestedBy": "Owner (Level 10 plan)",
+      "verification": "238/238 passed."
+    },
+    {
+      "id": "CHG-0094",
+      "date": "2026-11-24",
+      "level": "L10",
+      "type": "Docs",
+      "summary": "Level 10 docs: D-018 and PROGRESS.",
+      "details": "Records that a requester cancelling before approval needs a database rule change.",
+      "files": ["docs/DECISIONS.md", "docs/PROGRESS.md"],
+      "reason": "Keep the docs in step.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0095",
+      "date": "2026-11-24",
+      "level": "L10",
+      "type": "Docs",
+      "summary": "Level 10 accepted and committed.",
+      "details": "PROGRESS.md updated.",
+      "files": ["docs/PROGRESS.md"],
+      "reason": "Owner replied 'continue'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

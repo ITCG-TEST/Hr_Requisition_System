@@ -31,6 +31,7 @@ import { AppError, businessRule, notFound } from '../lib/errors';
 import { loadCompanySettings } from '../lib/settings';
 import { queueRequisitionEmail } from '../notifications/outbox';
 import { nextRequestNumber } from './request-number';
+import { recruitmentActions, type RecruitmentState } from './recruitment';
 
 // ---------------------------------------------------------------------------
 // Shapes loaded from the database
@@ -92,7 +93,7 @@ export function toSummary(r: SummaryRow): RequisitionSummary {
  * shows buttons from this list; the API checks the same rules again on every action.
  */
 export function allowedActions(
-  r: Pick<DetailRow, 'requesterId' | 'managerId' | 'managerStatus' | 'hrStatus'>,
+  r: Pick<DetailRow, 'requesterId' | 'managerId' | 'managerStatus'> & RecruitmentState,
   viewer: CurrentUser,
 ): RequisitionAction[] {
   const has = (p: Permission) => viewer.permissions.includes(p);
@@ -115,7 +116,7 @@ export function allowedActions(
   ) {
     actions.push('RESUBMIT');
   }
-  return actions;
+  return [...actions, ...recruitmentActions(r, viewer)];
 }
 
 export function toDetail(r: DetailRow, viewer: CurrentUser): RequisitionDetail {
@@ -126,6 +127,8 @@ export function toDetail(r: DetailRow, viewer: CurrentUser): RequisitionDetail {
     requester: { ...person(r.requester), employeeCode: r.requester.employeeCode },
     manager: person(r.manager),
     recruiter: r.recruiter ? person(r.recruiter) : null,
+    positionsCancelled: r.positionsCancelled,
+    isPublished: r.isPublished,
     location: r.location,
     domain: r.domain,
     employmentType: r.employmentType,
