@@ -1,6 +1,6 @@
 # Module 3: Employee Referral & Candidate Recommendation
 
-**Status:** proposal (levels M2 and M3), 2026-11-24. Awaiting owner approval. No code or database change has been made.
+**Status:** approved by the owner on 2026-11-24 (changes 1–6; resume required). R1 built; see PROGRESS.md.
 
 ## 1. How it fits together
 

@@ -1443,6 +1443,62 @@
       "reason": "Agreed order: Referrals after Level 10.",
       "requestedBy": "Owner",
       "verification": "SQL proven on the test database and rolled back: 10 of 10 checks."
+    },
+    {
+      "id": "CHG-0097",
+      "date": "2026-11-24",
+      "level": "R1",
+      "type": "Database",
+      "summary": "Referrals migration: preferred locations table, linked requisition, version, consent wording; requester-cancel rule.",
+      "details": "Adds referral_preferred_locations (40 tables); drops referrals.preferred_location_id (guarded, 0 rows); adds linked_requisition_id, version, consent_text with checks; relaxes requisitions_recruitment_after_approvals_chk only for a full cancellation before the manager decides.",
+      "files": [
+        "apps/api/prisma/migrations/20261124120000_referrals_module/migration.sql",
+        "apps/api/prisma/schema.prisma"
+      ],
+      "reason": "Module 3 step R1; questions E and G.",
+      "requestedBy": "Owner (approved 1-6)",
+      "verification": "Backup restored successfully; development data identical before and after; no drift."
+    },
+    {
+      "id": "CHG-0098",
+      "date": "2026-11-24",
+      "level": "R1",
+      "type": "Test",
+      "summary": "15 database tests for the referrals migration; 253 tests in total.",
+      "details": "Requester-cancel rule, linked requisition, preferred locations, consent wording, version.",
+      "files": ["apps/api/test/db/constraints.test.ts"],
+      "reason": "Prove the new rules.",
+      "requestedBy": "Owner (R1 plan)",
+      "verification": "253/253 passed; weakening two rules failed exactly 2 tests."
+    },
+    {
+      "id": "CHG-0099",
+      "date": "2026-11-24",
+      "level": "R1",
+      "type": "Docs",
+      "summary": "R1 docs: D-019, database design, module document, PROGRESS.",
+      "details": "Records the owner approval and that a resume is required.",
+      "files": [
+        "docs/DECISIONS.md",
+        "docs/database/DATABASE_DESIGN.md",
+        "docs/modules/MODULE_3_REFERRALS.md",
+        "docs/PROGRESS.md"
+      ],
+      "reason": "Keep the docs in step.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0100",
+      "date": "2026-11-24",
+      "level": "R1",
+      "type": "Docs",
+      "summary": "R1 accepted and committed.",
+      "details": "Requester Cancel button after Referrals; Super Admin keeps Admin limits.",
+      "files": ["docs/PROGRESS.md"],
+      "reason": "Owner replied 'continue'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

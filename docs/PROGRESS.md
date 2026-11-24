@@ -281,4 +281,20 @@ Checked against the current code and database. No code changed.
 
 ## M2 and M3 for Module 3 (Referrals) — proposal, 2026-11-24
 
-[MODULE_3_REFERRALS.md](modules/MODULE_3_REFERRALS.md): architecture, permissions, screens, API, status rules, privacy and five database changes, plus an optional sixth for question G. The SQL was run on the test database in a rolled-back transaction: 10 accept/refuse checks passed and the database was unchanged. **Nothing has been applied and no code written. Awaiting owner approval.**
+[MODULE_3_REFERRALS.md](modules/MODULE_3_REFERRALS.md): architecture, permissions, screens, API, status rules, privacy and five database changes, plus an optional sixth for question G. The SQL was run on the test database in a rolled-back transaction: 10 accept/refuse checks passed and the database was unchanged. **Approved by the owner on 2026-11-24, including change 6; resume required.**
+
+## R1 — Referrals database (Module 3) — ✅ Approved 2026-11-24
+
+**What was built:** migration `20261124120000_referrals_module` (changes 1–6) and 15 database tests. No API or screens. **Decisions:** D-019.
+
+| Check                     | How                                                         | Result                                         |
+| ------------------------- | ----------------------------------------------------------- | ---------------------------------------------- |
+| All tests                 | `pnpm test`                                                 | ✅ 253 / 253 (198 API + 55 web)                |
+| Tests can fail            | weaken two new rules, re-run                                | ✅ exactly 2 matching tests failed; restored   |
+| No drift                  | `prisma migrate diff` against the migrated test database    | ✅ empty                                       |
+| Backup                    | `pg_dump`, then restored into a throwaway database          | ✅ 4 requisitions, 11 users; throwaway removed |
+| Development database      | row counts and a checksum of requisitions, before and after | ✅ identical; status up to date                |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`          | ✅                                             |
+
+**Note:** the database now allows a requester to cancel before the manager decides; the button and API for it are not built yet.
+**Approval:** accepted 2026-11-24 (owner replied "continue"). Committed. Requester Cancel button: after Referrals. Super Admin: option A.

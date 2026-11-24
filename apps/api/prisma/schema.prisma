@@ -418,7 +418,7 @@ model Location {
 
   users              User[]
   requisitions       Requisition[]
-  referralsPreferred Referral[]
+  referralsPreferred ReferralPreferredLocation[]
 
   @@map("locations")
 }
@@ -593,11 +593,12 @@ model Requisition {
   publishedBy    User?          @relation("RequisitionPublishedBy", fields: [publishedById], references: [id])
   closedBy       User?          @relation("RequisitionClosedBy", fields: [closedById], references: [id])
 
-  approvals    RequisitionApproval[]
-  history      RequisitionHistory[]
-  applications CandidateRequisition[]
-  referrals    Referral[]
-  documents    Document[]
+  approvals       RequisitionApproval[]
+  history         RequisitionHistory[]
+  applications    CandidateRequisition[]
+  referrals       Referral[]             @relation("ReferralRequisition")
+  referralsLinked Referral[]             @relation("ReferralLinkedRequisition")
+  documents       Document[]
 
   @@index([requesterId, createdAt])
   @@index([managerId, managerStatus])
@@ -874,40 +875,56 @@ model Referral {
   domainId            String?          @map("domain_id") @db.Uuid
   currentDesignation  String?          @map("current_designation") @db.VarChar(150)
   experienceYears     Decimal?         @map("experience_years") @db.Decimal(4, 1)
-  preferredLocationId String?          @map("preferred_location_id") @db.Uuid
   skills              String[]
   remarks             String?
   consentGiven        Boolean          @map("consent_given")
   consentTextVersion  String           @map("consent_text_version") @db.VarChar(20)
+  consentText         String           @map("consent_text")
   consentAt           DateTime         @map("consent_at") @db.Timestamptz(6)
   status              ReferralStatus   @default(SUBMITTED)
   hrRemarks           String?          @map("hr_remarks")
   linkedCandidateId   String?          @map("linked_candidate_id") @db.Uuid
+  linkedRequisitionId String?          @map("linked_requisition_id") @db.Uuid
   linkedById          String?          @map("linked_by") @db.Uuid
   linkedAt            DateTime?        @map("linked_at") @db.Timestamptz(6)
+  version             Int              @default(1)
   createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   referrer          User         @relation("ReferralReferrer", fields: [referrerId], references: [id])
-  requisition       Requisition? @relation(fields: [requisitionId], references: [id])
+  requisition       Requisition? @relation("ReferralRequisition", fields: [requisitionId], references: [id])
+  linkedRequisition Requisition? @relation("ReferralLinkedRequisition", fields: [linkedRequisitionId], references: [id], onDelete: Restrict)
   domain            Domain?      @relation(fields: [domainId], references: [id])
-  preferredLocation Location?    @relation(fields: [preferredLocationId], references: [id])
   linkedCandidate   Candidate?   @relation(fields: [linkedCandidateId], references: [id])
   linkedBy          User?        @relation("ReferralLinkedBy", fields: [linkedById], references: [id])
 
-  statusHistory ReferralStatusHistory[]
-  applications  CandidateRequisition[]
-  documents     Document[]
+  preferredLocations ReferralPreferredLocation[]
+  statusHistory      ReferralStatusHistory[]
+  applications       CandidateRequisition[]
+  documents          Document[]
 
   @@index([referrerId, createdAt])
   @@index([status])
   @@index([emailNormalized])
   @@index([phoneNormalized])
   @@index([requisitionId])
+  @@index([linkedRequisitionId])
   @@map("referrals")
 }
 
 /// Append-only (trigger). Employees see only rows with visible_to_referrer = true.
+model ReferralPreferredLocation {
+  referralId String @map("referral_id") @db.Uuid
+  locationId String @map("location_id") @db.Uuid
+
+  referral Referral @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  location Location @relation(fields: [locationId], references: [id])
+
+  @@id([referralId, locationId])
+  @@index([locationId])
+  @@map("referral_preferred_locations")
+}
+
 model ReferralStatusHistory {
   id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   referralId        String          @map("referral_id") @db.Uuid

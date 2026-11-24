@@ -89,7 +89,7 @@ flowchart LR
   DOC --- RQ & C & RF & IB
 ```
 
-**Table count: 39** — Organisation & access 7 · Master data 9 · Requisitions 3 · Candidates 8 · Referrals 2 · Import 3 · Documents 1 · Notifications 3 · Platform 3.
+**Table count: 40** — Organisation & access 7 · Master data 9 · Requisitions 3 · Candidates 8 · Referrals 3 · Import 3 · Documents 1 · Notifications 3 · Platform 3.
 
 ---
 
@@ -269,19 +269,19 @@ erDiagram
 
 **Database constraints on `requisitions`** (safety net for business rules):
 
-| Constraint                                                                                                       | Enforces                                                  |
-| ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `vacancy_count > 0`                                                                                              | §11.1                                                     |
-| `min_experience_years >= 0 AND min_experience_years <= max_experience_years`                                     | §11.1                                                     |
-| `salary_budget_min >= 0 AND salary_budget_min <= salary_budget_max`                                              | §11.1                                                     |
-| `positions_filled >= 0 AND positions_cancelled >= 0 AND positions_filled + positions_cancelled <= vacancy_count` | **BR-008 no overfilling**                                 |
-| `positions_cancelled = 0 OR cancellation_reason IS NOT NULL`                                                     | BR-009                                                    |
-| `hr_status = 'NOT_STARTED' OR manager_status = 'APPROVED'`                                                       | **BR-003 HR only after manager**                          |
-| `recruitment_status = 'NOT_STARTED' OR hr_status = 'APPROVED'`                                                   | **BR-004 recruitment only after both approvals**          |
-| `recruiter_id IS NULL OR hr_status = 'APPROVED'`                                                                 | BR-004 recruiter assignment                               |
-| `is_published = false OR hr_status = 'APPROVED'`                                                                 | BR-013                                                    |
-| `manager_id <> requester_id`                                                                                     | **BR-002 no self-approval**                               |
-| `recruitment_status <> 'CLOSED' OR positions_filled + positions_cancelled = vacancy_count`                       | **BR-009 close only when all positions filled/cancelled** |
+| Constraint                                                                                                                           | Enforces                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| `vacancy_count > 0`                                                                                                                  | §11.1                                                     |
+| `min_experience_years >= 0 AND min_experience_years <= max_experience_years`                                                         | §11.1                                                     |
+| `salary_budget_min >= 0 AND salary_budget_min <= salary_budget_max`                                                                  | §11.1                                                     |
+| `positions_filled >= 0 AND positions_cancelled >= 0 AND positions_filled + positions_cancelled <= vacancy_count`                     | **BR-008 no overfilling**                                 |
+| `positions_cancelled = 0 OR cancellation_reason IS NOT NULL`                                                                         | BR-009                                                    |
+| `hr_status = 'NOT_STARTED' OR manager_status = 'APPROVED'`                                                                           | **BR-003 HR only after manager**                          |
+| `recruitment_status = 'NOT_STARTED' OR hr_status = 'APPROVED'`, or cancelled by the requester before the manager decides (R1, D-019) | **BR-004 recruitment only after both approvals**          |
+| `recruiter_id IS NULL OR hr_status = 'APPROVED'`                                                                                     | BR-004 recruiter assignment                               |
+| `is_published = false OR hr_status = 'APPROVED'`                                                                                     | BR-013                                                    |
+| `manager_id <> requester_id`                                                                                                         | **BR-002 no self-approval**                               |
+| `recruitment_status <> 'CLOSED' OR positions_filled + positions_cancelled = vacancy_count`                                           | **BR-009 close only when all positions filled/cancelled** |
 
 ### `requisition_approvals` — every manager/HR decision (FR-REQ-014)
 
@@ -435,11 +435,14 @@ erDiagram
 | `domain_id`                                              | FK                     | yes  |                                                                                                      |
 | `current_designation`                                    | `varchar(150)`         | yes  | D-006 file name.                                                                                     |
 | `experience_years`                                       | `numeric(4,1)`         | yes  | `>= 0`.                                                                                              |
-| `preferred_location_id`                                  | FK → `locations`       | yes  |                                                                                                      |
+| `referral_preferred_locations` (table)                   | FK → `locations`       | –    | Several preferred locations (R1, replaces `preferred_location_id`).                                  |
+| `linked_requisition_id`                                  | FK → `requisitions`    | yes  | R1: HR links a **general** referral later; check: only when `category = GENERAL`.                    |
+| `version`                                                | `int`                  | no   | R1: optimistic locking.                                                                              |
 | `skills`                                                 | `text[]`               | yes  |                                                                                                      |
 | `remarks`                                                | `text`                 | yes  | Referrer's remarks.                                                                                  |
 | `consent_given`                                          | `boolean`              | no   | Check **`= true`** (BR-015).                                                                         |
 | `consent_text_version`                                   | `varchar(20)`          | no   | Which consent wording was accepted.                                                                  |
+| `consent_text`                                           | `text`                 | no   | R1: the exact wording accepted.                                                                      |
 | `consent_at`                                             | `timestamptz`          | no   |                                                                                                      |
 | `status`                                                 | enum `referral_status` | no   | `SUBMITTED`, `HR_REVIEW`, `SHORTLISTED`, `INTERVIEW`, `SELECTED`, `JOINED`, `REJECTED`, `WITHDRAWN`. |
 | `hr_remarks`                                             | `text`                 | yes  | **HR internal — never returned to employees** (FR-REF-012).                                          |

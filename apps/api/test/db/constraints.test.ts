@@ -74,12 +74,12 @@ async function application(
 
 // -----------------------------------------------------------------------------
 describe('schema shape (matches approved design)', () => {
-  it('has 39 tables, 22 enums, 8 append-only triggers and pg_trgm', async () => {
+  it('has 40 tables, 22 enums, 8 append-only triggers and pg_trgm', async () => {
     const q = async (sql: string) => Number((await pool.query<{ n: string }>(sql)).rows[0]?.n);
     expect(
       await q(`SELECT count(*) n FROM information_schema.tables
                WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> '_prisma_migrations'`),
-    ).toBe(39);
+    ).toBe(40);
     expect(
       await q(`SELECT count(*) n FROM pg_type t JOIN pg_namespace ns ON ns.oid = t.typnamespace
                WHERE ns.nspname = 'public' AND t.typtype = 'e'`),
@@ -195,6 +195,73 @@ describe('requisitions', () => {
         'requisitions_recruiter_after_approvals_chk',
       );
     }));
+
+  describe('question G: the requester may cancel until the manager decides', () => {
+    const cancelled = {
+      vacancy_count: 2,
+      recruitment_status: 'CANCELLED',
+      positions_cancelled: 2,
+      cancellation_reason: 'No longer needed',
+    };
+
+    it.each(['PENDING', 'CHANGES_REQUESTED'])('allowed while the manager status is %s', (status) =>
+      withRollback(async (db) => {
+        const f = await createFixtures(db);
+        await insertRow(
+          db,
+          'requisitions',
+          requisitionColumns(f, { ...cancelled, manager_status: status }),
+        );
+      }),
+    );
+
+    it.each([
+      ['the manager approved', { manager_status: 'APPROVED', hr_status: 'PENDING' }],
+      ['the manager rejected', { manager_status: 'REJECTED' }],
+      ['HR rejected', { manager_status: 'APPROVED', hr_status: 'REJECTED' }],
+    ])('refused after %s', (_label, statuses) =>
+      withRollback(async (db) => {
+        const f = await createFixtures(db);
+        await rejectRequisition(
+          db,
+          f,
+          { ...cancelled, ...statuses },
+          'requisitions_recruitment_after_approvals_chk',
+        );
+      }),
+    );
+
+    it('every position must be cancelled, with a reason', () =>
+      withRollback(async (db) => {
+        const f = await createFixtures(db);
+        await rejectRequisition(
+          db,
+          f,
+          { ...cancelled, positions_cancelled: 1 },
+          'requisitions_recruitment_after_approvals_chk',
+        );
+        await rejectRequisition(
+          db,
+          f,
+          { ...cancelled, cancellation_reason: ' ' },
+          'requisitions_cancellation_reason_chk',
+        );
+      }));
+
+    it.each(['IN_PROGRESS', 'ON_HOLD', 'COMPLETED', 'CLOSED', 'APPROVED_FOR_RECRUITMENT'])(
+      'BR-004 still refuses %s before HR approval',
+      (status) =>
+        withRollback(async (db) => {
+          const f = await createFixtures(db);
+          await rejectRequisition(
+            db,
+            f,
+            { ...cancelled, recruitment_status: status },
+            'requisitions_recruitment_after_approvals_chk',
+          );
+        }),
+    );
+  });
 
   it('BR-008: filled + cancelled positions cannot exceed vacancies', () =>
     withRollback(async (db) => {
@@ -447,6 +514,7 @@ describe('referrals', () => {
       candidate_name: 'Referred Person',
       consent_given: true,
       consent_text_version: 'v1',
+      consent_text: 'I confirm that I have permission from the candidate.',
       consent_at: new Date(),
       updated_at: new Date(),
       ...extra,
@@ -473,6 +541,76 @@ describe('referrals', () => {
       });
       const general = referral(f, { category: 'GENERAL' });
       expect((await db.query(general.sql, general.params)).rowCount).toBe(1);
+    }));
+
+  it('HR can link a general referral to a requisition; its category never changes', () =>
+    withRollback(async (db) => {
+      const f = await createFixtures(db);
+      const req = await approvedRequisition(db, f);
+      const linked = referral(f, { category: 'GENERAL', linked_requisition_id: req });
+      const id = (await db.query<{ id: string }>(linked.sql, linked.params)).rows[0]?.id;
+      const { rows } = await db.query(
+        'SELECT category, requisition_id, version FROM referrals WHERE id = $1',
+        [id],
+      );
+      expect(rows[0]).toEqual({ category: 'GENERAL', requisition_id: null, version: 1 });
+
+      const both = referral(f, {
+        category: 'ACTIVE_VACANCY',
+        requisition_id: req,
+        linked_requisition_id: req,
+      });
+      await expectRejected(db, both.sql, both.params, {
+        code: CHECK,
+        constraint: 'referrals_linked_requisition_general_chk',
+      });
+      await expectRejected(db, 'DELETE FROM requisitions WHERE id = $1', [req], { code: '23503' });
+    }));
+
+  it('several preferred locations, each once; removed with the referral', () =>
+    withRollback(async (db) => {
+      const f = await createFixtures(db);
+      const { sql, params } = referral(f, { category: 'GENERAL' });
+      const id = (await db.query<{ id: string }>(sql, params)).rows[0]?.id;
+      const other = await insertRow(db, 'locations', {
+        code: 'T_LOCATION_2',
+        name: 'Test second location',
+        updated_at: new Date(),
+      });
+      const add =
+        'INSERT INTO referral_preferred_locations (referral_id, location_id) VALUES ($1, $2)';
+      await db.query(add, [id, f.locationId]);
+      await db.query(add, [id, other]);
+      await expectRejected(db, add, [id, other], { code: '23505' });
+      await expectRejected(db, 'DELETE FROM locations WHERE id = $1', [other], { code: '23503' });
+      await db.query('DELETE FROM referrals WHERE id = $1', [id]);
+      const left = await db.query(
+        'SELECT 1 FROM referral_preferred_locations WHERE referral_id = $1',
+        [id],
+      );
+      expect(left.rowCount).toBe(0);
+    }));
+
+  it('the consent wording is stored and cannot be blank or missing', () =>
+    withRollback(async (db) => {
+      const f = await createFixtures(db);
+      const blank = referral(f, { category: 'GENERAL', consent_text: '  ' });
+      await expectRejected(db, blank.sql, blank.params, {
+        code: CHECK,
+        constraint: 'referrals_consent_text_not_blank_chk',
+      });
+      const missing = referral(f, { category: 'GENERAL', consent_text: null });
+      await expectRejected(db, missing.sql, missing.params, { code: '23502' });
+    }));
+
+  it('the version starts at 1 and stays positive', () =>
+    withRollback(async (db) => {
+      const f = await createFixtures(db);
+      const { sql, params } = referral(f, { category: 'GENERAL', version: 0 });
+      await expectRejected(db, sql, params, {
+        code: CHECK,
+        constraint: 'referrals_version_positive_chk',
+      });
     }));
 
   it('BR-015: consent is mandatory', () =>

@@ -258,6 +258,16 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-019 — Referrals database (Module 3, R1)
+
+**Date:** 2026-11-24 · **Status:** Approved by owner ("approved, approved, yes required")
+
+- Architecture and database changes 1–6 in `modules/MODULE_3_REFERRALS.md` approved. Answers E (several preferred locations) and G (requester may cancel until the manager decides, with a reason; afterwards HR).
+- **A resume is required on every referral.** Enforced when submitting (R2), because the file is stored separately from the referral row.
+- Foreign keys use `ON UPDATE CASCADE` like the rest of the database; the proposal had left it out.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |
