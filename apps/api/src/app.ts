@@ -24,7 +24,9 @@ import { requestLogging } from './http/request-logging';
 import type { Logger } from './lib/logger';
 import { authConfigRouter, devUsersRouter, meRouter } from './routes/auth';
 import { healthRouter, type DatabaseCheck } from './routes/health';
+import { createHrReferralService } from './referrals/hr-referral-service';
 import { createReferralService } from './referrals/referral-service';
+import { hrReferralsRouter } from './routes/hr-referrals';
 import { opportunitiesRouter, referralsRouter } from './routes/referrals';
 import { requisitionsRouter } from './routes/requisitions';
 import { receiveResume } from './storage/resume-upload';
@@ -86,6 +88,10 @@ export function createApp(deps: AppDeps) {
   app.use(`${API_PREFIX}/requisitions`, requisitionsRouter(requisitions, workflow, recruitment));
   const referrals = createReferralService(prisma, deps.storage);
   app.use(`${API_PREFIX}/opportunities`, opportunitiesRouter(referrals));
+  app.use(
+    `${API_PREFIX}/referrals/manage`,
+    hrReferralsRouter(createHrReferralService(prisma, deps.storage)),
+  );
   app.use(`${API_PREFIX}/referrals`, referralsRouter(referrals, receiveResume(prisma)));
   if (deps.protectedRoutes) app.use(API_PREFIX, deps.protectedRoutes);
 

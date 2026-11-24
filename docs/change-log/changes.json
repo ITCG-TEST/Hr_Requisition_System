@@ -1665,6 +1665,76 @@
       "reason": "Owner: 'approved'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0111",
+      "date": "2026-11-24",
+      "level": "R3",
+      "type": "Fix",
+      "summary": "Three small screen fixes from the check of earlier screens.",
+      "details": "Recruitment table width; dashboard tile renamed \"In recruitment\"; gap above the Change button on phones.",
+      "files": [
+        "apps/web/src/pages/RecruitmentPage.tsx",
+        "apps/web/src/pages/DashboardPage.tsx",
+        "apps/web/src/components/RecruitmentPanel.tsx"
+      ],
+      "reason": "Found in the Edge check.",
+      "requestedBy": "Owner ('approved' the check)",
+      "verification": "Re-checked in Edge; 75/75 web tests."
+    },
+    {
+      "id": "CHG-0112",
+      "date": "2026-11-24",
+      "level": "R4",
+      "type": "Feature",
+      "summary": "HR referral API: list, detail, status, notes, link, resume download.",
+      "details": "Needs referral.manage. Emails the referrer on a status change, without remarks. No database change.",
+      "files": [
+        "packages/shared/src/hr-referral.ts",
+        "packages/shared/src/index.ts",
+        "apps/api/src/referrals/hr-referral-service.ts",
+        "apps/api/src/routes/hr-referrals.ts",
+        "apps/api/src/app.ts"
+      ],
+      "reason": "Module 3 step R4.",
+      "requestedBy": "Owner (R4 plan)",
+      "verification": "316/316 API tests; real server check."
+    },
+    {
+      "id": "CHG-0113",
+      "date": "2026-11-24",
+      "level": "R4",
+      "type": "Test",
+      "summary": "36 tests for the HR referral API; 391 in total.",
+      "details": "Includes true same-moment collisions for status, notes and links.",
+      "files": ["apps/api/test/referrals/hr-referrals.test.ts"],
+      "reason": "Prove the rules.",
+      "requestedBy": "Owner (R4 plan)",
+      "verification": "19 deliberate breaks: 18 caught, 1 backed up by the tested database lock."
+    },
+    {
+      "id": "CHG-0114",
+      "date": "2026-11-24",
+      "level": "R4",
+      "type": "Docs",
+      "summary": "D-021, R4 progress, endpoint paths in the Module 3 document.",
+      "details": "HR endpoints are under /referrals/manage.",
+      "files": ["docs/DECISIONS.md", "docs/PROGRESS.md", "docs/modules/MODULE_3_REFERRALS.md"],
+      "reason": "Accurate records.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0115",
+      "date": "2026-11-24",
+      "level": "R4",
+      "type": "Docs",
+      "summary": "R4 approved and committed; own-referral rule decided.",
+      "details": "PROGRESS.md and D-021 updated.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Owner: 'approved'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

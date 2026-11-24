@@ -146,7 +146,7 @@ export function RecruitmentPanel({ requisition: r }: { requisition: RequisitionD
             )}
           </Field>
           <Button
-            className="mt-[26px]"
+            className="sm:mt-[26px]"
             variant={r.recruiter ? 'outline' : 'primary'}
             disabled={busy}
             onClick={() => submit({ action: 'ASSIGN_RECRUITER', recruiterId })}

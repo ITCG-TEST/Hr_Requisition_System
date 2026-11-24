@@ -105,7 +105,7 @@ export function RecruitmentPage() {
                       'Referrals',
                       'Status',
                     ].map((h) => (
-                      <th key={h} scope="col" className="px-4 py-3 font-semibold">
+                      <th key={h} scope="col" className="px-3 py-3 font-semibold">
                         {h}
                       </th>
                     ))}
@@ -119,7 +119,7 @@ export function RecruitmentPage() {
                         key={r.id}
                         className="border-b border-subtle text-sm whitespace-nowrap hover:bg-subtle/60"
                       >
-                        <td className="px-4 py-3.5">
+                        <td className="px-3 py-3.5">
                           <Link
                             to={`/requisitions/${r.id}`}
                             className="font-semibold text-primary-ink underline-offset-4 hover:underline"
@@ -127,19 +127,19 @@ export function RecruitmentPage() {
                             {r.requestNo}
                           </Link>
                         </td>
-                        <td className="px-4 py-3.5">{r.jobRole}</td>
-                        <td className="px-4 py-3.5">{r.department}</td>
-                        <td className="px-4 py-3.5">
+                        <td className="min-w-28 px-3 py-3.5 whitespace-normal">{r.jobRole}</td>
+                        <td className="min-w-28 px-3 py-3.5 whitespace-normal">{r.department}</td>
+                        <td className="px-3 py-3.5">
                           {r.recruiterName ?? <span className="text-muted">Not assigned</span>}
                         </td>
-                        <td className="px-4 py-3.5 font-semibold tabular-nums">
+                        <td className="px-3 py-3.5 font-semibold tabular-nums">
                           {openPositions(r)} of {r.vacancyCount}
                         </td>
-                        <td className="px-4 py-3.5 tabular-nums">{r.positionsFilled}</td>
-                        <td className="px-4 py-3.5 tabular-nums">{r.positionsCancelled}</td>
-                        <td className="px-4 py-3.5">{PRIORITY_LABEL[r.priority]}</td>
-                        <td className="px-4 py-3.5">{r.isPublished ? 'Published' : '–'}</td>
-                        <td className="px-4 py-3.5">
+                        <td className="px-3 py-3.5 tabular-nums">{r.positionsFilled}</td>
+                        <td className="px-3 py-3.5 tabular-nums">{r.positionsCancelled}</td>
+                        <td className="px-3 py-3.5">{PRIORITY_LABEL[r.priority]}</td>
+                        <td className="px-3 py-3.5">{r.isPublished ? 'Published' : '–'}</td>
+                        <td className="px-3 py-3.5">
                           <Badge tone={status.tone}>{status.label}</Badge>
                         </td>
                       </tr>

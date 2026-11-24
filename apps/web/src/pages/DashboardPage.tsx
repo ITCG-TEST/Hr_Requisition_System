@@ -62,7 +62,7 @@ export function DashboardPage() {
     { label: 'Need your action', value: counts.data?.needsYourAction, highlight: true },
     { label: 'Waiting for manager', value: counts.data?.waitingForManager },
     { label: 'Waiting for HR', value: counts.data?.waitingForHr },
-    { label: 'Hiring in progress', value: counts.data?.inRecruitment },
+    { label: 'In recruitment', value: counts.data?.inRecruitment },
   ];
 
   return (

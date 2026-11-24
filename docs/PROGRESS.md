@@ -331,3 +331,24 @@ Checked against the current code and database. No code changed.
 **Correction:** earlier levels said a real browser was not available for checking. Edge was available; it is used from R3 on.
 **Development database:** sample referral `REF-2026-0002` (withdrawn), from the browser check.
 **Approval:** approved by owner. Committed.
+
+### Check of the earlier screens (after R3)
+
+14 pages in Edge at desktop and phone width, plus the decision boxes; nothing was saved. No accessibility violations found (axe, WCAG A/AA; a deliberately faulty page was detected, so the check works).
+**Fixed:** the Recruitment table was 36 px too wide; the dashboard tile "Hiring in progress" also counted "Ready to recruit" and is now "In recruitment"; a gap above the recruiter's Change button on phones.
+
+## R4 — HR referral API (Module 3) — ✅ Approved 2026-11-24
+
+**What was built:** HR's list (search, filters, pages), detail with possible duplicates, status changes, internal notes, linking a general referral to a requisition, and resume download. No screens yet (R5). No database change. **Decisions:** D-021.
+
+| Check                     | How                                                            | Result                                                                                           |
+| ------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| All tests                 | `pnpm test`                                                    | ✅ 391 / 391 (316 API + 75 web)                                                                  |
+| Tests can fail            | 19 protections broken one at a time                            | ✅ 18 caught. The other (early version check) is backed up by the database lock, which is tested |
+| Real server               | list as Employee, Admin, Super Admin, HR; HR detail and resume | ✅ 403 for the first three; HR list, detail and resume work                                      |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`             | ✅                                                                                               |
+
+**Found and fixed:** the first "two HR users at the same moment" test did not force a real collision and would have missed a removed lock. It now does, for status, notes and links.
+**Not included:** linking to candidates and processing into recruitment (R6); sending the emails (Level 11); virus scanning.
+**Development database:** one audit row for a test download of `REF-2026-0001`'s resume. No referral was changed.
+**Approval:** approved by owner on 2026-11-24. Committed. Own referrals: an HR user may not handle them (added in R5).

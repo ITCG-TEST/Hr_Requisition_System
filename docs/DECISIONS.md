@@ -282,6 +282,20 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-021 — HR referral API (Module 3, R4)
+
+**Date:** 2026-11-24 · **Status:** Approved by owner 2026-11-24
+
+- **HR endpoints are under `/referrals/manage`**, so one permission check covers them all and they cannot clash with the employee's `/referrals/mine`. (The proposal said `/referrals`.)
+- **One step forward at a time**, or reject (reason required) or withdraw, from any open status. Closed referrals (Joined, Rejected, Withdrawn) cannot be reopened.
+- **Internal notes are never overwritten:** each is a new history row, hidden from the referrer. `hr_remarks` holds the latest.
+- **Linking to a requisition** is for general referrals only, to one that is approved and still recruiting. The submitted details, the category and the referrer stay as they were; the employee does not see the link.
+- **Duplicates:** rejected and withdrawn referrals are shown as matches but do not raise the flag. Candidate matches are shown only to someone with `candidate.manage`.
+- **A resume that differs from the submitted file is not handed out** (checksum), and is recorded in the audit log.
+- **Own referrals:** an HR user may not handle a referral they submitted; another HR user must (owner approved the recommendation). Built at the start of R5.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

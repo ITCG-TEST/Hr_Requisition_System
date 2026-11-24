@@ -48,20 +48,22 @@ An opening is listed only when: manager and HR approved, `IN_PROGRESS` or `PARTI
 
 ## 4. API
 
-| Endpoint                                   | Purpose                                     |
-| ------------------------------------------ | ------------------------------------------- |
-| `GET /opportunities`, `/opportunities/:id` | Open vacancies (safe fields only)           |
-| `GET /referrals/form-options`              | Lists and consent wording                   |
-| `POST /referrals`                          | Submit (form + resume in one request)       |
-| `GET /referrals/mine`, `/mine/summary`     | Own referrals and tiles                     |
-| `GET /referrals/mine/:id`                  | Own referral, safe fields                   |
-| `POST /referrals/mine/:id/withdraw`        | Referrer withdraws                          |
-| `GET /referrals`, `/referrals/:id`         | HR list and detail with possible duplicates |
-| `POST /referrals/:id/status`               | HR changes status                           |
-| `POST /referrals/:id/link-candidate`       | HR links an existing candidate              |
-| `POST /referrals/:id/link-requisition`     | HR links to an approved requisition         |
-| `POST /referrals/:id/process`              | HR creates the application (and candidate)  |
-| `GET /referrals/:id/resume`                | HR download through the API                 |
+| Endpoint                                      | Purpose                                     |
+| --------------------------------------------- | ------------------------------------------- |
+| `GET /opportunities`, `/opportunities/:id`    | Open vacancies (safe fields only)           |
+| `GET /referrals/form-options`                 | Lists and consent wording                   |
+| `POST /referrals`                             | Submit (form + resume in one request)       |
+| `GET /referrals/mine`, `/mine/summary`        | Own referrals and tiles                     |
+| `GET /referrals/mine/:id`                     | Own referral, safe fields                   |
+| `POST /referrals/mine/:id/withdraw`           | Referrer withdraws                          |
+| `GET /referrals/manage`, `/manage/:id`        | HR list and detail with possible duplicates |
+| `POST /referrals/manage/:id/status`           | HR changes status                           |
+| `POST /referrals/manage/:id/notes`            | HR adds an internal note                    |
+| `GET /referrals/manage/requisition-options`   | Requisitions HR can link to                 |
+| `POST /referrals/manage/:id/link-candidate`   | HR links an existing candidate              |
+| `POST /referrals/manage/:id/link-requisition` | HR links to an approved requisition         |
+| `POST /referrals/manage/:id/process`          | HR creates the application (and candidate)  |
+| `GET /referrals/manage/:id/resume`            | HR download through the API                 |
 
 Submitting is one transaction: REF number, referral, resume record, status history, email to HR, audit. If it fails, the stored file is removed.
 
