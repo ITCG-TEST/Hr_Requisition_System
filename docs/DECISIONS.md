@@ -296,6 +296,17 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-022 — HR referral screens (Module 3, R5)
+
+**Date:** 2026-11-24 · **Status:** Approved by owner 2026-11-24
+
+- **Own referrals:** the API refuses status changes, notes and links by the person who submitted the referral (403, audited). They may open it and download the resume, but HR's notes and remarks are hidden from them, as for any referrer. At least two HR users are needed.
+- **Page address** `/referrals/manage/:id`, as already used in the email to HR.
+- **Every status change asks first** and takes a remark (required for Reject).
+- **Resume download** goes through the API with the sign-in information; there is no direct link.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

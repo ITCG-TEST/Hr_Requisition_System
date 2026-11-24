@@ -169,6 +169,66 @@ describe('only HR', () => {
 });
 
 // ---------------------------------------------------------------------------
+describe('a referral HR submitted themselves', () => {
+  it('cannot be handled by them (audited); nothing changes; another HR user can', async () => {
+    const r = await refer({}, HR);
+    const q = await requisition();
+    const before = await prisma.referral.findUniqueOrThrow({ where: { id: r.id } });
+    for (const [path, body] of [
+      ['status', { status: 'HR_REVIEW', version: 1 }],
+      ['status', { status: 'REJECTED', remarks: 'x', version: 1 }],
+      ['notes', { note: 'x', version: 1 }],
+      ['link-requisition', { requisitionId: q.id, version: 1 }],
+    ] as [string, object][]) {
+      const res = await post(`/${r.id}/${path}`, body);
+      expect(res.status).toBe(403);
+      const audit = await prisma.auditLog.findFirst({
+        where: { requestId: String(res.headers['x-request-id']) },
+      });
+      expect(audit).toMatchObject({ action: 'referral.own_handling_denied', outcome: 'DENIED' });
+    }
+    expect(await prisma.referral.findUniqueOrThrow({ where: { id: r.id } })).toEqual(before);
+    expect(await prisma.referralStatusHistory.count({ where: { referralId: r.id } })).toBe(1);
+
+    const code = `T5-${randomUUID().slice(0, 6)}`;
+    const other = await prisma.user.create({
+      data: { employeeCode: code, fullName: 'Second HR', email: `${code}@example.com` },
+    });
+    const hrRole = await prisma.role.findUniqueOrThrow({ where: { code: 'HR' } });
+    await prisma.userRole.create({ data: { userId: other.id, roleId: hrRole.id } });
+    expect((await get(`/${r.id}`, code)).body.data).toMatchObject({ isOwn: false });
+    const note = await post(`/${r.id}/notes`, { note: 'SECRET-NOTE', version: 1 }, code);
+    expect(note.status).toBe(200);
+    const moved = await post(
+      `/${r.id}/status`,
+      { status: 'REJECTED', remarks: 'SECRET-REASON', version: 2 },
+      code,
+    );
+    expect(moved.status).toBe(200);
+
+    // The referrer may look, but sees no notes or reasons, and no actions.
+    const mine = await get(`/${r.id}`);
+    expect(mine.body.data).toMatchObject({
+      isOwn: true,
+      status: 'REJECTED',
+      nextStatuses: [],
+      canLinkRequisition: false,
+    });
+    expect(JSON.stringify(mine.body)).not.toContain('SECRET');
+    expect(mine.body.data.history).toHaveLength(2);
+  });
+
+  it('offers no actions while still open', async () => {
+    const r = await refer({}, HR);
+    expect(await open(r.id)).toMatchObject({
+      isOwn: true,
+      nextStatuses: [],
+      canLinkRequisition: false,
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
 describe('list', () => {
   const items = async (query: string) => {
     const res = await get(`?pageSize=100&${query}`);

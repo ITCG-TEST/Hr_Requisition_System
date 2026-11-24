@@ -92,6 +92,8 @@ export interface HrReferral {
 
 export interface HrReferralDetail extends HrReferral {
   version: number;
+  /** The viewer submitted it: they may look, but another HR user must handle it. */
+  isOwn: boolean;
   currentDesignation: string | null;
   experienceYears: number;
   preferredLocations: string[];

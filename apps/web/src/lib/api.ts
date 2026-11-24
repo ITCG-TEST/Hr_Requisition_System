@@ -42,10 +42,14 @@ export function setApiSession(options: {
   onUnauthenticated = options.onUnauthenticated;
 }
 
-export async function api<T>(
-  path: string,
-  init: { method?: string; body?: unknown; signal?: AbortSignal } = {},
-): Promise<T> {
+interface RequestOptions {
+  method?: string;
+  body?: unknown;
+  signal?: AbortSignal;
+}
+
+/** Sends a request with the sign-in information. */
+async function send(path: string, init: RequestOptions): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   // A form with a file: the browser must set the type itself (it adds the part boundary).
   const isForm = init.body instanceof FormData;
@@ -60,9 +64,8 @@ export async function api<T>(
     }
   }
 
-  let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, {
+    return await fetch(`${API_BASE}${path}`, {
       method: init.method ?? 'GET',
       headers,
       ...(init.body !== undefined
@@ -77,26 +80,45 @@ export async function api<T>(
       'Cannot reach the server. Check your connection and try again.',
     );
   }
+}
 
-  const body = (await response.json().catch(() => null)) as { data: T } | ApiErrorBody | null;
-
-  if (!response.ok || !body || 'error' in body) {
-    const error =
-      body && 'error' in body
-        ? new ApiError(
-            response.status,
-            body.error.code,
-            body.error.message,
-            body.error.requestId,
-            body.error.details,
-          )
-        : new ApiError(
-            response.status,
-            'INTERNAL_ERROR',
-            'Something went wrong. Please try again later.',
-          );
-    if (response.status === 401) onUnauthenticated?.();
-    throw error;
+function toError(response: Response, body: object | null): ApiError {
+  if (response.status === 401) onUnauthenticated?.();
+  if (body && 'error' in body) {
+    const { error } = body as ApiErrorBody;
+    return new ApiError(response.status, error.code, error.message, error.requestId, error.details);
   }
+  return new ApiError(
+    response.status,
+    'INTERNAL_ERROR',
+    'Something went wrong. Please try again later.',
+  );
+}
+
+export async function api<T>(path: string, init: RequestOptions = {}): Promise<T> {
+  const response = await send(path, init);
+  const body = (await response.json().catch(() => null)) as { data: T } | ApiErrorBody | null;
+  if (!response.ok || !body || 'error' in body) throw toError(response, body);
   return body.data;
+}
+
+/**
+ * Downloads a file. A plain link cannot do this: the sign-in information has to
+ * be sent with the request.
+ */
+export async function download(path: string, fallbackName: string): Promise<void> {
+  const response = await send(path, {});
+  if (!response.ok) {
+    throw toError(response, (await response.json().catch(() => null)) as object | null);
+  }
+  const name = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1];
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name ?? fallbackName;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // Some browsers read the file a moment after the click.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

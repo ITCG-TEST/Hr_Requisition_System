@@ -8,6 +8,7 @@
  *   /requisitions/:id/edit edit and resubmit after "changes requested"
  *   /opportunities         open vacancies to recommend someone for
  *   /referrals             my referrals; /referrals/new, /referrals/:id
+ *   /referrals/manage      HR: all referrals; /referrals/manage/:id
  *   /approvals             manager: requisitions waiting for me
  *   /hr-approvals          HR: requisitions approved by managers
  *   /recruitment           HR: recruitment of fully approved requisitions
@@ -22,6 +23,8 @@ import { ApiError } from './lib/api';
 import { DashboardPage } from './pages/DashboardPage';
 import { EditRequisitionPage } from './pages/EditRequisitionPage';
 import { HrQueuePage } from './pages/HrQueuePage';
+import { HrReferralDetailPage } from './pages/HrReferralDetailPage';
+import { HrReferralsPage } from './pages/HrReferralsPage';
 import { ManagerQueuePage } from './pages/ManagerQueuePage';
 import { MyReferralDetailPage } from './pages/MyReferralDetailPage';
 import { MyReferralsPage } from './pages/MyReferralsPage';
@@ -96,6 +99,22 @@ export const routes: RouteObject[] = [
             element: (
               <RequirePermission permission="referral.view_own">
                 <MyReferralDetailPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'referrals/manage',
+            element: (
+              <RequirePermission permission="referral.manage">
+                <HrReferralsPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'referrals/manage/:id',
+            element: (
+              <RequirePermission permission="referral.manage">
+                <HrReferralDetailPage />
               </RequirePermission>
             ),
           },

@@ -15,13 +15,14 @@ import {
   Menu,
   ShieldCheck,
   UserPlus,
+  Users,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router';
-import type { HrQueueItem, ManagerQueueItem, Page, Permission } from '@hr/shared';
+import { Link, Outlet, useLocation } from 'react-router';
+import type { HrQueueItem, HrReferral, ManagerQueueItem, Page, Permission } from '@hr/shared';
 import { useAuth, useCurrentUser } from '../auth/AuthProvider';
 import { api } from '../lib/api';
 import { cn } from '../lib/utils';
@@ -34,7 +35,7 @@ interface NavItem {
   permission: Permission;
   end?: boolean;
   /** Show a count next to the item (e.g. requisitions waiting for this manager). */
-  badge?: 'managerPending' | 'hrPending';
+  badge?: 'managerPending' | 'hrPending' | 'newReferrals';
 }
 
 export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
@@ -102,6 +103,13 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
         icon: Briefcase,
         permission: 'recruitment.manage',
       },
+      {
+        to: '/referrals/manage',
+        label: 'Manage referrals',
+        icon: Users,
+        permission: 'referral.manage',
+        badge: 'newReferrals',
+      },
     ],
   },
 ];
@@ -125,12 +133,29 @@ export function AppLayout() {
     enabled: can('requisition.hr_queue'),
     select: (page) => page.total,
   });
-  const badges = { managerPending: managerPending.data ?? 0, hrPending: hrPending.data ?? 0 };
+  const newReferrals = useQuery({
+    queryKey: ['hr-referrals', 'new', 'count'],
+    queryFn: () => api<Page<HrReferral>>('/referrals/manage?status=SUBMITTED&pageSize=1'),
+    enabled: can('referral.manage'),
+    select: (page) => page.total,
+  });
+  const badges = {
+    managerPending: managerPending.data ?? 0,
+    hrPending: hrPending.data ?? 0,
+    newReferrals: newReferrals.data ?? 0,
+  };
 
   const sections = NAV_SECTIONS.map((s) => ({
     ...s,
     items: s.items.filter((i) => can(i.permission)),
   })).filter((s) => s.items.length > 0);
+
+  // The closest match only: on /referrals/manage, "My referrals" (/referrals) is not current.
+  const { pathname } = useLocation();
+  const currentItem = sections
+    .flatMap((s) => s.items)
+    .filter((i) => pathname === i.to || (!i.end && pathname.startsWith(`${i.to}/`)))
+    .sort((a, b) => b.to.length - a.to.length)[0]?.to;
 
   return (
     <div className="min-h-screen md:flex">
@@ -175,17 +200,17 @@ export function AppLayout() {
               {section.title}
             </p>
             {section.items.map((item) => (
-              <NavLink
+              <Link
                 key={item.to}
                 to={item.to}
-                end={item.end ?? false}
+                aria-current={item.to === currentItem ? 'page' : undefined}
                 onClick={() => setMenuOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    'flex min-h-10 items-center gap-3 rounded-lg px-3 text-[15px]',
-                    isActive ? 'bg-primary-soft font-semibold text-primary-ink' : 'hover:bg-subtle',
-                  )
-                }
+                className={cn(
+                  'flex min-h-10 items-center gap-3 rounded-lg px-3 text-[15px]',
+                  item.to === currentItem
+                    ? 'bg-primary-soft font-semibold text-primary-ink'
+                    : 'hover:bg-subtle',
+                )}
               >
                 <item.icon className="size-4" aria-hidden />
                 <span className="flex-1">{item.label}</span>
@@ -195,7 +220,7 @@ export function AppLayout() {
                     <span className="sr-only"> waiting</span>
                   </span>
                 ) : null}
-              </NavLink>
+              </Link>
             ))}
           </div>
         ))}

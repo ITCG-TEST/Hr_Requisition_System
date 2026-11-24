@@ -1735,6 +1735,81 @@
       "reason": "Owner: 'approved'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0116",
+      "date": "2026-11-24",
+      "level": "R5",
+      "type": "Feature",
+      "summary": "An HR user cannot handle a referral they submitted.",
+      "details": "Status, notes and links refused and audited; HR notes hidden from them.",
+      "files": [
+        "apps/api/src/referrals/hr-referral-service.ts",
+        "packages/shared/src/hr-referral.ts",
+        "apps/api/test/referrals/hr-referrals.test.ts"
+      ],
+      "reason": "Decided with R4.",
+      "requestedBy": "Owner (approved recommendation)",
+      "verification": "318/318 API tests."
+    },
+    {
+      "id": "CHG-0117",
+      "date": "2026-11-24",
+      "level": "R5",
+      "type": "Feature",
+      "summary": "HR referral screens: list and referral page.",
+      "details": "Search, filters, duplicates, resume download, status, notes, link, history; menu item with the number of new referrals.",
+      "files": [
+        "apps/web/src/pages/HrReferralsPage.tsx",
+        "apps/web/src/pages/HrReferralDetailPage.tsx",
+        "apps/web/src/components/HrReferralPanel.tsx",
+        "apps/web/src/components/AppLayout.tsx",
+        "apps/web/src/App.tsx",
+        "apps/web/src/lib/api.ts"
+      ],
+      "reason": "Module 3 step R5.",
+      "requestedBy": "Owner (R5 plan)",
+      "verification": "96/96 web tests; full flow in Edge; axe clean."
+    },
+    {
+      "id": "CHG-0118",
+      "date": "2026-11-24",
+      "level": "R5",
+      "type": "Test",
+      "summary": "21 web and 2 API tests; 414 in total.",
+      "details": "File downloads can be tested.",
+      "files": [
+        "apps/web/src/pages/hr-referrals.test.tsx",
+        "apps/web/src/test/render-app.tsx",
+        "apps/api/test/referrals/hr-referrals.test.ts"
+      ],
+      "reason": "Prove the screens.",
+      "requestedBy": "Owner (R5 plan)",
+      "verification": "14 deliberate breaks: all caught."
+    },
+    {
+      "id": "CHG-0119",
+      "date": "2026-11-24",
+      "level": "R5",
+      "type": "Docs",
+      "summary": "R5 progress and D-022.",
+      "details": "Sample referral REF-2026-0003 recorded.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Accurate records.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0120",
+      "date": "2026-11-24",
+      "level": "R5",
+      "type": "Docs",
+      "summary": "R5 approved and committed.",
+      "details": "PROGRESS.md and D-022 updated.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Owner: 'continue'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

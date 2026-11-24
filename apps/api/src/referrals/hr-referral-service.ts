@@ -4,6 +4,7 @@
  * Linking to candidates and processing into recruitment comes in R6.
  *
  * What the employee submitted, and who referred, is never changed here.
+ * Nobody handles a referral they submitted themselves (D-021): another HR user must.
  */
 import { createHash } from 'node:crypto';
 import type { Request } from 'express';
@@ -24,7 +25,7 @@ import {
 import { auditData } from '../audit/audit-log';
 import type { PrismaClient } from '../db/client';
 import type { Prisma } from '../generated/prisma/client';
-import { businessRule, conflict, notFound } from '../lib/errors';
+import { businessRule, conflict, forbidden, notFound } from '../lib/errors';
 import { queueEmail } from '../notifications/outbox';
 import { fieldError } from '../requisitions/requisition-service';
 import type { FileStorage } from '../storage/storage';
@@ -223,11 +224,14 @@ export function createHrReferralService(prisma: PrismaClient, storage: FileStora
           })
         : [],
     ]);
+    const isOwn = r.referrerId === user.id;
+    const nextStatuses = isOwn ? [] : nextReferralStatuses(r.status);
     const live = others.some((o) => !(ENDED as readonly string[]).includes(o.status));
 
     return {
       ...toItem(r, candidates.length > 0 || live),
       version: r.version,
+      isOwn,
       currentDesignation: r.currentDesignation,
       experienceYears: r.experienceYears?.toNumber() ?? 0,
       preferredLocations: r.preferredLocations.map((p) => p.location.name).sort(),
@@ -247,16 +251,19 @@ export function createHrReferralService(prisma: PrismaClient, storage: FileStora
             name: `${r.linkedRequisition.requestNo} · ${r.linkedRequisition.jobRole.name}`,
           }
         : null,
-      nextStatuses: nextReferralStatuses(r.status),
-      canLinkRequisition: r.category === 'GENERAL' && nextReferralStatuses(r.status).length > 0,
-      history: r.statusHistory.map((h) => ({
-        status: h.toStatus,
-        /** A note or link change: the status stayed the same. */
-        isNote: h.fromStatus === h.toStatus,
-        by: h.changedBy?.fullName ?? null,
-        remarks: h.remarks,
-        at: h.changedAt.toISOString(),
-      })),
+      nextStatuses,
+      canLinkRequisition: r.category === 'GENERAL' && nextStatuses.length > 0,
+      // A referrer never sees HR's notes and remarks, even when they work in HR.
+      history: r.statusHistory
+        .filter((h) => !isOwn || h.visibleToReferrer)
+        .map((h) => ({
+          status: h.toStatus,
+          /** A note or link change: the status stayed the same. */
+          isNote: h.fromStatus === h.toStatus,
+          by: h.changedBy?.fullName ?? null,
+          remarks: isOwn ? null : h.remarks,
+          at: h.changedAt.toISOString(),
+        })),
       matches: {
         candidates: candidates.map((c) => ({
           id: c.id,
@@ -279,17 +286,26 @@ export function createHrReferralService(prisma: PrismaClient, storage: FileStora
     };
   }
 
-  /** The referral as it is now, refusing an out-of-date screen. */
-  async function current(id: string, version: number) {
+  /** The referral as it is now, refusing its own referrer and an out-of-date screen. */
+  async function current(req: Request, user: CurrentUser, id: string, version: number) {
     const r = await prisma.referral.findUnique({ where: { id } });
     if (!r) throw notFound('Referral not found');
+    if (r.referrerId === user.id) {
+      await req.audit({
+        action: 'referral.own_handling_denied',
+        entityType: 'referral',
+        entityId: id,
+        outcome: 'DENIED',
+      });
+      throw forbidden('You submitted this referral, so another HR user must handle it.');
+    }
     if (r.version !== version) throw conflict(STALE);
     return r;
   }
 
   async function changeStatus(req: Request, user: CurrentUser, id: string, body: unknown) {
     const input = hrReferralStatusSchema.parse(body);
-    const r = await current(id, input.version);
+    const r = await current(req, user, id, input.version);
     if (!nextReferralStatuses(r.status).includes(input.status)) {
       throw conflict('This status change is not possible from the current status.');
     }
@@ -340,7 +356,7 @@ export function createHrReferralService(prisma: PrismaClient, storage: FileStora
 
   async function addNote(req: Request, user: CurrentUser, id: string, body: unknown) {
     const input = hrReferralNoteSchema.parse(body);
-    const r = await current(id, input.version);
+    const r = await current(req, user, id, input.version);
     await prisma.$transaction(async (tx) => {
       const updated = await tx.referral.updateMany({
         where: { id, version: input.version },
@@ -371,7 +387,7 @@ export function createHrReferralService(prisma: PrismaClient, storage: FileStora
 
   async function linkRequisition(req: Request, user: CurrentUser, id: string, body: unknown) {
     const input = linkRequisitionSchema.parse(body);
-    const r = await current(id, input.version);
+    const r = await current(req, user, id, input.version);
     if (r.category !== 'GENERAL') {
       throw businessRule('This referral already belongs to the vacancy the employee chose.');
     }

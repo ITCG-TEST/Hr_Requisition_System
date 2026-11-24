@@ -13,6 +13,8 @@ import { AuthProvider } from '../auth/AuthProvider';
 export interface FakeResponse {
   status?: number;
   body: unknown;
+  /** A file instead of JSON. */
+  file?: { content: string; headers: Record<string, string> };
 }
 type Handler = (request: { body: unknown; url: URL }) => FakeResponse | Promise<FakeResponse>;
 
@@ -40,6 +42,7 @@ export function fakeApi(handlers: Record<string, Handler>) {
             error: { code: 'NOT_FOUND', message: `No fake for ${method} ${path}`, requestId: 't' },
           },
         };
+    if (result.file) return new Response(result.file.content, { headers: result.file.headers });
     return new Response(JSON.stringify(result.body), {
       status: result.status ?? 200,
       headers: { 'Content-Type': 'application/json' },

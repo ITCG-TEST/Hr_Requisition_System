@@ -352,3 +352,21 @@ Checked against the current code and database. No code changed.
 **Not included:** linking to candidates and processing into recruitment (R6); sending the emails (Level 11); virus scanning.
 **Development database:** one audit row for a test download of `REF-2026-0001`'s resume. No referral was changed.
 **Approval:** approved by owner on 2026-11-24. Committed. Own referrals: an HR user may not handle them (added in R5).
+
+## R5 — HR referral screens (Module 3) — ✅ Approved 2026-11-24
+
+**What was built:** HR → Manage referrals (search, filters, pages, possible-duplicate flag, number of new referrals in the menu) and the referral page (details, consent, resume download, possible duplicates, status, internal notes, link to a requisition, history). The own-referral rule (D-021) is in the API and the screens. No database change. **Decisions:** D-022.
+
+| Check                     | How                                                                                       | Result                                                           |
+| ------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| All tests                 | `pnpm test`                                                                               | ✅ 414 / 414 (318 API + 96 web)                                  |
+| Tests can fail            | 14 protections broken one at a time                                                       | ✅ all 14 caught; restored                                       |
+| Real browser (Edge)       | full flow on a new made-up referral: search, download, review, note, link, unlink, reject | ✅ works; the employee saw the status but not the note or reason |
+| Looks and accessibility   | list, reject form, duplicates, own, closed; desktop and phone                             | ✅ no sideways scrolling; no WCAG A/AA violations (axe)          |
+| Roles                     | Employee, Manager, Admin, Super Admin open the page                                       | ✅ no menu item, no access                                       |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`                                        | ✅                                                               |
+
+**Found by looking, and fixed:** the search hint was cut off; "Back to all referrals" lost the filters.
+**Not included:** linking to candidates and processing into recruitment (R6); sending the emails (Level 11); virus scanning.
+**Development database:** sample referral `REF-2026-0003` (made-up person, rejected), from the browser check.
+**Approval:** approved by owner on 2026-11-24 ("continue"). Committed.
