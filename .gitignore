@@ -27,3 +27,6 @@ test-results/
 Thumbs.db
 desktop.ini
 .idea/
+
+# Real people for local testing (Level 9A) — never commit
+local-users.json

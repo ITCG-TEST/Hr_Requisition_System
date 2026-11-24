@@ -41,6 +41,12 @@ const ROLES = [
     name: 'Administrator',
     description: 'Configuration only. No business approval rights (SEC-004).',
   },
+  {
+    code: 'SUPER_ADMIN',
+    name: 'Super Administrator',
+    description:
+      'Administrator who can also manage Admin accounts. No business approval rights (SEC-004).',
+  },
 ] as const;
 
 // Typed against @hr/shared: a missing or misspelt permission is a compile error.
@@ -68,6 +74,7 @@ const PERMISSIONS: Record<Permission, string> = {
   'admin.master_data': 'Manage master lists',
   'admin.settings': 'Manage system and referral settings',
   'admin.templates': 'Manage email templates',
+  'admin.manage_admins': 'Grant or remove the Admin and Super Admin roles',
   'audit.view': 'View audit logs',
 };
 
@@ -94,6 +101,15 @@ const ROLE_PERMISSIONS: Record<(typeof ROLES)[number]['code'], Permission[]> = {
   ],
   // Deliberately NO approval / recruitment / candidate permissions (SEC-004).
   ADMIN: ['admin.users', 'admin.master_data', 'admin.settings', 'admin.templates', 'audit.view'],
+  // Same limits as ADMIN (SEC-004): "super" means managing admins, NOT approving (D-017).
+  SUPER_ADMIN: [
+    'admin.users',
+    'admin.master_data',
+    'admin.settings',
+    'admin.templates',
+    'admin.manage_admins',
+    'audit.view',
+  ],
 };
 
 type MasterItem = { code: string; name: string };
@@ -330,6 +346,14 @@ const DEV_USERS = [
     email: 'no.manager@dev.example.com',
     designation: 'SOFTWARE_ENGINEER',
     roles: ['EMPLOYEE'],
+    manager: null,
+  },
+  {
+    employeeCode: 'DEV-0007',
+    fullName: 'Dev Super Admin',
+    email: 'super.admin@dev.example.com',
+    designation: 'SYSTEM_ADMINISTRATOR',
+    roles: ['SUPER_ADMIN', 'EMPLOYEE'],
     manager: null,
   },
 ] as const;

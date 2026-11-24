@@ -1,0 +1,29 @@
+{
+  "users": [
+    {
+      "employeeCode": "POC-0001",
+      "fullName": "POC 01",
+      "email": "poc1@your-tenant.example.com",
+      "designation": "SOFTWARE_ENGINEER",
+      "department": "DEV-ENG",
+      "roles": ["EMPLOYEE"],
+      "manager": "POC-0002"
+    },
+    {
+      "employeeCode": "POC-0002",
+      "fullName": "POC 02",
+      "email": "poc2@your-tenant.example.com",
+      "designation": "ENGINEERING_MANAGER",
+      "department": "DEV-ENG",
+      "roles": ["EMPLOYEE", "MANAGER"]
+    },
+    {
+      "employeeCode": "POC-0003",
+      "fullName": "POC 03",
+      "email": "poc3@your-tenant.example.com",
+      "designation": "HR_EXECUTIVE",
+      "department": "DEV-ENG",
+      "roles": ["EMPLOYEE", "HR"]
+    }
+  ]
+}

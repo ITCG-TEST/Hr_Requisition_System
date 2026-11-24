@@ -24,11 +24,21 @@ export class ApiError extends Error {
 }
 
 let devUser: string | null = null;
+let getAccessToken: (() => Promise<string>) | null = null;
 let onUnauthenticated: (() => void) | null = null;
 
-/** Set by the sign-in state (AuthProvider). */
-export function setApiSession(options: { devUser: string | null; onUnauthenticated: () => void }) {
-  devUser = options.devUser;
+/**
+ * Set by the sign-in state (AuthProvider):
+ *   devUser         development: the chosen test user (X-Dev-User header)
+ *   getAccessToken  Microsoft: a fresh access token for each call (Authorization: Bearer)
+ */
+export function setApiSession(options: {
+  devUser?: string | null;
+  getAccessToken?: (() => Promise<string>) | null;
+  onUnauthenticated: () => void;
+}) {
+  devUser = options.devUser ?? null;
+  getAccessToken = options.getAccessToken ?? null;
   onUnauthenticated = options.onUnauthenticated;
 }
 
@@ -39,6 +49,14 @@ export async function api<T>(
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (init.body !== undefined) headers['Content-Type'] = 'application/json';
   if (devUser) headers[DEV_USER_HEADER] = devUser;
+  if (getAccessToken) {
+    try {
+      headers['Authorization'] = `Bearer ${await getAccessToken()}`;
+    } catch {
+      onUnauthenticated?.();
+      throw new ApiError(401, 'UNAUTHENTICATED', 'Your sign-in has ended. Please sign in again.');
+    }
+  }
 
   let response: Response;
   try {

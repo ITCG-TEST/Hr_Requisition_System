@@ -1,7 +1,7 @@
 {
   "name": "hr-recruitment",
   "private": true,
-  "description": "Internal HR Recruitment Management System — ITCG Solutions Pvt Ltd",
+  "description": "Internal HR Recruitment Management System \u2014 ITCG Solutions Pvt Ltd",
   "type": "module",
   "packageManager": "pnpm@11.17.0",
   "engines": {
@@ -23,7 +23,8 @@
     "db:seed": "pnpm --filter @hr/api db:seed",
     "db:reset": "pnpm --filter @hr/api db:reset",
     "db:studio": "pnpm --filter @hr/api db:studio",
-    "changelog:build": "node scripts/build-change-log.mjs"
+    "changelog:build": "node scripts/build-change-log.mjs",
+    "users:local": "pnpm --filter @hr/api users:local"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

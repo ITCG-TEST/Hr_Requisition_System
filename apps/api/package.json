@@ -16,7 +16,8 @@
     "db:status": "prisma migrate status",
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "users:local": "tsx prisma/local-users.ts"
   },
   "dependencies": {
     "@hr/shared": "workspace:*",

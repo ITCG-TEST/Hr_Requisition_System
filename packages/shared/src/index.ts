@@ -6,10 +6,10 @@
 export const APP_NAME = 'HR Recruitment Management System';
 export const COMPANY_NAME = 'ITCG Solutions Pvt Ltd';
 
-/** The four system roles from SRS §3. */
-export const ROLES = ['EMPLOYEE', 'MANAGER', 'HR', 'ADMIN'] as const;
+/** The four system roles from SRS §3, plus SUPER_ADMIN (owner request, D-017). */
+export const ROLES = ['EMPLOYEE', 'MANAGER', 'HR', 'ADMIN', 'SUPER_ADMIN'] as const;
 
-/** A TypeScript type derived from the list: 'EMPLOYEE' | 'MANAGER' | 'HR' | 'ADMIN' */
+/** A TypeScript type derived from the list: 'EMPLOYEE' | 'MANAGER' | 'HR' | 'ADMIN' | 'SUPER_ADMIN' */
 export type Role = (typeof ROLES)[number];
 
 export * from './api';

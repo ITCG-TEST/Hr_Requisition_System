@@ -2,6 +2,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import type { DevUserOption, Role } from '@hr/shared';
 import { baseHandlers, devEmployee, fakeApi, fail, ok, renderApp } from '../test/render-app';
 
 const emptyDashboard = {
@@ -29,7 +30,7 @@ describe('sign-in', () => {
     });
     const { router } = renderApp('/requisitions/new');
 
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome Back' })).toBeInTheDocument();
     expect(router.state.location.search).toBe('?returnTo=%2Frequisitions%2Fnew');
 
     signedIn = true;
@@ -40,6 +41,54 @@ describe('sign-in', () => {
     const me = api.calls.find((c) => c.path === '/auth/me');
     expect(me?.headers['X-Dev-User']).toBe('DEV-0004');
     expect(sessionStorage.getItem('hr.devUser')).toBe('DEV-0004');
+  });
+
+  it('development mode: the Microsoft button is shown but switched off, with the reason', async () => {
+    fakeApi(baseHandlers(null));
+    renderApp('/sign-in');
+    const button = await screen.findByRole('button', { name: 'Sign in with Microsoft' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription(/switched off in development mode/);
+  });
+
+  it('“Contact IT Support” e-mails the configured support address', async () => {
+    vi.stubEnv('VITE_SUPPORT_EMAIL', 'it-support@example.com');
+    fakeApi(baseHandlers(null));
+    renderApp('/sign-in');
+    const link = await screen.findByRole('link', { name: 'Contact IT Support' });
+    expect(link.getAttribute('href')).toMatch(/^mailto:it-support@example\.com\?subject=/);
+    vi.unstubAllEnvs();
+  });
+
+  it('shows the five main logins in role order; other test users are tucked away', async () => {
+    const user = (employeeCode: string, fullName: string, role?: Role): DevUserOption => ({
+      employeeCode,
+      fullName,
+      designation: null,
+      roles: role ? ['EMPLOYEE', role] : ['EMPLOYEE'],
+    });
+    fakeApi({
+      ...baseHandlers(null),
+      // Deliberately in a different order from the screen.
+      'GET /auth/dev-users': () =>
+        ok([
+          user('DEV-0001', 'Dev Admin', 'ADMIN'),
+          user('DEV-0002', 'Dev HR', 'HR'),
+          user('DEV-0003', 'Dev Manager', 'MANAGER'),
+          user('DEV-0004', 'Dev Employee'),
+          user('DEV-0005', 'Dev Other Manager', 'MANAGER'),
+          user('DEV-0007', 'Dev Super Admin', 'SUPER_ADMIN'),
+        ]),
+    });
+    renderApp('/sign-in');
+    await screen.findByRole('button', { name: /Dev Super Admin/ });
+    const names = screen.getAllByRole('button', { name: /^Dev / }).map((b) => b.textContent);
+    expect(
+      names.slice(0, 5).map((n) => n?.match(/(Super Admin|Admin|HR|Manager|Employee)$/)?.[0]),
+    ).toEqual(['Employee', 'Manager', 'HR', 'Admin', 'Super Admin']);
+    const more = screen.getByText('More test users (1)').closest('details')!;
+    expect(more).not.toHaveAttribute('open');
+    expect(more).toHaveTextContent('Dev Other Manager');
   });
 
   it('lists the test users with their roles', async () => {
@@ -61,7 +110,7 @@ describe('sign-in', () => {
   it('explains Microsoft sign-in is pending when the API is in Entra mode', async () => {
     fakeApi({ 'GET /auth/config': () => ok({ mode: 'entra' }) });
     renderApp('/sign-in');
-    expect(await screen.findByText('Microsoft sign-in is being set up')).toBeInTheDocument();
+    expect(await screen.findByText(/Microsoft sign-in is being set up/)).toBeInTheDocument();
     expect(screen.queryByText(/pick a test user/i)).not.toBeInTheDocument();
   });
 

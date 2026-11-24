@@ -222,6 +222,29 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-016 — Microsoft sign-in in the browser (Level 9A)
+
+**Date:** 2026-11-23 · **Status:** Accepted (Level 9A)
+
+- **Library:** Microsoft's official `@azure/msal-browser` 5.30.0, using the redirect flow. The user signs in on Microsoft's page; the HR system never sees passwords. Sign-in is kept per browser tab (sessionStorage).
+- **Tokens:** every API call asks MSAL for a fresh access token for the HR API (renewed silently; back to Microsoft when it can't be). The API verifies it as in Level 5.
+- **Redirect address:** `<site>/sign-in`. The page the user wanted travels with the sign-in and is restored afterwards (only pages inside the app).
+- **Sign out** also signs out at Microsoft, so a shared computer is safe.
+- **Settings:** `VITE_ENTRA_TENANT_ID`, `VITE_ENTRA_SPA_CLIENT_ID` and `VITE_ENTRA_API_SCOPE` in the browser, and `AUTH_MODE=entra` with `ENTRA_*` on the server. If the browser settings are missing, the sign-in page says Microsoft sign-in is being set up.
+- **Real people before the Admin screen:** `pnpm users:local` reads `local-users.json`. The file is git-ignored, so real addresses are never committed. It's checked and saved in one transaction (all or nothing), can be re-run, and sets roles to exactly what is listed. The owner's three POC accounts are set up as: POC 01 Employee reporting to POC 02, POC 02 Manager, POC 03 HR.
+
+---
+
+## D-017 — Super Admin role and dummy logins (Level 9A)
+
+**Date:** 2026-11-24 · **Status:** Requested by owner; the Super Admin rights are a default awaiting owner confirmation
+
+- **Why:** Microsoft permissions are not granted yet, so development uses dummy logins (`AUTH_MODE=dev`). The Microsoft settings stay in `.env` for later.
+- **Five main logins, one per role, no passwords:** Dev Employee, Dev Manager, Dev HR, Dev Admin, Dev Super Admin. They are listed first on the sign-in page; other test users are under "More test users". They are never created in production, and the server refuses to start in dev mode there.
+- **`SUPER_ADMIN` is an addition to the SRS's four roles.** Default rights: everything Admin has plus `admin.manage_admins` (22 permissions in total). It has no approval, recruitment or candidate access (SEC-004), like Admin. The permission exists, but nothing uses it until the Admin screens are built.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

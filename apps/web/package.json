@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@azure/msal-browser": "5.30.0",
     "@hookform/resolvers": "7.0.8",
     "@hr/shared": "workspace:*",
     "@tanstack/react-query": "5.108.3",

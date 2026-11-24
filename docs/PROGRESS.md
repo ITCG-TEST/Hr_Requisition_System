@@ -16,6 +16,7 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 | 7     | Employee interface                                                         | ✅ Approved 2026-11-23 |
 | 8     | Manager approval workflow                                                  | ✅ Approved 2026-11-23 |
 | 9     | HR approval workflow                                                       | ✅ Approved 2026-11-23 |
+| 9A    | Microsoft sign-in in the browser + real test users                         | ✅ Approved 2026-11-24 |
 | 10    | Recruiter assignment & vacancy tracking                                    | ⏳                     |
 | 11    | Email notifications (outbox + worker)                                      | ⏳                     |
 | 12+   | Candidates, Import, Referrals, Admin, Reports, Testing/Security/Deployment | ⏳                     |
@@ -203,6 +204,29 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 
 **Approval:** Level 9 approved by project owner on 2026-11-23. Committed. The "HR cannot approve their own requisition" safeguard is kept.
 
+## Level 9A — Microsoft sign-in in the browser
+
+**Why now:** the owner provided three Microsoft test accounts (POC 01–03) and chose to add real sign-in before Level 10.
+**What was built:** a "Sign in with Microsoft" button (MSAL redirect flow); a fresh Microsoft access token attached to every API call; return to the wanted page after sign-in; sign out also at Microsoft; clear messages for "not set up in the HR system" and for missing settings. Also `pnpm users:local` with a git-ignored `local-users.json`, used to add POC 01 (Employee, reports to POC 02), POC 02 (Manager) and POC 03 (HR) to the development database. The Entra setup guide was updated.
+**Decisions:** D-016.
+
+| Check                     | How                                                | Result                                                 |
+| ------------------------- | -------------------------------------------------- | ------------------------------------------------------ |
+| All tests                 | `pnpm test`                                        | ✅ 207 / 207 (162 API + 45 web)                        |
+| Tests can fail            | stop attaching the Microsoft token, re-run         | ✅ exactly the token test failed; restored             |
+| POC users added           | `pnpm users:local`                                 | ✅ 3 saved with roles and manager; file ignored by git |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | ✅                                                     |
+
+**Owner correction (same level):** the sign-in card was restyled to the owner's design: a teal strip across the top, "Welcome Back", a light "Sign in with Microsoft" button with an arrow, and "Need help? Contact IT Support" (e-mails `VITE_SUPPORT_EMAIL` when set). In development mode the Microsoft button is shown but switched off, with the reason, above the test-user list.
+
+**Microsoft settings:** on 2026-11-23 `.env` was switched to `AUTH_MODE=entra` with an application ID the owner supplied. Sign-in failed with `AADSTS500011` (no Application ID URI), and that registration appears to belong to another app (App Hub). On 2026-11-24 the owner created a separate registration and `.env` now uses it (`b4fc21e1-36b9-4f43-bca2-7172f25f1617`, one registration for web and API). Verified: the tenant and its signing keys are reachable, the API runs in entra mode, and the web app uses the new ID. **Correction:** the earlier note that Microsoft "recognised the app and accepted the redirect" was wrong. A control test showed that check also passes for a wrong redirect and for a non-existent app, so it proves nothing. A client secret pasted into chat was not stored; it must be replaced, but only after checking whether App Hub uses it.
+
+**Dummy logins (2026-11-24, owner request):** Microsoft permissions are not granted, so `.env` is back to `AUTH_MODE=dev`. Added the `SUPER_ADMIN` role and the Dev Super Admin login, and the sign-in page now shows five main logins, one per role (D-017). 213 / 213 tests (165 API + 48 web). Wrongly giving Super Admin HR approval failed exactly 3 tests; restored. All five logins were checked on the real server.
+
+**Not checked yet:** a real Microsoft sign-in. It needs the two app registrations and four IDs from the owner or IT (docs/auth/ENTRA_SETUP.md). Until then the POC users can also be picked in development mode.
+
+**Approval:** Level 9A accepted on 2026-11-24 (owner replied "continue"). Committed. Real Microsoft sign-in is still untested. Agreed order: Level 10, then Module 3 (Referrals), then Module 2 (Recruitment Data).
+
 ---
 
 # Phase 2 — Module 2 (Recruitment Data Management) and Module 3 (Employee Referral)
@@ -226,3 +250,13 @@ Requested by the owner on 2026-11-23. The levels are numbered **M1–M10** so th
 - **Gaps (small, additive changes):** a "Duplicate / Linked" verification outcome; a verification status for candidates created outside imports (policy needed); several preferred locations on a referral (currently one); recording HR's per-row choice during import preview (link / skip / process); a candidate-number generator (`CAN-YYYY-NNNN`, prefix already planned).
 - **Depends on Module 1 work not yet built:** HR approval (Level 9), recruiter assignment and publishing (Level 10), candidate / application management, the email-sending worker (Level 11), file storage (SharePoint / local).
 - **Owner decisions (2026-11-23, owner replied "continue" to the recommendations):** A — keep the ITCG teal design; B — backend before screens within each module; C — finish Module 1 Levels 9–10 before M2; D — HR-created candidates need no second verification by default (Admin setting); F — reminders now, escalation later when rules are defined (SRS Q12); H — Admin has no candidate access by default, granted per role if needed. **Still open:** E — several preferred locations on a referral; G — who may cancel a requisition.
+
+## M1 re-inspection (2026-11-24, brief sent again)
+
+Checked against the current code and database. No code changed.
+
+- **Built for Modules 2 and 3:** tables and database rules only. No API, screen, file reader, file storage or email sender uses them yet. Rows today: 0 candidates, 0 referrals, 0 import batches, 3 requisitions, 0 published.
+- **Conflict missed in the first M1 report:** approved design P8 (and the Q13 default) keeps imported rows in `import_records` until HR verifies them; the brief's Step 6 creates candidates on confirmation, as Pending Verification. Owner decision needed (J).
+- **Further gaps missed in the first report:** only one possible duplicate per row; `import_verification_history` has no previous/new status; a historical "not joined" needs a reason and remarks (database rule), which old spreadsheets may lack; every candidate needs a source and received date; upload settings do not allow .xlsx/.csv; no email templates for import completed, verification result, or candidate linked to a requisition.
+- **Already matching:** consent wording, eight referral statuses, REF numbers, both referral categories, referral status history, normalised phone/email, legacy rows without an invented Request ID.
+- **Not needed:** `requisition_positions` (counts live on the requisition), separate `candidate_documents` (`documents` covers it).

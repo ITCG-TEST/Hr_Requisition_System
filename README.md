@@ -73,4 +73,5 @@ docker-compose.yml   Local PostgreSQL and Mailpit
 | `pnpm db:migrate` / `pnpm db:status`                     | Apply migrations / show migration status                            |
 | `pnpm db:seed`                                           | Insert system data and development users (safe to re-run)           |
 | `pnpm db:studio`                                         | Browse the database in Prisma Studio (web UI)                       |
+| `pnpm users:local`                                       | Add/update real people from `local-users.json` (git-ignored)        |
 | `pnpm db:reset`                                          | ⚠️ Delete all data and rebuild the database (development only)      |

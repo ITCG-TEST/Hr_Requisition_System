@@ -11,25 +11,40 @@ const column = async (sql: string, params: unknown[] = []) =>
   (await pool.query<{ v: string }>(sql, params)).rows.map((r) => r.v);
 
 describe('seeded system data', () => {
-  it('has exactly the four system roles', async () => {
+  it('has exactly the five system roles', async () => {
     expect(await column(`SELECT code v FROM roles WHERE is_system ORDER BY code`)).toEqual([
       'ADMIN',
       'EMPLOYEE',
       'HR',
       'MANAGER',
+      'SUPER_ADMIN',
     ]);
   });
 
-  it('SEC-004: ADMIN has no approval, recruitment, candidate or referral-management permission', async () => {
-    const adminPermissions = await column(
-      `SELECT p.code v FROM role_permissions rp
+  it.each(['ADMIN', 'SUPER_ADMIN'])(
+    'SEC-004: %s has no approval, recruitment, candidate or referral-management permission',
+    async (role) => {
+      const adminPermissions = await column(
+        `SELECT p.code v FROM role_permissions rp
          JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
-        WHERE r.code = 'ADMIN'`,
-    );
-    expect(adminPermissions.length).toBeGreaterThan(0);
-    for (const code of adminPermissions) {
-      expect(code).toMatch(/^(admin\.|audit\.)/);
-    }
+        WHERE r.code = $1`,
+        [role],
+      );
+      expect(adminPermissions.length).toBeGreaterThan(0);
+      for (const code of adminPermissions) {
+        expect(code).toMatch(/^(admin\.|audit\.)/);
+      }
+    },
+  );
+
+  it('D-017: only Super Admin may manage Admin accounts', async () => {
+    expect(
+      await column(
+        `SELECT r.code v FROM role_permissions rp
+           JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
+          WHERE p.code = 'admin.manage_admins'`,
+      ),
+    ).toEqual(['SUPER_ADMIN']);
   });
 
   it('only HR holds the HR approval permission', async () => {

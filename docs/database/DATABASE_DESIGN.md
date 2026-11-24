@@ -148,14 +148,14 @@ erDiagram
 
 ### `roles`, `permissions`, `role_permissions`, `user_roles`
 
-| Table              | Key columns                                                                                                  | Notes                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| `roles`            | `code` (unique: `EMPLOYEE`, `MANAGER`, `HR`, `ADMIN`), `name`, `description`, `is_system`                    | The 4 system roles are seeded and cannot be deleted.               |
-| `permissions`      | `code` (unique, e.g. `requisition.create`, `requisition.approve.hr`, `candidate.view_salary`), `description` | Fine-grained actions checked by the backend.                       |
-| `role_permissions` | PK (`role_id`, `permission_id`)                                                                              | Which role grants which permission (Admin-configurable, SRS §5.7). |
-| `user_roles`       | PK (`user_id`, `role_id`), `assigned_by`, `assigned_at`                                                      | A user can hold several roles (e.g. EMPLOYEE + MANAGER).           |
+| Table              | Key columns                                                                                                  | Notes                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `roles`            | `code` (unique: `EMPLOYEE`, `MANAGER`, `HR`, `ADMIN`, `SUPER_ADMIN`), `name`, `description`, `is_system`     | The 5 system roles are seeded and cannot be deleted (`SUPER_ADMIN`: D-017). |
+| `permissions`      | `code` (unique, e.g. `requisition.create`, `requisition.approve.hr`, `candidate.view_salary`), `description` | Fine-grained actions checked by the backend.                                |
+| `role_permissions` | PK (`role_id`, `permission_id`)                                                                              | Which role grants which permission (Admin-configurable, SRS §5.7).          |
+| `user_roles`       | PK (`user_id`, `role_id`), `assigned_by`, `assigned_at`                                                      | A user can hold several roles (e.g. EMPLOYEE + MANAGER).                    |
 
-> **Important:** the _MANAGER role_ only opens the manager portal. **Authority to approve a specific requisition comes from `requisitions.manager_id = the signed-in user`** (BR-001), checked in the backend. ADMIN gets no approval permissions (SEC-004).
+> **Important:** the _MANAGER role_ only opens the manager portal. **Authority to approve a specific requisition comes from `requisitions.manager_id = the signed-in user`** (BR-001), checked in the backend. ADMIN and SUPER_ADMIN get no approval permissions (SEC-004).
 
 ### `manager_history` — auditable manager changes (SRS §7.2)
 

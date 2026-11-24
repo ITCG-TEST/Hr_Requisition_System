@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { PERMISSIONS } from '@hr/shared';
+import { MAIN_DEV_LOGINS, PERMISSIONS } from '@hr/shared';
 import { requirePermission } from '../../src/auth/require-permission';
 import { buildTestApp, testPrisma as prisma } from '../http/helpers';
 import { makeToken, verifyTestToken } from './tokens';
@@ -82,6 +82,7 @@ describe('dev mode sign-in', () => {
       'DEV-0004',
       'DEV-0005',
       'DEV-0006',
+      'DEV-0007',
     ]);
     expect(devUsers[3]).toEqual({
       employeeCode: 'DEV-0004',
@@ -89,6 +90,18 @@ describe('dev mode sign-in', () => {
       designation: 'Software Engineer',
       roles: ['EMPLOYEE'],
     });
+    // The five main logins exist, one per role.
+    const roleOf = (code: string) =>
+      devUsers
+        .find((u: { employeeCode: string }) => u.employeeCode === code)
+        .roles.filter((r: string) => r !== 'EMPLOYEE')[0] ?? 'EMPLOYEE';
+    expect(MAIN_DEV_LOGINS.map(roleOf)).toEqual([
+      'EMPLOYEE',
+      'MANAGER',
+      'HR',
+      'ADMIN',
+      'SUPER_ADMIN',
+    ]);
     // Deactivated people never appear in the picker.
     expect(JSON.stringify(res.body)).not.toContain(INACTIVE);
   });
@@ -195,8 +208,11 @@ describe('permissions (RBAC)', () => {
     });
   });
 
-  it('SEC-004: the administrator cannot approve either', async () => {
-    const res = await request(devApp()).get('/api/v1/test/hr-only').set('X-Dev-User', 'DEV-0001');
+  it.each([
+    ['administrator', 'DEV-0001'],
+    ['super administrator', 'DEV-0007'],
+  ])('SEC-004: the %s cannot approve either', async (_who, code) => {
+    const res = await request(devApp()).get('/api/v1/test/hr-only').set('X-Dev-User', code);
     expect(res.status).toBe(403);
   });
 

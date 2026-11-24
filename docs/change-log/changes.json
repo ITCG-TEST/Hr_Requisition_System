@@ -1184,6 +1184,158 @@
       "reason": "Owner replied 'continue'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0080",
+      "date": "2026-11-23",
+      "level": "L9A",
+      "type": "Feature",
+      "summary": "Sign in with Microsoft in the browser (MSAL).",
+      "details": "Redirect sign-in on Microsoft’s page; access token attached to every API call; return to the wanted page; sign out at Microsoft too; messages for missing settings and for accounts not set up in the HR system.",
+      "files": [
+        "apps/web/src/auth/microsoft.ts",
+        "apps/web/src/auth/AuthProvider.tsx",
+        "apps/web/src/lib/api.ts",
+        "apps/web/src/pages/SignInPage.tsx",
+        "apps/web/package.json",
+        "pnpm-lock.yaml"
+      ],
+      "reason": "Owner provided Microsoft test accounts and chose real sign-in before Level 10.",
+      "requestedBy": "Owner",
+      "verification": "microsoft-sign-in.test.tsx passed; removing the token header failed exactly its test."
+    },
+    {
+      "id": "CHG-0081",
+      "date": "2026-11-23",
+      "level": "L9A",
+      "type": "Feature",
+      "summary": "pnpm users:local — add real people from a git-ignored file.",
+      "details": "local-users.example.json (committed) and local-users.json (git-ignored). Validated and saved in one transaction; re-runnable; roles set exactly; managers resolved. POC 01–03 added to the development database.",
+      "files": [
+        "apps/api/src/admin/local-users.ts",
+        "apps/api/prisma/local-users.ts",
+        "local-users.example.json",
+        ".gitignore",
+        "package.json",
+        "apps/api/package.json"
+      ],
+      "reason": "POC accounts must exist in the HR system to sign in (D-011), without committing real addresses.",
+      "requestedBy": "Owner",
+      "verification": "local-users.test.ts passed; 3 POC users saved; git check-ignore confirmed."
+    },
+    {
+      "id": "CHG-0082",
+      "date": "2026-11-23",
+      "level": "L9A",
+      "type": "Docs",
+      "summary": "Level 9A docs: D-016, Entra setup guide (redirect /sign-in, adding people), README, PROGRESS.",
+      "details": "The redirect URI for development is now http://localhost:5173/sign-in.",
+      "files": ["docs/auth/ENTRA_SETUP.md", "docs/DECISIONS.md", "README.md", "docs/PROGRESS.md"],
+      "reason": "Keep the docs in step with the code.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0083",
+      "date": "2026-11-23",
+      "level": "L9A",
+      "type": "Feature",
+      "summary": "Sign-in card restyled to the owner’s design; \"Contact IT Support\" link.",
+      "details": "Teal strip on top, \"Welcome Back\", light Microsoft button with arrow (always visible; switched off with a reason in development mode or while not set up), \"Need help? Contact IT Support\" e-mailing VITE_SUPPORT_EMAIL when set. The support address is read when the page draws (a bug found by the new test).",
+      "files": [
+        "apps/web/src/pages/SignInPage.tsx",
+        "apps/web/src/pages/sign-in.test.tsx",
+        "apps/web/src/auth/microsoft-sign-in.test.tsx",
+        ".env.example",
+        "docs/PROGRESS.md"
+      ],
+      "reason": "Owner provided a sign-in design to follow.",
+      "requestedBy": "Owner",
+      "verification": "47/47 web tests passed, including 2 new ones."
+    },
+    {
+      "id": "CHG-0084",
+      "date": "2026-11-23",
+      "level": "L9A",
+      "type": "Config",
+      "summary": "Development switched to Microsoft sign-in with ITCG’s test tenant (single app registration).",
+      "details": "Local .env (not in git): AUTH_MODE=entra, tenant ID, application ID used for both web and API, audience api://<app id>, scope api://<app id>/access_as_user. Pre-checks with Microsoft passed (tenant, signing keys, app, redirect URI). ENTRA_SETUP.md documents the single-registration option and never sharing secrets. A client secret shared in chat was not stored; owner asked to rotate it.",
+      "files": ["docs/auth/ENTRA_SETUP.md", "docs/PROGRESS.md"],
+      "reason": "Owner provided the Entra IDs to test with the POC accounts.",
+      "requestedBy": "Owner",
+      "verification": "API reports mode entra; dev header and fake tokens refused (401); real sign-in awaiting owner test."
+    },
+    {
+      "id": "CHG-0085",
+      "date": "2026-11-24",
+      "level": "L9A",
+      "type": "Fix",
+      "summary": "Microsoft sign-in moved to its own app registration; CHG-0084 pre-check corrected.",
+      "details": "Local .env (not in git) now uses the new HR registration b4fc21e1-36b9-4f43-bca2-7172f25f1617. The first registration appears to be shared with App Hub. Correction to CHG-0084: its \"app\" and \"redirect URI\" pre-checks are not valid evidence, because a control test returned the same result for a wrong redirect and a non-existent app. The tenant and signing-key checks remain valid.",
+      "files": ["docs/PROGRESS.md", "docs/auth/ENTRA_SETUP.md"],
+      "reason": "Owner created a separate registration; recorded results must be accurate.",
+      "requestedBy": "Owner",
+      "verification": "API ready and in entra mode; web app serves the new ID; real sign-in awaiting owner test."
+    },
+    {
+      "id": "CHG-0086",
+      "date": "2026-11-24",
+      "level": "L9A",
+      "type": "Feature",
+      "summary": "SUPER_ADMIN role and Dev Super Admin login.",
+      "details": "Role SUPER_ADMIN (5 roles) with Admin rights plus new permission admin.manage_admins (22 permissions); no approval, recruitment or candidate access. Seeded as data, no migration. Rights are a default awaiting owner confirmation (D-017).",
+      "files": [
+        "packages/shared/src/index.ts",
+        "packages/shared/src/auth.ts",
+        "apps/api/prisma/seed.ts",
+        "apps/api/test/db/seed.test.ts",
+        "apps/api/test/auth/auth.test.ts",
+        "docs/DECISIONS.md",
+        "docs/database/DATABASE_DESIGN.md"
+      ],
+      "reason": "Owner asked for employee, manager, HR, admin and super-admin logins.",
+      "requestedBy": "Owner",
+      "verification": "165/165 API tests; wrongly granting HR approval failed exactly 3 tests."
+    },
+    {
+      "id": "CHG-0087",
+      "date": "2026-11-24",
+      "level": "L9A",
+      "type": "Feature",
+      "summary": "Sign-in page shows five main dummy logins, one per role.",
+      "details": "Employee, Manager, HR, Admin, Super Admin first; other test users under \"More test users\". Local .env back to AUTH_MODE=dev (Microsoft IDs kept).",
+      "files": [
+        "apps/web/src/pages/SignInPage.tsx",
+        "apps/web/src/pages/sign-in.test.tsx",
+        "docs/PROGRESS.md"
+      ],
+      "reason": "Microsoft permissions are not granted yet.",
+      "requestedBy": "Owner",
+      "verification": "48/48 web tests; all five logins checked on the real server."
+    },
+    {
+      "id": "CHG-0088",
+      "date": "2026-11-24",
+      "level": "M1",
+      "type": "Docs",
+      "summary": "M1 re-inspection for Modules 2 and 3; a design conflict and further gaps recorded.",
+      "details": "Corrects the first M1 report, which missed that the brief (candidates created at import confirmation) contradicts approved design P8 (candidates created after HR verification), plus six smaller gaps. No code changed.",
+      "files": ["docs/PROGRESS.md"],
+      "reason": "Owner sent the Module 2 and 3 brief again.",
+      "requestedBy": "Owner",
+      "verification": "Checked against the schema, migration, routes and live row counts; awaiting owner review."
+    },
+    {
+      "id": "CHG-0089",
+      "date": "2026-11-24",
+      "level": "L9A",
+      "type": "Docs",
+      "summary": "Level 9A accepted and committed; order of next work recorded.",
+      "details": "Order: Level 10, Module 3, Module 2. Real Microsoft sign-in remains untested.",
+      "files": ["docs/PROGRESS.md"],
+      "reason": "Owner replied 'continue'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

@@ -29,6 +29,7 @@ export const PERMISSIONS = [
   'admin.master_data',
   'admin.settings',
   'admin.templates',
+  'admin.manage_admins',
   'audit.view',
 ] as const;
 
@@ -58,6 +59,18 @@ export interface CurrentUser {
   roles: Role[];
   permissions: Permission[];
 }
+
+/**
+ * The five main dummy logins, one per role, in the order the sign-in page shows
+ * them. Development only: the seed never creates them in production.
+ */
+export const MAIN_DEV_LOGINS = [
+  'DEV-0004', // Employee
+  'DEV-0003', // Manager
+  'DEV-0002', // HR
+  'DEV-0001', // Admin
+  'DEV-0007', // Super Admin
+] as const;
 
 /** GET /api/v1/auth/dev-users — the test-user picker (dev mode only). */
 export interface DevUserOption {
