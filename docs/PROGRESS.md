@@ -18,6 +18,7 @@ Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx
 | 9     | HR approval workflow                                                       | ✅ Approved 2026-11-23 |
 | 9A    | Microsoft sign-in in the browser + real test users                         | ✅ Approved 2026-11-24 |
 | 10    | Recruiter assignment & vacancy tracking                                    | ✅ Approved 2026-11-24 |
+| 10A   | Requester cancels until the manager decides                                | ✅ Approved 2026-11-25 |
 | 11    | Email notifications (outbox + worker)                                      | ⏳                     |
 | 12+   | Candidates, Import, Referrals, Admin, Reports, Testing/Security/Deployment | ⏳                     |
 
@@ -388,3 +389,20 @@ Checked against the current code and database. No code changed.
 **Not included:** candidate pages, interviews and decisions; filled positions when someone joins (they come with the candidate work).
 **Development database:** `REF-2026-0004` and candidate `CAN-2026-0001` on HR-2026-0004 (made-up person), from the browser check.
 **Approval:** approved by owner on 2026-11-25 ("continue"). Committed. **Module 3 is complete.** Next: the requester's Cancel button.
+
+## 10A — Requester cancels (Module 1) — ✅ Approved 2026-11-25
+
+**What was built:** `POST /requisitions/:id/cancel` and a **Cancel this requisition** button, with a reason, until the manager decides. The database rule was approved and added in R1. **Decisions:** D-024.
+
+| Check                     | How                                                                        | Result                                                                 |
+| ------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| All tests                 | `pnpm test`                                                                | ✅ 473 / 473 (362 API + 111 web)                                       |
+| Tests can fail            | 19 protections broken one at a time                                        | ✅ all 19 caught (3 only after the tests were made stronger); restored |
+| Same moment               | cancel just before and just after the manager approves or asks for changes | ✅ only the first counts                                               |
+| Real browser (Edge)       | raise, cancel, manager acting on an old screen; desktop and phone          | ✅ works; no sideways scrolling; no WCAG A/AA violations (axe)         |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`                         | ✅                                                                     |
+
+**Found and fixed:** when someone else acted first, the manager/HR decision box disappeared together with its explanation (since Level 8).
+**Existing tests changed:** three expectations in `manager-workflow.test.ts`, because the requester now has the Cancel action.
+**Development database:** one new email template (`REQ_CANCELLED`) and two made-up cancelled requisitions, `HR-2026-0005` and `HR-2026-0006`.
+**Approval:** approved by owner on 2026-11-25 ("continue, approved"). Committed. **Owner answers for Module 2:** candidates are created only after HR has verified a row (J1); an old "not joined" without a reason is recorded as "Reason not recorded (old data)" (K).

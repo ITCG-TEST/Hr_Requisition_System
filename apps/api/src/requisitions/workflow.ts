@@ -11,6 +11,7 @@
  *   resubmit       edit and send back: after "changes requested" → the SAME manager, next
  *                  manager round; after a question from HR → back to HR ONLY, next HR round,
  *                  the manager's approval stands (owner decision D-008)
+ *   cancel         until the manager decides, with a reason; nothing can happen to it afterwards
  *
  * Every change is ONE transaction: status + decision row + history + emails + audit.
  *
@@ -22,6 +23,7 @@
  */
 import type { Request } from 'express';
 import {
+  cancelRequisitionSchema,
   hrDecisionSchema,
   managerDecisionSchema,
   requisitionInputSchema,
@@ -47,6 +49,7 @@ import {
   type RequisitionTemplate,
 } from '../notifications/outbox';
 import {
+  cancellableByRequester,
   checkMasterChoices,
   fieldError,
   summaryInclude,
@@ -106,7 +109,10 @@ export function createWorkflowService(prisma: PrismaClient, requisitions: Requis
   ): Promise<Page<ManagerQueueItem>> {
     const where: Prisma.RequisitionWhereInput = {
       managerId: user.id,
-      managerStatus: filter === 'pending' ? 'PENDING' : { not: 'PENDING' },
+      // A cancelled requisition no longer waits; it is listed with the decided ones.
+      ...(filter === 'pending'
+        ? { managerStatus: 'PENDING', recruitmentStatus: { not: 'CANCELLED' } }
+        : { OR: [{ managerStatus: { not: 'PENDING' } }, { recruitmentStatus: 'CANCELLED' }] }),
     };
     const [rows, total] = await Promise.all([
       prisma.requisition.findMany({
@@ -151,6 +157,7 @@ export function createWorkflowService(prisma: PrismaClient, requisitions: Requis
         requesterId: true,
         managerStatus: true,
         managerCycle: true,
+        recruitmentStatus: true,
         version: true,
       },
     });
@@ -169,6 +176,9 @@ export function createWorkflowService(prisma: PrismaClient, requisitions: Requis
       if (canSeeIt) throw forbidden('Only the assigned manager can decide on this requisition.');
       throw notFound('Requisition not found');
     }
+    if (current.recruitmentStatus === 'CANCELLED') {
+      throw conflict('The requester cancelled this requisition.');
+    }
     if (current.managerStatus !== 'PENDING') {
       throw conflict('This requisition has already been decided.');
     }
@@ -179,7 +189,12 @@ export function createWorkflowService(prisma: PrismaClient, requisitions: Requis
 
     await prisma.$transaction(async (tx) => {
       const updated = await tx.requisition.updateMany({
-        where: { id, version: input.version, managerStatus: 'PENDING' },
+        where: {
+          id,
+          version: input.version,
+          managerStatus: 'PENDING',
+          recruitmentStatus: 'NOT_STARTED',
+        },
         data: {
           managerStatus: input.decision,
           // BR-003: HR's turn starts only after the manager approves.
@@ -257,6 +272,9 @@ export function createWorkflowService(prisma: PrismaClient, requisitions: Requis
       }
       throw notFound('Requisition not found');
     }
+    if (current.recruitmentStatus === 'CANCELLED') {
+      throw conflict('This requisition was cancelled, so it cannot be edited.');
+    }
     // Which stage asked for the changes decides where it goes back to.
     const toManager = current.managerStatus === 'CHANGES_REQUESTED';
     const toHr =
@@ -311,7 +329,7 @@ export function createWorkflowService(prisma: PrismaClient, requisitions: Requis
     await prisma.$transaction(async (tx) => {
       const updated = await tx.requisition.updateMany({
         where: toManager
-          ? { id, version, managerStatus: 'CHANGES_REQUESTED' }
+          ? { id, version, managerStatus: 'CHANGES_REQUESTED', recruitmentStatus: 'NOT_STARTED' }
           : { id, version, managerStatus: 'APPROVED', hrStatus: 'CLARIFICATION_REQUIRED' },
         data: {
           ...next,
@@ -355,6 +373,84 @@ export function createWorkflowService(prisma: PrismaClient, requisitions: Requis
       });
     });
 
+    return requisitions.getDetail(id, user);
+  }
+
+  // -------------------------------------------------------------------------
+  async function cancel(
+    req: Request,
+    user: CurrentUser,
+    id: string,
+    body: unknown,
+  ): Promise<RequisitionDetail> {
+    const input = cancelRequisitionSchema.parse(body);
+    const current = await prisma.requisition.findUnique({ where: { id } });
+    if (!current) throw notFound('Requisition not found');
+    if (current.requesterId !== user.id) {
+      await req.audit({
+        action: 'requisition.cancel_denied',
+        entityType: 'requisition',
+        entityId: id,
+        outcome: 'DENIED',
+      });
+      const canSeeIt =
+        (current.managerId === user.id && has(user, 'requisition.manager_queue')) ||
+        has(user, 'requisition.hr_queue');
+      if (canSeeIt) throw forbidden('Only the requester can cancel this requisition.');
+      throw notFound('Requisition not found');
+    }
+    if (current.recruitmentStatus === 'CANCELLED') {
+      throw conflict('This requisition is already cancelled.');
+    }
+    if (!cancellableByRequester(current)) {
+      throw conflict(
+        'Your manager has already decided, so you can no longer cancel this requisition. Please ask HR.',
+      );
+    }
+    if (current.version !== input.version) throw conflict(STALE_MESSAGE);
+
+    await prisma.$transaction(async (tx) => {
+      const updated = await tx.requisition.updateMany({
+        where: {
+          id,
+          version: input.version,
+          managerStatus: { in: ['PENDING', 'CHANGES_REQUESTED'] },
+          recruitmentStatus: 'NOT_STARTED',
+        },
+        data: {
+          recruitmentStatus: 'CANCELLED',
+          positionsCancelled: current.vacancyCount,
+          cancellationReason: input.reason,
+          version: { increment: 1 },
+        },
+      });
+      if (updated.count === 0) throw conflict(STALE_MESSAGE);
+
+      await tx.requisitionHistory.create({
+        data: {
+          requisitionId: id,
+          eventType: 'CANCELLED',
+          actorId: user.id,
+          remarks: input.reason,
+          changes: { managerStatus: current.managerStatus, cycle: current.managerCycle },
+        },
+      });
+      await queueRequisitionEmail(tx, {
+        template: 'REQ_CANCELLED',
+        requisitionId: id,
+        round: 'C1', // can happen only once
+        recipientIds: [current.managerId],
+        remarks: input.reason,
+      });
+      await tx.auditLog.create({
+        data: auditData(req, {
+          action: 'requisition.cancelled',
+          entityType: 'requisition',
+          entityId: id,
+          changes: { managerStatus: current.managerStatus },
+        }),
+      });
+    });
     return requisitions.getDetail(id, user);
   }
 
@@ -506,7 +602,7 @@ export function createWorkflowService(prisma: PrismaClient, requisitions: Requis
     return requisitions.getDetail(id, user);
   }
 
-  return { managerQueue, managerDecide, hrQueue, hrDecide, resubmit };
+  return { managerQueue, managerDecide, hrQueue, hrDecide, resubmit, cancel };
 }
 
 export type WorkflowService = ReturnType<typeof createWorkflowService>;

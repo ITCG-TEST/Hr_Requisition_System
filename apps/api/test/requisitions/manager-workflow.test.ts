@@ -84,7 +84,7 @@ describe('manager queue', () => {
     const manager = await request(app).get(`/api/v1/requisitions/${r.id}`).set(as('DEV-0003'));
     expect(manager.body.data.allowedActions).toEqual(['MANAGER_DECIDE']);
     const requester = await request(app).get(`/api/v1/requisitions/${r.id}`).set(as('DEV-0004'));
-    expect(requester.body.data.allowedActions).toEqual([]);
+    expect(requester.body.data.allowedActions).toEqual(['CANCEL']);
     const hr = await request(app).get(`/api/v1/requisitions/${r.id}`).set(as('DEV-0002'));
     expect(hr.body.data.allowedActions).toEqual([]);
   });
@@ -222,7 +222,7 @@ describe('changes requested → edit → resubmit', () => {
     });
     expect(asked.body.data).toMatchObject({ managerStatus: 'CHANGES_REQUESTED' });
     const forRequester = await request(app).get(`/api/v1/requisitions/${r.id}`).set(as('DEV-0004'));
-    expect(forRequester.body.data.allowedActions).toEqual(['RESUBMIT']);
+    expect(forRequester.body.data.allowedActions).toEqual(['RESUBMIT', 'CANCEL']);
 
     const res = await request(app)
       .put(`/api/v1/requisitions/${r.id}`)
@@ -233,7 +233,7 @@ describe('changes requested → edit → resubmit', () => {
       managerStatus: 'PENDING',
       vacancyCount: 2,
       manager: { name: 'Dev Manager' },
-      allowedActions: [],
+      allowedActions: ['CANCEL'],
     });
     const history = res.body.data.history.map((h: { eventType: string }) => h.eventType);
     expect(history).toEqual(['SUBMITTED', 'MANAGER_CHANGES_REQUESTED', 'RESUBMITTED']);

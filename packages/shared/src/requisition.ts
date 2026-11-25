@@ -187,10 +187,11 @@ export interface RequisitionSummary {
  * What the viewer may do right now (computed by the server for the viewer):
  *   MANAGER_DECIDE  the assigned manager may approve / reject / ask for changes
  *   HR_DECIDE       HR may approve for recruitment / reject / ask the requester a question
+ *   CANCEL          the requester may cancel it, until the manager decides
  *   RESUBMIT        the requester may edit and send it back (after "changes requested" by the
  *                   manager, or a question from HR)
  */
-export const REQUISITION_ACTIONS = ['MANAGER_DECIDE', 'HR_DECIDE', 'RESUBMIT'] as const;
+export const REQUISITION_ACTIONS = ['MANAGER_DECIDE', 'HR_DECIDE', 'RESUBMIT', 'CANCEL'] as const;
 /** Plus HR's recruitment actions after both approvals (recruitment.ts, Level 10). */
 export type RequisitionAction = (typeof REQUISITION_ACTIONS)[number] | RecruitmentAction;
 
@@ -280,6 +281,12 @@ export type ManagerDecisionInput = z.input<typeof managerDecisionSchema>;
 
 /** PUT /api/v1/requisitions/:id — the requisition fields plus the version that was edited. */
 export const versionSchema = z.object({ version: z.number().int().positive() });
+
+/** POST /api/v1/requisitions/:id/cancel — the requester, until the manager decides. */
+export const cancelRequisitionSchema = z.object({
+  reason: requiredText('Reason', REQUISITION_LIMITS.maxReasonLength),
+  version: z.number().int().positive(),
+});
 
 export const MANAGER_QUEUE_FILTERS = ['pending', 'decided'] as const;
 export type ManagerQueueFilter = (typeof MANAGER_QUEUE_FILTERS)[number];

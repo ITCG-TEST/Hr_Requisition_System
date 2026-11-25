@@ -1884,6 +1884,84 @@
       "reason": "Owner: 'continue'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0126",
+      "date": "2026-11-25",
+      "level": "10A",
+      "type": "Feature",
+      "summary": "The requester can cancel until the manager decides (API and button).",
+      "details": "Reason required; history, email to the manager, audit; lists and tiles leave out cancelled requisitions. No database structure change.",
+      "files": [
+        "apps/api/src/requisitions/workflow.ts",
+        "apps/api/src/requisitions/requisition-service.ts",
+        "apps/api/src/routes/requisitions.ts",
+        "apps/api/src/notifications/outbox.ts",
+        "apps/api/prisma/seed.ts",
+        "packages/shared/src/requisition.ts",
+        "apps/web/src/components/CancelRequisition.tsx",
+        "apps/web/src/pages/RequisitionDetailPage.tsx",
+        "apps/web/src/pages/ManagerQueuePage.tsx",
+        "apps/web/src/lib/format.ts"
+      ],
+      "reason": "Question G (D-019).",
+      "requestedBy": "Owner (agreed order)",
+      "verification": "473/473 tests; full flow in Edge."
+    },
+    {
+      "id": "CHG-0127",
+      "date": "2026-11-25",
+      "level": "10A",
+      "type": "Fix",
+      "summary": "The decision box keeps its explanation when someone else acted first.",
+      "details": "Since Level 8 it disappeared without a message.",
+      "files": [
+        "apps/web/src/components/DecisionPanel.tsx",
+        "apps/web/src/pages/RequisitionDetailPage.tsx"
+      ],
+      "reason": "Found in the Edge check.",
+      "requestedBy": "Claude (technical)",
+      "verification": "Web test; re-checked in Edge."
+    },
+    {
+      "id": "CHG-0128",
+      "date": "2026-11-25",
+      "level": "10A",
+      "type": "Test",
+      "summary": "15 API and 6 web tests; 473 in total.",
+      "details": "Includes four fixed-order collisions. Three older expectations updated.",
+      "files": [
+        "apps/api/test/requisitions/cancel.test.ts",
+        "apps/api/test/requisitions/manager-workflow.test.ts",
+        "apps/web/src/pages/cancel-requisition.test.tsx"
+      ],
+      "reason": "Prove the rules.",
+      "requestedBy": "Owner (agreed order)",
+      "verification": "19 deliberate breaks: all caught."
+    },
+    {
+      "id": "CHG-0129",
+      "date": "2026-11-25",
+      "level": "10A",
+      "type": "Docs",
+      "summary": "10A progress, D-024, template count.",
+      "details": "Sample requisitions recorded.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md", "docs/database/DATABASE_DESIGN.md"],
+      "reason": "Accurate records.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0130",
+      "date": "2026-11-25",
+      "level": "10A",
+      "type": "Docs",
+      "summary": "10A approved and committed; Module 2 answers J and K recorded.",
+      "details": "PROGRESS.md and D-024 updated.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Owner: 'continue, approved'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

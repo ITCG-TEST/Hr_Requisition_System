@@ -15,12 +15,17 @@ import { useCurrentUser } from '../auth/AuthProvider';
 import { Button } from '../components/ui/button';
 import { Alert, Badge, Card, Spinner } from '../components/ui/display';
 import { api } from '../lib/api';
-import { formatDate, MANAGER_STATUS_LABEL, PRIORITY_LABEL } from '../lib/format';
+import {
+  formatDate,
+  MANAGER_STATUS_LABEL,
+  PRIORITY_LABEL,
+  RECRUITMENT_STATUS_LABEL,
+} from '../lib/format';
 
 const PAGE_SIZE = 20;
 const FILTER_LABEL: Record<ManagerQueueFilter, string> = {
   pending: 'Waiting for me',
-  decided: 'Decided',
+  decided: 'Decided or cancelled',
 };
 
 export function ManagerQueuePage() {
@@ -142,16 +147,20 @@ export function ManagerQueuePage() {
                       <td className="px-4 py-3.5">
                         <Badge
                           tone={
-                            r.managerStatus === 'APPROVED'
-                              ? 'success'
-                              : r.managerStatus === 'REJECTED'
-                                ? 'danger'
-                                : r.managerStatus === 'PENDING'
-                                  ? 'warning'
-                                  : 'info'
+                            r.recruitmentStatus === 'CANCELLED'
+                              ? 'neutral'
+                              : r.managerStatus === 'APPROVED'
+                                ? 'success'
+                                : r.managerStatus === 'REJECTED'
+                                  ? 'danger'
+                                  : r.managerStatus === 'PENDING'
+                                    ? 'warning'
+                                    : 'info'
                           }
                         >
-                          {MANAGER_STATUS_LABEL[r.managerStatus]}
+                          {r.recruitmentStatus === 'CANCELLED'
+                            ? RECRUITMENT_STATUS_LABEL.CANCELLED
+                            : MANAGER_STATUS_LABEL[r.managerStatus]}
                         </Badge>
                       </td>
                     </tr>

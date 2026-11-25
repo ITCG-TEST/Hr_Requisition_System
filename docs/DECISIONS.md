@@ -321,6 +321,17 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-024 — Requester cancels a requisition (Level 10A)
+
+**Date:** 2026-11-25 · **Status:** Approved by owner 2026-11-25
+
+- **Who and when:** only the requester, while the manager has not decided (waiting, or asked for changes). After that HR cancels positions, as before. A reason is required; the manager and HR can see it.
+- **Final:** it cannot be decided, edited or reopened; a new requisition is needed. All positions count as cancelled.
+- **Lists:** it leaves "Waiting for me" and is in "Decided or cancelled". For the requester it counts as closed. It never reaches HR's queue.
+- **Email:** the manager, with a new template `REQ_CANCELLED` (19 templates). Queued; sending is Level 11.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

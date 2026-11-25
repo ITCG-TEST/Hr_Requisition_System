@@ -88,6 +88,11 @@ export function toSummary(r: SummaryRow): RequisitionSummary {
   };
 }
 
+/** Question G (D-019): the requester may cancel until the manager decides; after that, HR. */
+export const cancellableByRequester = (r: Pick<DetailRow, 'managerStatus' | 'recruitmentStatus'>) =>
+  (r.managerStatus === 'PENDING' || r.managerStatus === 'CHANGES_REQUESTED') &&
+  r.recruitmentStatus === 'NOT_STARTED';
+
 /**
  * What the person looking at this requisition may do right now. The web app
  * shows buttons from this list; the API checks the same rules again on every action.
@@ -101,7 +106,8 @@ export function allowedActions(
   if (
     r.managerId === viewer.id &&
     has('requisition.manager_queue') &&
-    r.managerStatus === 'PENDING'
+    r.managerStatus === 'PENDING' &&
+    r.recruitmentStatus !== 'CANCELLED'
   ) {
     actions.push('MANAGER_DECIDE');
   }
@@ -111,10 +117,14 @@ export function allowedActions(
   if (
     r.requesterId === viewer.id &&
     has('requisition.create') &&
+    r.recruitmentStatus !== 'CANCELLED' &&
     (r.managerStatus === 'CHANGES_REQUESTED' ||
       (r.managerStatus === 'APPROVED' && r.hrStatus === 'CLARIFICATION_REQUIRED'))
   ) {
     actions.push('RESUBMIT');
+  }
+  if (r.requesterId === viewer.id && has('requisition.create') && cancellableByRequester(r)) {
+    actions.push('CANCEL');
   }
   return [...actions, ...recruitmentActions(r, viewer)];
 }
@@ -420,10 +430,16 @@ export function createRequisitionService(prisma: PrismaClient) {
     const [total, needsYourAction, waitingForManager, waitingForHr, inRecruitment, closed] =
       await Promise.all([
         count({}),
+        // A cancelled requisition keeps its manager status, but waits for nobody.
         count({
-          OR: [{ managerStatus: 'CHANGES_REQUESTED' }, { hrStatus: 'CLARIFICATION_REQUIRED' }],
+          AND: [
+            {
+              OR: [{ managerStatus: 'CHANGES_REQUESTED' }, { hrStatus: 'CLARIFICATION_REQUIRED' }],
+            },
+            notClosed,
+          ],
         }),
-        count({ managerStatus: 'PENDING' }),
+        count({ AND: [{ managerStatus: 'PENDING' }, notClosed] }),
         count({ hrStatus: 'PENDING' }),
         count({ AND: [{ hrStatus: 'APPROVED' }, notClosed] }),
         count(closedWhere),

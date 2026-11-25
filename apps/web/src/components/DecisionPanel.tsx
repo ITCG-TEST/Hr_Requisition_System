@@ -17,6 +17,7 @@ import { Textarea } from './ui/form-controls';
 
 const STAGES = {
   MANAGER: {
+    action: 'MANAGER_DECIDE',
     endpoint: 'manager-decision',
     schema: managerDecisionSchema,
     returnDecision: 'CHANGES_REQUESTED',
@@ -27,6 +28,7 @@ const STAGES = {
       `${r.requester.name} reports to you. Approving sends it to HR.`,
   },
   HR: {
+    action: 'HR_DECIDE',
     endpoint: 'hr-decision',
     schema: hrDecisionSchema,
     returnDecision: 'CLARIFICATION_REQUIRED',
@@ -84,6 +86,10 @@ export function DecisionPanel({
   }
 
   const busy = decide.isPending;
+  // No longer possible, e.g. cancelled or decided meanwhile: only the explanation stays.
+  if (!requisition.allowedActions.includes(config.action)) {
+    return decide.error ? <Alert tone="danger">{decide.error.message}</Alert> : null;
+  }
   return (
     <Card className="flex flex-col gap-4 border-primary/40 p-6">
       <div>

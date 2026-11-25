@@ -100,6 +100,7 @@ export const EVENT_LABEL: Record<string, string> = {
   UNPUBLISHED: 'No longer published',
   PUT_ON_HOLD: 'Recruitment put on hold',
   RESUMED: 'Recruitment resumed',
+  CANCELLED: 'Cancelled by the requester',
   POSITIONS_CANCELLED: 'Positions cancelled',
   CLOSED: 'Closed',
 };
@@ -108,6 +109,10 @@ export const EVENT_LABEL: Record<string, string> = {
 export function overallStatus(
   r: Pick<RequisitionSummary, 'managerStatus' | 'hrStatus' | 'recruitmentStatus'>,
 ): { label: string; tone: Tone } {
+  // Cancelled keeps the earlier approval statuses, but it is over.
+  if (r.recruitmentStatus === 'CANCELLED') {
+    return { label: RECRUITMENT_STATUS_LABEL.CANCELLED, tone: 'neutral' };
+  }
   if (r.managerStatus === 'REJECTED') return { label: 'Rejected by manager', tone: 'danger' };
   if (r.managerStatus === 'CHANGES_REQUESTED') return { label: 'Changes requested', tone: 'info' };
   if (r.managerStatus === 'PENDING') return { label: 'Waiting for manager', tone: 'warning' };
@@ -117,7 +122,6 @@ export function overallStatus(
   const recruitment = RECRUITMENT_STATUS_LABEL[r.recruitmentStatus];
   if (['COMPLETED', 'CLOSED'].includes(r.recruitmentStatus))
     return { label: recruitment, tone: 'success' };
-  if (r.recruitmentStatus === 'CANCELLED') return { label: recruitment, tone: 'neutral' };
   return {
     label: r.recruitmentStatus === 'NOT_STARTED' ? 'Approved' : recruitment,
     tone: 'success',

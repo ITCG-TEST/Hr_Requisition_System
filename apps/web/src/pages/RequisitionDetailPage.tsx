@@ -8,6 +8,7 @@ import { Check, Circle, X } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router';
 import type { RequisitionDetail } from '@hr/shared';
 import { useAuth, useCurrentUser } from '../auth/AuthProvider';
+import { CancelRequisition } from '../components/CancelRequisition';
 import { DecisionPanel } from '../components/DecisionPanel';
 import { canManageRecruitment, RecruitmentPanel } from '../components/RecruitmentPanel';
 import { buttonVariants } from '../components/ui/button';
@@ -33,8 +34,16 @@ import { NotFoundPage } from './StatusPages';
 type StepState = 'done' | 'current' | 'failed' | 'todo';
 
 function steps(r: RequisitionDetail): { label: string; detail: string; state: StepState }[] {
+  // Cancelled by the requester: nobody is asked any more.
+  const cancelledEarly = r.recruitmentStatus === 'CANCELLED' && r.hrStatus !== 'APPROVED';
   const manager: StepState =
-    r.managerStatus === 'APPROVED' ? 'done' : r.managerStatus === 'REJECTED' ? 'failed' : 'current';
+    r.managerStatus === 'APPROVED'
+      ? 'done'
+      : r.managerStatus === 'REJECTED'
+        ? 'failed'
+        : cancelledEarly
+          ? 'todo'
+          : 'current';
   const hr: StepState =
     r.hrStatus === 'APPROVED'
       ? 'done'
@@ -45,14 +54,19 @@ function steps(r: RequisitionDetail): { label: string; detail: string; state: St
           : 'current';
   const recruitment: StepState = ['COMPLETED', 'CLOSED'].includes(r.recruitmentStatus)
     ? 'done'
-    : r.hrStatus === 'APPROVED'
-      ? 'current'
-      : 'todo';
+    : r.recruitmentStatus === 'CANCELLED'
+      ? 'failed'
+      : r.hrStatus === 'APPROVED'
+        ? 'current'
+        : 'todo';
   return [
     { label: 'Raised', detail: formatDateTime(r.requirementReceivedAt), state: 'done' },
     {
       label: 'Manager',
-      detail: `${r.manager.name} · ${MANAGER_STATUS_LABEL[r.managerStatus]}`,
+      detail:
+        cancelledEarly && r.managerStatus === 'PENDING'
+          ? `${r.manager.name} · Not needed`
+          : `${r.manager.name} · ${MANAGER_STATUS_LABEL[r.managerStatus]}`,
       state: manager,
     },
     { label: 'HR', detail: HR_STATUS_LABEL[r.hrStatus], state: hr },
@@ -175,11 +189,11 @@ export function RequisitionDetailPage() {
         <Badge tone={status.tone}>{status.label}</Badge>
       </header>
 
-      {r.allowedActions.includes('MANAGER_DECIDE') ? (
-        <DecisionPanel requisition={r} stage="MANAGER" />
-      ) : null}
-      {r.allowedActions.includes('HR_DECIDE') ? <DecisionPanel requisition={r} stage="HR" /> : null}
+      {/* These show themselves only when the server allows the action. */}
+      <DecisionPanel key={`manager-${r.id}`} requisition={r} stage="MANAGER" />
+      <DecisionPanel key={`hr-${r.id}`} requisition={r} stage="HR" />
       {canManageRecruitment(r) ? <RecruitmentPanel requisition={r} /> : null}
+      <CancelRequisition key={`cancel-${r.id}`} requisition={r} />
 
       <Card className="p-6">
         <h2 className="sr-only">Progress</h2>

@@ -9,6 +9,7 @@
  *   GET  /requisitions/hr-queue                  waiting / question sent / decided   requisition.hr_queue
  *   GET  /requisitions/:id                       one requisition with its activity   requester / its manager / HR
  *   PUT  /requisitions/:id                       edit + resubmit after changes       the requester
+ *   POST /requisitions/:id/cancel                cancel until the manager decides    the requester
  *   POST /requisitions/:id/manager-decision      approve / reject / ask for changes  the assigned manager
  *   POST /requisitions/:id/hr-decision           approve / reject / ask a question   requisition.approve_hr
  *   GET  /requisitions/recruitment               HR's recruitment list               recruitment.manage
@@ -105,6 +106,10 @@ export function requisitionsRouter(
     res.json({
       data: await workflow.resubmit(req, currentUser(req), requisitionId(req), req.body),
     });
+  });
+
+  router.post('/:id/cancel', requirePermission('requisition.create'), async (req, res) => {
+    res.json({ data: await workflow.cancel(req, currentUser(req), requisitionId(req), req.body) });
   });
 
   router.post(
