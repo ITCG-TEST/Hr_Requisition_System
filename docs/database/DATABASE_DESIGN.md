@@ -480,23 +480,36 @@ erDiagram
 
 ### `import_records` — one spreadsheet row
 
-| Column                                               | Type              | Notes                                                                                                                                                                                 |
-| ---------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `batch_id`, `row_number`                             | FK, `int`         | Unique together.                                                                                                                                                                      |
-| `source_data`                                        | `jsonb`           | **Exact original row**, never modified (FR-IMP-011).                                                                                                                                  |
-| `mapped_data`                                        | `jsonb`           | Values after mapping and any HR edits.                                                                                                                                                |
-| `validation_errors`                                  | `jsonb`           | Row-level errors (FR-IMP-003). Rows with errors are **kept**, never discarded.                                                                                                        |
-| `possible_duplicate_candidate_id`                    | FK → `candidates` | Match found by email/phone (FR-IMP-004).                                                                                                                                              |
-| `legacy_request_ref`                                 | `varchar`         | Request ID only if the spreadsheet had one.                                                                                                                                           |
-| `verification_status`                                | enum              | `PENDING` (default, FR-IMP-006), `APPROVED`, `REJECTED`.                                                                                                                              |
-| `verified_by`, `verified_at`, `verification_remarks` |                   | FR-IMP-008.                                                                                                                                                                           |
-| `resulting_candidate_id`                             | FK                | Filled when an approved row becomes real records. _(Level 3: the resulting application is reached through `candidate_requisitions.import_record_id`, so a second FK was not needed.)_ |
+| Column                                               | Type                    | Notes                                                                                                                                                                                 |
+| ---------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `batch_id`, `row_number`                             | FK, `int`               | Unique together.                                                                                                                                                                      |
+| `source_data`                                        | `jsonb`                 | **Exact original row**, never modified (FR-IMP-011).                                                                                                                                  |
+| `mapped_data`                                        | `jsonb`                 | Values after mapping and any HR edits.                                                                                                                                                |
+| `validation_errors`                                  | `jsonb`                 | Row-level errors (FR-IMP-003). Rows with errors are **kept**, never discarded.                                                                                                        |
+| `row_action`, `link_candidate_id`                    | enum, FK → `candidates` | HR's choice: `CREATE`, `LINK` (then a candidate is required) or `SKIP` (D1). Matches are looked up live, not stored.                                                                  |
+| `email_normalized`, `phone_normalized`               | `varchar`               | For finding matches; indexed (D1).                                                                                                                                                    |
+| `version`                                            | `int`                   | Optimistic locking (D1).                                                                                                                                                              |
+| `legacy_request_ref`                                 | `varchar`               | Request ID only if the spreadsheet had one.                                                                                                                                           |
+| `verification_status`                                | enum                    | `PENDING` (default, FR-IMP-006), `APPROVED`, `REJECTED`, `DUPLICATE_LINKED` (D1). Approved and linked rows need a candidate, who and when; pending rows can have none (decision J).   |
+| `verified_by`, `verified_at`, `verification_remarks` |                         | FR-IMP-008.                                                                                                                                                                           |
+| `resulting_candidate_id`                             | FK                      | Filled when an approved row becomes real records. _(Level 3: the resulting application is reached through `candidate_requisitions.import_record_id`, so a second FK was not needed.)_ |
 
 `jsonb` is justified here (SRS §7.3): spreadsheet columns vary and the raw snapshot must be preserved exactly. On approval, the row is converted into normal tables — `candidates`, `candidate_requisitions` (`is_legacy = true` if no Request ID), `screenings`, `interviews` (rounds 1–3 become 3 rows), `follow_ups`.
 
+### Old records (D1, Module 2)
+
+| Table                    | Column                                                 | Rule                                                                                      |
+| ------------------------ | ------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `candidates`             | `received_date` may be empty; `version`                | Empty only when `origin = 'IMPORT'`                                                       |
+| `candidate_requisitions` | `legacy_recruiter_name`; final decision `NOT_RECORDED` | Only when `is_legacy`                                                                     |
+| `candidate_joinings`     | `date_unknown`                                         | `JOINED` needs a date or `date_unknown`, not both                                         |
+| `interviews`             | `is_legacy`, `time_unknown`                            | Interviewer required unless `is_legacy`; `time_unknown` only with a date on an old record |
+| `follow_ups`             | `time_unknown`                                         | Only the date is known                                                                    |
+| `import_batches`         | `version`                                              | `IMPORTED` if and only if who and when are set                                            |
+
 ### `import_verification_history`
 
-`import_record_id` FK, `decision` (`APPROVED`, `REJECTED`, `EDITED`), `changes jsonb`, `remarks`, `actor_id`, `bulk_operation_id uuid` (null if single), `decided_at`. **Bulk verification still writes one row per record** (FR-IMP-009). Append-only.
+`import_record_id` FK, `decision` (`APPROVED`, `REJECTED`, `EDITED`, `DUPLICATE_LINKED`), `previous_status`, `new_status` (D1), `changes jsonb`, `remarks`, `actor_id`, `bulk_operation_id uuid` (null if single), `decided_at`. **Bulk verification still writes one row per record** (FR-IMP-009). Append-only.
 
 ---
 

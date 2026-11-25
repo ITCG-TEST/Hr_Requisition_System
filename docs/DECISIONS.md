@@ -332,6 +332,17 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-025 — Import database (Module 2, D1)
+
+**Date:** 2026-11-25 · **Status:** Approved by owner 2026-11-25
+
+- Two migrations: PostgreSQL cannot use a new enum value in the migration that adds it. The second stops if the import tables are not empty.
+- **Small addition to the plan:** a candidate that an import row points to cannot be deleted (`ON DELETE RESTRICT` instead of `SET NULL`); the new rules need the candidate.
+- "Reason not recorded (old data)" and "Not recorded (old data)" are inactive, so new records cannot use them.
+- Owner answers: L — the uploader may verify, recorded. N — only HR exports, recorded, without salaries.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

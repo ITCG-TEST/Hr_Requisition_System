@@ -1998,6 +1998,93 @@
       "reason": "Owner: 'approved and continue'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0134",
+      "date": "2026-11-25",
+      "level": "D1",
+      "type": "Feature",
+      "summary": "Import database: changes 1–9 (two migrations), seed, permission candidate.export.",
+      "details": "No table removed; no existing row changed.",
+      "files": [
+        "apps/api/prisma/migrations/20261125120000_module2_statuses/migration.sql",
+        "apps/api/prisma/migrations/20261125120100_module2_import/migration.sql",
+        "apps/api/prisma/schema.prisma",
+        "apps/api/prisma/seed.ts",
+        "packages/shared/src/auth.ts"
+      ],
+      "reason": "Module 2 step D1.",
+      "requestedBy": "Owner (approved plan)",
+      "verification": "Backup restored and compared; fingerprints before/after; no drift."
+    },
+    {
+      "id": "CHG-0135",
+      "date": "2026-11-25",
+      "level": "D1",
+      "type": "Test",
+      "summary": "46 database tests; 519 in total.",
+      "details": "Accept/refuse checks for every new rule.",
+      "files": [
+        "apps/api/test/db/module2.test.ts",
+        "apps/api/test/db/seed.test.ts",
+        "apps/api/test/db/constraints.test.ts",
+        "apps/api/test/referrals/referral-processing.test.ts"
+      ],
+      "reason": "Prove the rules.",
+      "requestedBy": "Owner (approved plan)",
+      "verification": "18 rules weakened: all caught."
+    },
+    {
+      "id": "CHG-0136",
+      "date": "2026-11-25",
+      "level": "D1",
+      "type": "Docs",
+      "summary": "D1 progress, D-025, database design.",
+      "details": "Import tables and old-record columns described.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md", "docs/database/DATABASE_DESIGN.md"],
+      "reason": "Accurate records.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0137",
+      "date": "2026-11-25",
+      "level": "D1",
+      "type": "Change",
+      "summary": "Options added: 3 sources, 5 domains, 5 designations.",
+      "details": "WhatsApp, Indeed, Facebook; Sales, Engineering, Finance, Human Resources, Operations; Executive, Senior Executive, Manager, Senior Manager, Director. Nothing existing changed.",
+      "files": ["apps/api/prisma/seed.ts", "apps/api/test/db/seed.test.ts"],
+      "reason": "Owner: dropdown options.",
+      "requestedBy": "Owner",
+      "verification": "519/519 tests; compared before and after in the development database."
+    },
+    {
+      "id": "CHG-0138",
+      "date": "2026-11-25",
+      "level": "M2",
+      "type": "Docs",
+      "summary": "Module 2 plan: lists (D1A), automatic word matching, salary and date format.",
+      "details": "Owner answers to question M.",
+      "files": ["docs/modules/MODULE_2_RECRUITMENT_DATA.md", "docs/PROGRESS.md"],
+      "reason": "Owner feedback.",
+      "requestedBy": "Owner",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0139",
+      "date": "2026-11-25",
+      "level": "D1",
+      "type": "Docs",
+      "summary": "D1 approved and committed.",
+      "details": "Salaries monthly; no company departments for now.",
+      "files": [
+        "docs/PROGRESS.md",
+        "docs/DECISIONS.md",
+        "docs/modules/MODULE_2_RECRUITMENT_DATA.md"
+      ],
+      "reason": "Owner: 'approved, monthly salary, okay don't add now'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

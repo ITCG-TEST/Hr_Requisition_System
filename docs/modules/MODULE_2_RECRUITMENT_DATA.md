@@ -60,23 +60,23 @@ Employee and Manager: no access. Admin and Super Admin: none unless granted. Eve
 
 ## 5. Import rules
 
-| Subject          | Rule                                                                                                                                                                                |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Files            | `.xlsx` and `.csv`, up to 10 MB and 5,000 rows (settings). Macro files and old `.xls` are refused. The content is checked, not only the name                                        |
-| Same file        | The checksum warns when the same file was uploaded before                                                                                                                           |
-| Columns          | Any names and order. HR chooses the sheet, the header row and the mapping; the previous mapping is suggested. Columns are recognised by **position**, because names repeat (see 5a) |
-| Words            | Sources, results and decisions are matched to the system's lists by HR, once per file. A word that is not matched makes the row wait; it is never guessed                           |
-| Name             | Required                                                                                                                                                                            |
-| Phone, email     | Both may be missing (row is marked for review). A wrong format must be corrected or cleared; the original stays                                                                     |
-| Dates            | Excel dates, `dd-mm-yyyy`, `yyyy-mm-dd`. An unclear date (03/04/2021) is never guessed: HR chooses the order for the file                                                           |
-| Request ID       | Linked only if exactly that requisition exists and HR approved it. Otherwise it is kept as text and the record is Historical; none is invented                                      |
-| Salary           | Yearly, in rupees. HR chooses per file what a number like 6 or 6.5 means (rupees or lakhs). Other text ("negotiable") is corrected or cleared; the original stays                   |
-| Formulas         | Only the saved value is read; nothing in the file is run                                                                                                                            |
-| Duplicates       | Same phone or email as a candidate, a referral, or another row of any import. Looked up live, so several matches can be shown                                                       |
-| Bad rows         | Kept with a clear message and row number. They can be corrected or skipped; a file is never half imported                                                                           |
-| Old "joined"     | Date if known, otherwise "date unknown". Never fills a position on a live requisition                                                                                               |
-| Old "not joined" | Reason if known, otherwise "Reason not recorded (old data)"                                                                                                                         |
-| Other columns    | Columns HR does not match stay in the original row and are shown in the history                                                                                                     |
+| Subject          | Rule                                                                                                                                                                                                                                                                                                                                |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Files            | `.xlsx` and `.csv`, up to 10 MB and 5,000 rows (settings). Macro files and old `.xls` are refused. The content is checked, not only the name                                                                                                                                                                                        |
+| Same file        | The checksum warns when the same file was uploaded before                                                                                                                                                                                                                                                                           |
+| Columns          | Any names and order. HR chooses the sheet, the header row and the mapping; the previous mapping is suggested. Columns are recognised by **position**, because names repeat (see 5a)                                                                                                                                                 |
+| Words            | Source, Department / Domain, Experience Band, HR Screening, Interview Result and Final Decision are **dropdown lists**. Words that equal a list entry are recognised automatically (capital letters and spaces don't matter). HR chooses from the dropdown only for an unknown word, once; the choice is remembered for later files |
+| Name             | Required                                                                                                                                                                                                                                                                                                                            |
+| Phone, email     | Both may be missing (row is marked for review). A wrong format must be corrected or cleared; the original stays                                                                                                                                                                                                                     |
+| Dates            | Day first: `25-11-2024` (also `25/11/2024`), real Excel dates and `2024-11-25`. Anything else is corrected or cleared, never guessed                                                                                                                                                                                                |
+| Request ID       | Linked only if exactly that requisition exists and HR approved it. Otherwise it is kept as text and the record is Historical; none is invented                                                                                                                                                                                      |
+| Salary           | Rupees **per month** (owner, 2026-11-25), written like `600000` (commas allowed). Not multiplied; how the period is stored is decided in D2                                                                                                                                                                                         |
+| Formulas         | Only the saved value is read; nothing in the file is run                                                                                                                                                                                                                                                                            |
+| Duplicates       | Same phone or email as a candidate, a referral, or another row of any import. Looked up live, so several matches can be shown                                                                                                                                                                                                       |
+| Bad rows         | Kept with a clear message and row number. They can be corrected or skipped; a file is never half imported                                                                                                                                                                                                                           |
+| Old "joined"     | Date if known, otherwise "date unknown". Never fills a position on a live requisition                                                                                                                                                                                                                                               |
+| Old "not joined" | Reason if known, otherwise "Reason not recorded (old data)"                                                                                                                                                                                                                                                                         |
+| Other columns    | Columns HR does not match stay in the original row and are shown in the history                                                                                                                                                                                                                                                     |
 
 The file is stored through the same storage as resumes (`Imports/<batch>/`), downloaded only through the API, with an audit entry.
 
@@ -106,6 +106,14 @@ The file is stored through the same storage as resumes (`Imports/<batch>/`), dow
 - **No Request ID, joining date or "not joined" reason** in this file: every record is Historical; joined people get "date unknown", not joined people "Reason not recorded (old data)".
 - **One person on several rows** becomes one candidate with several old applications, once HR links them.
 - Old decisions are not written as if someone decided them today: they have no decision-maker or decision time.
+
+## 5b. Lists managed by Admin and HR (step D1A, asked for on 2026-11-25)
+
+- **Sources, Domains (Department / Domain) and Designations:** add, rename, hide, show again, reorder. Menu: **Lists**.
+- **"Remove" means hide:** an option that old records use keeps its name there, but is no longer offered. Nothing is deleted.
+- New permission `admin.recruitment_lists` for HR, Admin and Super Admin (24 permissions). Other lists and settings stay with Admin. Every change is audited; two people at once are handled; the same name twice is refused.
+- The "not recorded (old data)" choices and `Employee Referral` (used by referrals) cannot be changed.
+- Screening, interview results and final decisions are fixed lists, because the system's rules depend on them. Experience bands stay as they are for now.
 
 ## 6. Verification
 
@@ -237,25 +245,26 @@ The most used package (`xlsx`) is not kept up to date on npm, and `exceljs` has 
 
 ## 10. Build steps (each for approval; API before screens, decision B)
 
-| Step | Contents                                                       |
-| ---- | -------------------------------------------------------------- |
-| D1   | Migrations, seed and database tests                            |
-| D2   | API: upload, read, map, check rows                             |
-| D3   | API: preview, corrections, duplicates, confirm, import history |
-| D4   | API: verification                                              |
-| D5   | Screens: import wizard and import history                      |
-| D6   | Screens: verification                                          |
-| D7   | API: candidate search, detail, timeline, tiles, export         |
-| D8   | Screens: Recruitment data, candidate page                      |
-| D9   | Integration and final check of Module 2                        |
+| Step | Contents                                                                                             |
+| ---- | ---------------------------------------------------------------------------------------------------- |
+| D1   | Migrations, seed and database tests                                                                  |
+| D1A  | Lists: Admin and HR add, rename, hide and reorder Sources, Domains and Designations (API and screen) |
+| D2   | API: upload, read, map, check rows                                                                   |
+| D3   | API: preview, corrections, duplicates, confirm, import history                                       |
+| D4   | API: verification                                                                                    |
+| D5   | Screens: import wizard and import history                                                            |
+| D6   | Screens: verification                                                                                |
+| D7   | API: candidate search, detail, timeline, tiles, export                                               |
+| D8   | Screens: Recruitment data, candidate page                                                            |
+| D9   | Integration and final check of Module 2                                                              |
 
 **Not in Module 2:** creating candidates by hand, screening, interviews, follow-ups, decisions and joining for new recruitment (the candidate levels after this), reports (later level), reminders by email (Level 11), virus scanning, SharePoint storage.
 
 ## 11. Questions for the owner
 
-| #   | Question                                                                                                                                   | Recommendation                                                                                           |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| L   | May the person who uploaded a file also verify its rows?                                                                                   | Yes, recorded. Otherwise two HR users are always needed                                                  |
-| M   | Which words does the file use in Source, Experience Band, HR Screening, Interview Result and Final Decision, and how are salaries written? | The columns are known (5a). A list of the words helps the suggestions before D2; it is not needed for D1 |
-| N   | Who may export?                                                                                                                            | HR, through the new permission; every export recorded; no salaries                                       |
-| O   | How long are old records and uploaded files kept?                                                                                          | Keep them for now; decide with your privacy or legal contact before real data is imported                |
+| #   | Question                                                 | Recommendation                                                                                                          |
+| --- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| L   | May the person who uploaded a file also verify its rows? | Yes, recorded. Otherwise two HR users are always needed                                                                 |
+| M   | Words, salaries and dates in the file                    | **Answered 2026-11-25:** dropdown lists (Admin and HR may add or remove options); salaries `600000`; dates `25-11-2024` |
+| N   | Who may export?                                          | HR, through the new permission; every export recorded; no salaries                                                      |
+| O   | How long are old records and uploaded files kept?        | Keep them for now; decide with your privacy or legal contact before real data is imported                               |

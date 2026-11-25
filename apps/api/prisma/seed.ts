@@ -66,6 +66,7 @@ const PERMISSIONS: Record<Permission, string> = {
     'Create and manage candidates, screening, interviews, follow-ups, decisions, joining',
   'candidate.view_confidential':
     'View candidate salary, interview feedback, HR remarks and documents',
+  'candidate.export': 'Export candidate lists (recorded; without salaries)',
   'import.manage': 'Upload historical spreadsheets and verify imported records',
   'referral.manage': 'Review all referrals, link duplicates, update status',
   'report.view': 'View recruitment reports and dashboards',
@@ -94,6 +95,7 @@ const ROLE_PERMISSIONS: Record<(typeof ROLES)[number]['code'], Permission[]> = {
     'requisition.publish',
     'candidate.manage',
     'candidate.view_confidential',
+    'candidate.export',
     'import.manage',
     'referral.manage',
     'report.view',
@@ -132,6 +134,11 @@ const CANDIDATE_SOURCES = list(
   'Recruitment Agency',
   'Other',
 );
+/** Asked for by the owner on 2026-11-25; listed before "Other" (sort order 70). */
+const MORE_CANDIDATE_SOURCES = list('WhatsApp', 'Indeed', 'Facebook');
+/** The company's departments / domains and designations, sent by the owner on 2026-11-25. */
+const DOMAINS = list('Sales', 'Engineering', 'Finance', 'Human Resources', 'Operations');
+const DESIGNATIONS = list('Executive', 'Senior Executive', 'Manager', 'Senior Manager', 'Director');
 const INTERVIEW_TYPES = list('Technical', 'HR', 'Managerial', 'Final');
 const NON_JOINING_REASONS = list(
   'Candidate Rejected Offer',
@@ -142,6 +149,13 @@ const NON_JOINING_REASONS = list(
   'Other',
 );
 const CONTACT_METHODS = list('Phone', 'Email', 'WhatsApp', 'LinkedIn', 'In Person');
+/** Only for old imported records. Inactive: not offered on new records. */
+const OLD_DATA_REASON = {
+  code: 'NOT_RECORDED_OLD_DATA',
+  name: 'Reason not recorded (old data)',
+};
+const OLD_DATA_SOURCE = { code: 'NOT_RECORDED_OLD_DATA', name: 'Not recorded (old data)' };
+
 const EXPERIENCE_BANDS = [
   { code: 'BAND_0_2', name: '0–2 years', minYears: 0, maxYears: 2 },
   { code: 'BAND_2_5', name: '2–5 years', minYears: 2, maxYears: 5 },
@@ -184,6 +198,16 @@ const SETTINGS: { key: string; value: unknown; description: string }[] = [
     key: 'verification_reminder_hours',
     value: 72,
     description: 'Pending import verification reminder interval',
+  },
+  {
+    key: 'import.max_upload_mb',
+    value: 10,
+    description: 'Maximum size of an Excel or CSV file to import',
+  },
+  {
+    key: 'import.max_rows',
+    value: 5000,
+    description: 'Maximum number of rows in a file to import',
   },
   { key: 'referral.enabled', value: true, description: 'Allow employees to submit referrals' },
   {
@@ -263,9 +287,25 @@ async function seedSystemData() {
 
   await upsertMaster(EMPLOYMENT_TYPES, (row) => prisma.employmentType.upsert(byCode(row)));
   await upsertMaster(CANDIDATE_SOURCES, (row) => prisma.candidateSource.upsert(byCode(row)));
+  for (const [i, source] of MORE_CANDIDATE_SOURCES.entries()) {
+    const row = { ...source, sortOrder: 61 + i };
+    await prisma.candidateSource.upsert(byCode(row));
+  }
+  await upsertMaster(DOMAINS, (row) => prisma.domain.upsert(byCode(row)));
+  await upsertMaster(DESIGNATIONS, (row) => prisma.designation.upsert(byCode(row)));
   await upsertMaster(INTERVIEW_TYPES, (row) => prisma.interviewType.upsert(byCode(row)));
   await upsertMaster(NON_JOINING_REASONS, (row) => prisma.nonJoiningReason.upsert(byCode(row)));
   await upsertMaster(CONTACT_METHODS, (row) => prisma.contactMethod.upsert(byCode(row)));
+  await prisma.nonJoiningReason.upsert({
+    where: { code: OLD_DATA_REASON.code },
+    update: {},
+    create: { ...OLD_DATA_REASON, sortOrder: 999, isActive: false },
+  });
+  await prisma.candidateSource.upsert({
+    where: { code: OLD_DATA_SOURCE.code },
+    update: {},
+    create: { ...OLD_DATA_SOURCE, sortOrder: 999, isActive: false },
+  });
   for (const [i, band] of EXPERIENCE_BANDS.entries()) {
     await prisma.experienceBand.upsert({
       where: { code: band.code },

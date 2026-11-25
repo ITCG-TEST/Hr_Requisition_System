@@ -135,6 +135,8 @@ enum FinalDecision {
   JOINED
   NOT_JOINED
   WITHDRAWN
+  /// Old records only: the spreadsheet says nothing.
+  NOT_RECORDED
 
   @@map("final_decision")
 }
@@ -176,10 +178,20 @@ enum ImportBatchStatus {
   @@map("import_batch_status")
 }
 
+/// HR's choice for an import row: new candidate, existing candidate, or leave out.
+enum ImportRowAction {
+  CREATE
+  LINK
+  SKIP
+
+  @@map("import_row_action")
+}
+
 enum VerificationStatus {
   PENDING
   APPROVED
   REJECTED
+  DUPLICATE_LINKED
 
   @@map("verification_status")
 }
@@ -188,6 +200,7 @@ enum VerificationDecision {
   APPROVED
   REJECTED
   EDITED
+  DUPLICATE_LINKED
 
   @@map("verification_decision")
 }
@@ -672,9 +685,11 @@ model Candidate {
   reasonForJobChange   String?         @map("reason_for_job_change")
   linkedinUrl          String?         @map("linkedin_url") @db.VarChar(300)
   sourceId             String          @map("source_id") @db.Uuid
-  receivedDate         DateTime        @map("received_date") @db.Date
+  /// Empty only for old records (origin IMPORT).
+  receivedDate         DateTime?       @map("received_date") @db.Date
   origin               CandidateOrigin @default(DIRECT)
   createdById          String          @map("created_by") @db.Uuid
+  version              Int             @default(1)
   createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -686,7 +701,7 @@ model Candidate {
   applications        CandidateRequisition[]
   referralsLinked     Referral[]
   documents           Document[]
-  importDuplicateRows ImportRecord[]         @relation("ImportPossibleDuplicate")
+  importDuplicateRows ImportRecord[]         @relation("ImportLinkCandidate")
   importResultRows    ImportRecord[]         @relation("ImportResultingCandidate")
 
   @@index([emailNormalized])
@@ -699,21 +714,23 @@ model Candidate {
 
 /// One "application": a candidate considered against one requisition.
 model CandidateRequisition {
-  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  candidateId      String        @map("candidate_id") @db.Uuid
-  requisitionId    String?       @map("requisition_id") @db.Uuid
-  isLegacy         Boolean       @default(false) @map("is_legacy")
-  legacyJobRole    String?       @map("legacy_job_role") @db.VarChar(150)
-  legacyRequestRef String?       @map("legacy_request_ref") @db.VarChar(50)
-  recruiterId      String?       @map("recruiter_id") @db.Uuid
-  sourceId         String?       @map("source_id") @db.Uuid
-  referralId       String?       @map("referral_id") @db.Uuid
-  importRecordId   String?       @unique @map("import_record_id") @db.Uuid
-  finalDecision    FinalDecision @default(IN_PROGRESS) @map("final_decision")
-  createdById      String        @map("created_by") @db.Uuid
-  version          Int           @default(1)
-  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                  String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  candidateId         String        @map("candidate_id") @db.Uuid
+  requisitionId       String?       @map("requisition_id") @db.Uuid
+  isLegacy            Boolean       @default(false) @map("is_legacy")
+  legacyJobRole       String?       @map("legacy_job_role") @db.VarChar(150)
+  legacyRequestRef    String?       @map("legacy_request_ref") @db.VarChar(50)
+  /// Old records: the recruiter may not be a user.
+  legacyRecruiterName String?       @map("legacy_recruiter_name") @db.VarChar(150)
+  recruiterId         String?       @map("recruiter_id") @db.Uuid
+  sourceId            String?       @map("source_id") @db.Uuid
+  referralId          String?       @map("referral_id") @db.Uuid
+  importRecordId      String?       @unique @map("import_record_id") @db.Uuid
+  finalDecision       FinalDecision @default(IN_PROGRESS) @map("final_decision")
+  createdById         String        @map("created_by") @db.Uuid
+  version             Int           @default(1)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   candidate    Candidate        @relation(fields: [candidateId], references: [id])
   requisition  Requisition?     @relation(fields: [requisitionId], references: [id])
@@ -759,6 +776,9 @@ model Interview {
   roundNumber              Int             @map("round_number")
   interviewTypeId          String?         @map("interview_type_id") @db.Uuid
   scheduledAt              DateTime?       @map("scheduled_at") @db.Timestamptz(6)
+  /// Old records: a date without a time, and perhaps no interviewer.
+  isLegacy                 Boolean         @default(false) @map("is_legacy")
+  timeUnknown              Boolean         @default(false) @map("time_unknown")
   interviewerId            String?         @map("interviewer_id") @db.Uuid
   externalInterviewerName  String?         @map("external_interviewer_name") @db.VarChar(150)
   externalInterviewerEmail String?         @map("external_interviewer_email") @db.VarChar(254)
@@ -804,6 +824,8 @@ model FollowUp {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   applicationId   String    @map("application_id") @db.Uuid
   contactedAt     DateTime  @map("contacted_at") @db.Timestamptz(6)
+  /// Old records: only the date is known.
+  timeUnknown     Boolean   @default(false) @map("time_unknown")
   contactedById   String?   @map("contacted_by") @db.Uuid
   contactedByName String?   @map("contacted_by_name") @db.VarChar(150)
   contactMethodId String?   @map("contact_method_id") @db.Uuid
@@ -844,6 +866,8 @@ model CandidateJoining {
   applicationId      String        @unique @map("application_id") @db.Uuid
   status             JoiningStatus
   joiningDate        DateTime?     @map("joining_date") @db.Date
+  /// Old records only: joined, but the date is not known.
+  dateUnknown        Boolean       @default(false) @map("date_unknown")
   nonJoiningReasonId String?       @map("non_joining_reason_id") @db.Uuid
   remarks            String?
   recordedById       String        @map("recorded_by") @db.Uuid
@@ -963,6 +987,7 @@ model ImportBatch {
   uploadedById     String            @map("uploaded_by") @db.Uuid
   confirmedById    String?           @map("confirmed_by") @db.Uuid
   confirmedAt      DateTime?         @map("confirmed_at") @db.Timestamptz(6)
+  version          Int               @default(1)
   createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -977,26 +1002,31 @@ model ImportBatch {
 }
 
 model ImportRecord {
-  id                           String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  batchId                      String             @map("batch_id") @db.Uuid
-  rowNumber                    Int                @map("row_number")
-  sourceData                   Json               @map("source_data")
-  mappedData                   Json?              @map("mapped_data")
-  validationErrors             Json?              @map("validation_errors")
-  possibleDuplicateCandidateId String?            @map("possible_duplicate_candidate_id") @db.Uuid
-  legacyRequestRef             String?            @map("legacy_request_ref") @db.VarChar(50)
-  verificationStatus           VerificationStatus @default(PENDING) @map("verification_status")
-  verifiedById                 String?            @map("verified_by") @db.Uuid
-  verifiedAt                   DateTime?          @map("verified_at") @db.Timestamptz(6)
-  verificationRemarks          String?            @map("verification_remarks")
-  resultingCandidateId         String?            @map("resulting_candidate_id") @db.Uuid
-  createdAt                    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt                    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                   String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  batchId              String             @map("batch_id") @db.Uuid
+  rowNumber            Int                @map("row_number")
+  sourceData           Json               @map("source_data")
+  mappedData           Json?              @map("mapped_data")
+  validationErrors     Json?              @map("validation_errors")
+  rowAction            ImportRowAction    @default(CREATE) @map("row_action")
+  /// The existing candidate HR chose (row_action LINK).
+  linkCandidateId      String?            @map("link_candidate_id") @db.Uuid
+  emailNormalized      String?            @map("email_normalized") @db.VarChar(254)
+  phoneNormalized      String?            @map("phone_normalized") @db.VarChar(20)
+  legacyRequestRef     String?            @map("legacy_request_ref") @db.VarChar(50)
+  verificationStatus   VerificationStatus @default(PENDING) @map("verification_status")
+  verifiedById         String?            @map("verified_by") @db.Uuid
+  verifiedAt           DateTime?          @map("verified_at") @db.Timestamptz(6)
+  verificationRemarks  String?            @map("verification_remarks")
+  resultingCandidateId String?            @map("resulting_candidate_id") @db.Uuid
+  version              Int                @default(1)
+  createdAt            DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  batch                      ImportBatch @relation(fields: [batchId], references: [id])
-  possibleDuplicateCandidate Candidate?  @relation("ImportPossibleDuplicate", fields: [possibleDuplicateCandidateId], references: [id])
-  verifiedBy                 User?       @relation(fields: [verifiedById], references: [id])
-  resultingCandidate         Candidate?  @relation("ImportResultingCandidate", fields: [resultingCandidateId], references: [id])
+  batch              ImportBatch @relation(fields: [batchId], references: [id])
+  linkCandidate      Candidate?  @relation("ImportLinkCandidate", fields: [linkCandidateId], references: [id], onDelete: Restrict)
+  verifiedBy         User?       @relation(fields: [verifiedById], references: [id])
+  resultingCandidate Candidate?  @relation("ImportResultingCandidate", fields: [resultingCandidateId], references: [id], onDelete: Restrict)
 
   resultingApplication CandidateRequisition?
   verificationHistory  ImportVerificationHistory[]
@@ -1004,6 +1034,8 @@ model ImportRecord {
   @@unique([batchId, rowNumber])
   @@index([batchId, verificationStatus])
   @@index([verificationStatus])
+  @@index([emailNormalized])
+  @@index([phoneNormalized])
   @@map("import_records")
 }
 
@@ -1012,6 +1044,8 @@ model ImportVerificationHistory {
   id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   importRecordId  String               @map("import_record_id") @db.Uuid
   decision        VerificationDecision
+  previousStatus  VerificationStatus   @map("previous_status")
+  newStatus       VerificationStatus   @map("new_status")
   changes         Json?
   remarks         String?
   actorId         String               @map("actor_id") @db.Uuid

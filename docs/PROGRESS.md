@@ -411,3 +411,20 @@ Checked against the current code and database. No code changed.
 
 [MODULE_2_RECRUITMENT_DATA.md](modules/MODULE_2_RECRUITMENT_DATA.md): permissions, screens, import and verification rules, API, nine database changes, build steps D1–D9 and questions L–O. No code. The SQL was tried on a throwaway copy of the test database (removed afterwards): 33 of 33 accept/refuse checks behaved as intended. Revised on 2026-11-25 after the owner sent the headers of the old Excel file (35 columns): interviews, screening, follow-up and final decision now become records.
 **Approval:** approved by owner on 2026-11-25 ("approved and continue"), with the recommendations for L and N.
+
+## D1 — Import database (Module 2) — ✅ Approved 2026-11-25
+
+**What was built:** migrations `20261125120000_module2_statuses` and `20261125120100_module2_import` (changes 1–9), the two "not recorded (old data)" choices (inactive), two settings, permission `candidate.export` (HR only; 23 permissions). No API or screens. **Decisions:** D-025.
+
+| Check                     | How                                                        | Result                                                                    |
+| ------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------- |
+| All tests                 | `pnpm test`                                                | ✅ 519 / 519 (408 API + 111 web)                                          |
+| Tests can fail            | 18 rules weakened one at a time                            | ✅ all 18 caught; restored                                                |
+| No drift                  | `prisma migrate diff` against the migrated test database   | ✅ no difference                                                          |
+| Backup                    | `pg_dump`, restored into a throwaway database and compared | ✅ identical; throwaway removed; backup kept outside the project          |
+| Development database      | fingerprint of every table before and after                | ✅ no existing row changed by the migration; seed added only the new rows |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`         | ✅                                                                        |
+
+**Backup:** `.hr-recruitment-backups` in the user profile (`hr_recruitment_before_D1_2026-11-25.dump`).
+**Review feedback (2026-11-25):** options instead of matching words. Added now: sources WhatsApp, Indeed and Facebook; domains Sales, Engineering, Finance, Human Resources, Operations; designations Executive, Senior Executive, Manager, Senior Manager, Director. Salaries are written `600000`, dates `25-11-2024`. Admin and HR managing the lists is planned as **D1A**.
+**Approval:** approved by owner on 2026-11-25. Committed. Salaries in the old file are monthly. The five names are not added as company departments for now.

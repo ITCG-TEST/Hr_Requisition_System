@@ -21,6 +21,7 @@ export const PERMISSIONS = [
   'requisition.publish',
   'candidate.manage',
   'candidate.view_confidential',
+  'candidate.export',
   'import.manage',
   'referral.manage',
   'report.view',

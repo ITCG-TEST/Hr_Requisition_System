@@ -58,7 +58,9 @@ describe('seeded system data', () => {
   });
 
   it('FR-CAN-025: default non-joining reasons', async () => {
-    expect(await column(`SELECT name v FROM non_joining_reasons ORDER BY sort_order`)).toEqual([
+    expect(
+      await column(`SELECT name v FROM non_joining_reasons WHERE is_active ORDER BY sort_order`),
+    ).toEqual([
       'Candidate Rejected Offer',
       'Accepted Another Offer',
       'Salary Expectation Mismatch',
@@ -69,15 +71,55 @@ describe('seeded system data', () => {
   });
 
   it('FR-CAN-005: candidate sources', async () => {
-    expect(await column(`SELECT name v FROM candidate_sources ORDER BY sort_order`)).toEqual([
+    expect(
+      await column(`SELECT name v FROM candidate_sources WHERE is_active ORDER BY sort_order`),
+    ).toEqual([
       'LinkedIn',
       'Naukri',
       'Employee Referral',
       'Company Website',
       'Walk-in',
       'Recruitment Agency',
+      'WhatsApp',
+      'Indeed',
+      'Facebook',
       'Other',
     ]);
+  });
+
+  it.each([
+    ['domains', ['Sales', 'Engineering', 'Finance', 'Human Resources', 'Operations']],
+    ['designations', ['Executive', 'Senior Executive', 'Manager', 'Senior Manager', 'Director']],
+  ])('the owner’s %s can be chosen', async (table, names) => {
+    const active = await column(`SELECT name v FROM ${table} WHERE is_active`);
+    expect(active).toEqual(expect.arrayContaining(names));
+  });
+
+  it('Module 2: "not recorded" choices for old records exist, but are not offered on new ones', async () => {
+    for (const table of ['non_joining_reasons', 'candidate_sources']) {
+      expect(
+        await column(
+          `SELECT name || ' ' || is_active v FROM ${table} WHERE code = 'NOT_RECORDED_OLD_DATA'`,
+        ),
+      ).toEqual([
+        table === 'candidate_sources'
+          ? 'Not recorded (old data) false'
+          : 'Reason not recorded (old data) false',
+      ]);
+    }
+  });
+
+  it('Module 2: only HR may import and export candidates', async () => {
+    for (const permission of ['candidate.export', 'import.manage', 'candidate.manage']) {
+      expect(
+        await column(
+          `SELECT r.code v FROM role_permissions rp
+             JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
+            WHERE r.is_system AND p.code = $1`,
+          [permission],
+        ),
+      ).toEqual(['HR']);
+    }
   });
 
   it('D-007: currency and timezone defaults are settings, not code', async () => {

@@ -320,7 +320,7 @@ describe('adding to recruitment', () => {
     });
     expect(a!.candidate.candidateNo).toMatch(/^CAN-\d{4}-\d{4}$/);
     expect(a!.candidate.totalExperienceYears?.toNumber()).toBe(2);
-    expect(a!.candidate.receivedDate.toISOString().slice(0, 10)).toBe('2026-11-21');
+    expect(a!.candidate.receivedDate!.toISOString().slice(0, 10)).toBe('2026-11-21');
     const band = await prisma.experienceBand.findUniqueOrThrow({
       where: { id: a!.candidate.experienceBandId! },
     });
