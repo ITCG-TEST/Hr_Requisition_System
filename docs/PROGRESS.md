@@ -406,3 +406,8 @@ Checked against the current code and database. No code changed.
 **Existing tests changed:** three expectations in `manager-workflow.test.ts`, because the requester now has the Cancel action.
 **Development database:** one new email template (`REQ_CANCELLED`) and two made-up cancelled requisitions, `HR-2026-0005` and `HR-2026-0006`.
 **Approval:** approved by owner on 2026-11-25 ("continue, approved"). Committed. **Owner answers for Module 2:** candidates are created only after HR has verified a row (J1); an old "not joined" without a reason is recorded as "Reason not recorded (old data)" (K).
+
+## Module 2 — plan (architecture and database proposal) — ✅ Approved 2026-11-25
+
+[MODULE_2_RECRUITMENT_DATA.md](modules/MODULE_2_RECRUITMENT_DATA.md): permissions, screens, import and verification rules, API, nine database changes, build steps D1–D9 and questions L–O. No code. The SQL was tried on a throwaway copy of the test database (removed afterwards): 33 of 33 accept/refuse checks behaved as intended. Revised on 2026-11-25 after the owner sent the headers of the old Excel file (35 columns): interviews, screening, follow-up and final decision now become records.
+**Approval:** approved by owner on 2026-11-25 ("approved and continue"), with the recommendations for L and N.

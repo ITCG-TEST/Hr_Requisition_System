@@ -1962,6 +1962,42 @@
       "reason": "Owner: 'continue, approved'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0131",
+      "date": "2026-11-25",
+      "level": "M2",
+      "type": "Docs",
+      "summary": "Module 2 architecture and database proposal.",
+      "details": "Six database changes, steps D1–D9, questions L–O. No code.",
+      "files": ["docs/modules/MODULE_2_RECRUITMENT_DATA.md", "docs/PROGRESS.md"],
+      "reason": "Plan before coding.",
+      "requestedBy": "Owner (agreed order)",
+      "verification": "SQL tried on a throwaway copy: 23/23 checks."
+    },
+    {
+      "id": "CHG-0132",
+      "date": "2026-11-25",
+      "level": "M2",
+      "type": "Docs",
+      "summary": "Module 2 plan revised for the real Excel columns.",
+      "details": "Mapping of 35 columns; repeated names kept by position; database changes 7–9 added.",
+      "files": ["docs/modules/MODULE_2_RECRUITMENT_DATA.md", "docs/PROGRESS.md"],
+      "reason": "Owner sent the column headers.",
+      "requestedBy": "Owner",
+      "verification": "SQL tried on a throwaway copy: 33/33 checks."
+    },
+    {
+      "id": "CHG-0133",
+      "date": "2026-11-25",
+      "level": "M2",
+      "type": "Docs",
+      "summary": "Module 2 plan approved and committed.",
+      "details": "Database changes 1–9; L and N answered.",
+      "files": ["docs/modules/MODULE_2_RECRUITMENT_DATA.md", "docs/PROGRESS.md"],
+      "reason": "Owner: 'approved and continue'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }
