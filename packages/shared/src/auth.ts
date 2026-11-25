@@ -28,6 +28,7 @@ export const PERMISSIONS = [
   'report.export',
   'admin.users',
   'admin.master_data',
+  'admin.recruitment_lists',
   'admin.settings',
   'admin.templates',
   'admin.manage_admins',

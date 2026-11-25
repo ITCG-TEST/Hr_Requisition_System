@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   FilePlus2,
   LayoutDashboard,
+  ListChecks,
   LogOut,
   Megaphone,
   Menu,
@@ -109,6 +110,17 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
         icon: Users,
         permission: 'referral.manage',
         badge: 'newReferrals',
+      },
+    ],
+  },
+  {
+    title: 'Settings',
+    items: [
+      {
+        to: '/lists',
+        label: 'Lists',
+        icon: ListChecks,
+        permission: 'admin.recruitment_lists',
       },
     ],
   },

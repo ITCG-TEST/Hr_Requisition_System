@@ -109,6 +109,16 @@ describe('seeded system data', () => {
     }
   });
 
+  it('D1A: HR gets the three lists, and no other administration', async () => {
+    expect(
+      await column(
+        `SELECT p.code v FROM role_permissions rp
+           JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
+          WHERE r.code = 'HR' AND p.code ~ '^(admin|audit)\\.'`,
+      ),
+    ).toEqual(['admin.recruitment_lists']);
+  });
+
   it('Module 2: only HR may import and export candidates', async () => {
     for (const permission of ['candidate.export', 'import.manage', 'candidate.manage']) {
       expect(

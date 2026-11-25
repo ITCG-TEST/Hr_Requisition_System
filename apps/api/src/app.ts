@@ -13,6 +13,7 @@
 import cors from 'cors';
 import express, { type Router } from 'express';
 import helmet from 'helmet';
+import { createListService } from './admin/list-service';
 import { attachAudit } from './audit/audit-log';
 import { authenticate } from './auth/authenticate';
 import type { VerifyEntraToken } from './auth/entra';
@@ -26,6 +27,7 @@ import { authConfigRouter, devUsersRouter, meRouter } from './routes/auth';
 import { healthRouter, type DatabaseCheck } from './routes/health';
 import { createHrReferralService } from './referrals/hr-referral-service';
 import { createReferralService } from './referrals/referral-service';
+import { listsRouter } from './routes/lists';
 import { hrReferralsRouter } from './routes/hr-referrals';
 import { opportunitiesRouter, referralsRouter } from './routes/referrals';
 import { requisitionsRouter } from './routes/requisitions';
@@ -93,6 +95,7 @@ export function createApp(deps: AppDeps) {
     hrReferralsRouter(createHrReferralService(prisma, deps.storage)),
   );
   app.use(`${API_PREFIX}/referrals`, referralsRouter(referrals, receiveResume(prisma)));
+  app.use(`${API_PREFIX}/lists`, listsRouter(createListService(prisma)));
   if (deps.protectedRoutes) app.use(API_PREFIX, deps.protectedRoutes);
 
   app.use(notFoundHandler);

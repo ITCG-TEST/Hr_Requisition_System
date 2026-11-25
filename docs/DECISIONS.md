@@ -343,6 +343,18 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-026 — Lists managed by HR and Admin (Module 2, D1A)
+
+**Date:** 2026-11-25 · **Status:** Approved by owner 2026-11-25
+
+- **Three lists only:** Sources, Departments / Domains, Designations. New permission `admin.recruitment_lists`; HR gets no other administration.
+- **Hide, never delete.** Renaming also changes the name shown on old records. At least one option stays visible.
+- "Employee Referral" can only be moved; the "not recorded (old data)" choices are not shown.
+- The same name in other capitals or spacing is refused. One change per list at a time; an out-of-date screen is refused.
+- The old file's salaries are monthly (owner). Stored as written with the period (database change 10, approved).
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

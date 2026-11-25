@@ -70,7 +70,7 @@ Employee and Manager: no access. Admin and Super Admin: none unless granted. Eve
 | Phone, email     | Both may be missing (row is marked for review). A wrong format must be corrected or cleared; the original stays                                                                                                                                                                                                                     |
 | Dates            | Day first: `25-11-2024` (also `25/11/2024`), real Excel dates and `2024-11-25`. Anything else is corrected or cleared, never guessed                                                                                                                                                                                                |
 | Request ID       | Linked only if exactly that requisition exists and HR approved it. Otherwise it is kept as text and the record is Historical; none is invented                                                                                                                                                                                      |
-| Salary           | Rupees **per month** (owner, 2026-11-25), written like `600000` (commas allowed). Not multiplied; how the period is stored is decided in D2                                                                                                                                                                                         |
+| Salary           | Rupees **per month**, plain numbers like `20000` (commas allowed; owner, 2026-11-25). Kept exactly as written. Below 1,000 or above 5,00,000 a month is marked for review; other text is corrected or cleared                                                                                                                       |
 | Formulas         | Only the saved value is read; nothing in the file is run                                                                                                                                                                                                                                                                            |
 | Duplicates       | Same phone or email as a candidate, a referral, or another row of any import. Looked up live, so several matches can be shown                                                                                                                                                                                                       |
 | Bad rows         | Kept with a clear message and row number. They can be corrected or skipped; a file is never half imported                                                                                                                                                                                                                           |
@@ -151,17 +151,18 @@ Export: at most 5,000 rows, no salaries, audited with the filters used; cells st
 
 Today: 0 import batches, 0 import rows, 0 joinings, and no interviews, screenings or follow-ups in the development database. No data can be lost. Two migrations, because a new status value cannot be used in the migration that adds it.
 
-| #   | Change                                                                                    | Why                                                                       |
-| --- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| 1   | Status and decision `DUPLICATE_LINKED`; new list `import_row_action` (CREATE, LINK, SKIP) | The brief's "Duplicate / Linked" and HR's choice per row                  |
-| 2   | `import_records`: choice, normalised phone and email, `version`, rules                    | Finding matches; two HR users; decision J enforced by the database        |
-| 3   | `import_verification_history`: previous and new status                                    | Asked for in the brief; missing today                                     |
-| 4   | `import_batches`: `version`; confirmed only with who and when                             | Two HR users; complete records                                            |
-| 5   | `candidates`: `version`; received date may be empty **for imported candidates only**      | Two HR users; an unknown date must not be invented                        |
-| 6   | `candidate_joinings`: `date_unknown`                                                      | An old "joined" without a date must not get an invented one               |
-| 7   | Old applications: recruiter as text; final decision `NOT_RECORDED` (old records only)     | Old recruiters may not be users; an empty decision is not \"in progress\" |
-| 8   | `interviews`: `is_legacy`, `time_unknown`; interviewer required only for new ones         | Old files have dates without times, and sometimes no interviewer          |
-| 9   | `follow_ups`: `time_unknown`                                                              | Old files have a date only                                                |
+| #   | Change                                                                                     | Why                                                                           |
+| --- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| 1   | Status and decision `DUPLICATE_LINKED`; new list `import_row_action` (CREATE, LINK, SKIP)  | The brief's "Duplicate / Linked" and HR's choice per row                      |
+| 2   | `import_records`: choice, normalised phone and email, `version`, rules                     | Finding matches; two HR users; decision J enforced by the database            |
+| 3   | `import_verification_history`: previous and new status                                     | Asked for in the brief; missing today                                         |
+| 4   | `import_batches`: `version`; confirmed only with who and when                              | Two HR users; complete records                                                |
+| 5   | `candidates`: `version`; received date may be empty **for imported candidates only**       | Two HR users; an unknown date must not be invented                            |
+| 6   | `candidate_joinings`: `date_unknown`                                                       | An old "joined" without a date must not get an invented one                   |
+| 7   | Old applications: recruiter as text; final decision `NOT_RECORDED` (old records only)      | Old recruiters may not be users; an empty decision is not \"in progress\"     |
+| 8   | `interviews`: `is_legacy`, `time_unknown`; interviewer required only for new ones          | Old files have dates without times, and sometimes no interviewer              |
+| 9   | `follow_ups`: `time_unknown`                                                               | Old files have a date only                                                    |
+| 10  | `candidates`: `salary_period` (month or year), required with a salary. Approved 2026-11-25 | A monthly amount must not be read as yearly; requisition budgets are per year |
 
 `possible_duplicate_candidate_id` becomes `link_candidate_id` (the candidate HR chose), because matches are looked up live.
 
@@ -239,6 +240,18 @@ ALTER TABLE "follow_ups" ADD COLUMN "time_unknown" BOOLEAN NOT NULL DEFAULT fals
 
 Tried on 2026-11-25 on a throwaway copy of the test database (removed afterwards): both parts applied, and 33 of 33 accept/refuse checks behaved as intended.
 
+Change 10 (approved 2026-11-25):
+
+```sql
+CREATE TYPE "salary_period" AS ENUM ('MONTH', 'YEAR');
+ALTER TABLE "candidates"
+  ADD COLUMN "salary_period" "salary_period",
+  ADD CONSTRAINT "candidates_salary_period_chk"
+    CHECK (("current_salary" IS NULL AND "expected_salary" IS NULL) OR "salary_period" IS NOT NULL);
+```
+
+Tried on 2026-11-25 on a temporary copy of the development database (removed afterwards): applied, and 7 of 7 checks behaved as intended.
+
 ## 9. Reading Excel safely
 
 The most used package (`xlsx`) is not kept up to date on npm, and `exceljs` has had no regular release since 2023. Proposal: `read-excel-file` for Excel and `csv-parse` for CSV, with exact versions. Before reading, the file's unpacked size and number of entries are limited, so a small file cannot unpack into an enormous one. Both packages are checked for known problems in step D2; if one fails, this comes back for a decision.
@@ -262,9 +275,9 @@ The most used package (`xlsx`) is not kept up to date on npm, and `exceljs` has 
 
 ## 11. Questions for the owner
 
-| #   | Question                                                 | Recommendation                                                                                                          |
-| --- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| L   | May the person who uploaded a file also verify its rows? | Yes, recorded. Otherwise two HR users are always needed                                                                 |
-| M   | Words, salaries and dates in the file                    | **Answered 2026-11-25:** dropdown lists (Admin and HR may add or remove options); salaries `600000`; dates `25-11-2024` |
-| N   | Who may export?                                          | HR, through the new permission; every export recorded; no salaries                                                      |
-| O   | How long are old records and uploaded files kept?        | Keep them for now; decide with your privacy or legal contact before real data is imported                               |
+| #   | Question                                                 | Recommendation                                                                                                                   |
+| --- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| L   | May the person who uploaded a file also verify its rows? | Yes, recorded. Otherwise two HR users are always needed                                                                          |
+| M   | Words, salaries and dates in the file                    | **Answered 2026-11-25:** dropdown lists (Admin and HR may add or remove options); salaries `20000` per month; dates `25-11-2024` |
+| N   | Who may export?                                          | HR, through the new permission; every export recorded; no salaries                                                               |
+| O   | How long are old records and uploaded files kept?        | Keep them for now; decide with your privacy or legal contact before real data is imported                                        |

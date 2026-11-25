@@ -73,6 +73,7 @@ const PERMISSIONS: Record<Permission, string> = {
   'report.export': 'Export reports to Excel',
   'admin.users': 'Manage users, departments, roles and reporting hierarchy',
   'admin.master_data': 'Manage master lists',
+  'admin.recruitment_lists': 'Manage the source, domain and designation lists',
   'admin.settings': 'Manage system and referral settings',
   'admin.templates': 'Manage email templates',
   'admin.manage_admins': 'Grant or remove the Admin and Super Admin roles',
@@ -100,13 +101,23 @@ const ROLE_PERMISSIONS: Record<(typeof ROLES)[number]['code'], Permission[]> = {
     'referral.manage',
     'report.view',
     'report.export',
+    // Asked for by the owner (D1A): HR and Admin manage these three lists.
+    'admin.recruitment_lists',
   ],
   // Deliberately NO approval / recruitment / candidate permissions (SEC-004).
-  ADMIN: ['admin.users', 'admin.master_data', 'admin.settings', 'admin.templates', 'audit.view'],
+  ADMIN: [
+    'admin.users',
+    'admin.master_data',
+    'admin.recruitment_lists',
+    'admin.settings',
+    'admin.templates',
+    'audit.view',
+  ],
   // Same limits as ADMIN (SEC-004): "super" means managing admins, NOT approving (D-017).
   SUPER_ADMIN: [
     'admin.users',
     'admin.master_data',
+    'admin.recruitment_lists',
     'admin.settings',
     'admin.templates',
     'admin.manage_admins',

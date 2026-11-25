@@ -2085,6 +2085,85 @@
       "reason": "Owner: 'approved, monthly salary, okay don't add now'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0140",
+      "date": "2026-11-25",
+      "level": "D1A",
+      "type": "Feature",
+      "summary": "Lists page and API: HR and Admin manage sources, domains and designations.",
+      "details": "Add, rename, hide, show, reorder; audited. New permission admin.recruitment_lists. No database structure change.",
+      "files": [
+        "apps/api/src/admin/list-service.ts",
+        "apps/api/src/routes/lists.ts",
+        "apps/api/src/app.ts",
+        "apps/api/prisma/seed.ts",
+        "packages/shared/src/lists.ts",
+        "packages/shared/src/auth.ts",
+        "packages/shared/src/index.ts",
+        "apps/web/src/pages/ListsPage.tsx",
+        "apps/web/src/App.tsx",
+        "apps/web/src/components/AppLayout.tsx"
+      ],
+      "reason": "Owner: options added or removed by Admin and HR.",
+      "requestedBy": "Owner",
+      "verification": "563/563 tests; flow in Edge; axe clean."
+    },
+    {
+      "id": "CHG-0141",
+      "date": "2026-11-25",
+      "level": "D1A",
+      "type": "Test",
+      "summary": "34 API and 10 web tests; 563 in total.",
+      "details": "Includes three real same-moment collisions.",
+      "files": [
+        "apps/api/test/admin/lists.test.ts",
+        "apps/api/test/db/seed.test.ts",
+        "apps/web/src/pages/lists.test.tsx"
+      ],
+      "reason": "Prove the rules.",
+      "requestedBy": "Owner (D1A plan)",
+      "verification": "22 deliberate breaks: all caught."
+    },
+    {
+      "id": "CHG-0142",
+      "date": "2026-11-25",
+      "level": "D1A",
+      "type": "Docs",
+      "summary": "D1A progress and D-026.",
+      "details": "Salary period noted as open for D2.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Accurate records.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0143",
+      "date": "2026-11-25",
+      "level": "D1A",
+      "type": "Docs",
+      "summary": "Salary format recorded; database change 10 proposed.",
+      "details": "20000 per month; salary period stored with the amount. Not built.",
+      "files": ["docs/modules/MODULE_2_RECRUITMENT_DATA.md", "docs/PROGRESS.md"],
+      "reason": "Owner answer.",
+      "requestedBy": "Owner",
+      "verification": "SQL tried on a temporary copy: 7/7 checks."
+    },
+    {
+      "id": "CHG-0144",
+      "date": "2026-11-25",
+      "level": "D1A",
+      "type": "Docs",
+      "summary": "D1A approved and committed; database change 10 approved.",
+      "details": "PROGRESS, D-026 and the Module 2 plan updated.",
+      "files": [
+        "docs/PROGRESS.md",
+        "docs/DECISIONS.md",
+        "docs/modules/MODULE_2_RECRUITMENT_DATA.md"
+      ],
+      "reason": "Owner: 'approved'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

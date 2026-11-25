@@ -428,3 +428,21 @@ Checked against the current code and database. No code changed.
 **Backup:** `.hr-recruitment-backups` in the user profile (`hr_recruitment_before_D1_2026-11-25.dump`).
 **Review feedback (2026-11-25):** options instead of matching words. Added now: sources WhatsApp, Indeed and Facebook; domains Sales, Engineering, Finance, Human Resources, Operations; designations Executive, Senior Executive, Manager, Senior Manager, Director. Salaries are written `600000`, dates `25-11-2024`. Admin and HR managing the lists is planned as **D1A**.
 **Approval:** approved by owner on 2026-11-25. Committed. Salaries in the old file are monthly. The five names are not added as company departments for now.
+
+## D1A — Lists managed by HR and Admin (Module 2) — ✅ Approved 2026-11-25
+
+**What was built:** a **Lists** page (Settings menu) and API for Sources, Departments / Domains and Designations: add, rename, hide, show, reorder. Permission `admin.recruitment_lists` for HR, Admin and Super Admin (24 permissions). No database structure change. **Decisions:** D-026.
+
+| Check                     | How                                                                | Result                                                         |
+| ------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------- |
+| All tests                 | `pnpm test`                                                        | ✅ 563 / 563 (442 API + 121 web)                               |
+| Tests can fail            | 22 protections broken one at a time                                | ✅ all 22 caught; restored                                     |
+| Same moment               | same name twice, rename against hide, two reorders                 | ✅ only the first counts                                       |
+| Real browser (Edge)       | add a duplicate, move, hide, show, rename form; put back as before | ✅ works; no sideways scrolling; no WCAG A/AA violations (axe) |
+| Roles                     | all five logins                                                    | ✅ HR, Admin, Super Admin only                                 |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`                 | ✅                                                             |
+
+**Found and fixed:** a new option could get a code the system itself uses, and then disappear or be locked.
+**Development database:** one permission and three role links added; lists and requisitions unchanged by the seed. Audit rows from the browser check.
+**Review feedback (2026-11-25):** salaries are plain numbers such as `20000`, per month. Database change 10 (salary period) proposed and tried on a temporary copy: 7 of 7 checks.
+**Approval:** D1A and database change 10 approved by owner on 2026-11-25 ("approved"). Committed.

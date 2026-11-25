@@ -19,3 +19,4 @@ export * from './recruitment';
 export * from './contact';
 export * from './referral';
 export * from './hr-referral';
+export * from './lists';
