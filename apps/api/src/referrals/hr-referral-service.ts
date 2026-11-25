@@ -1,7 +1,7 @@
 /**
  * HR's side of referrals (Module 3, R4): list, details with possible duplicates,
  * status, internal notes, linking a general referral to a requisition, resume.
- * Linking to candidates and processing into recruitment comes in R6.
+ * Linking to candidates and adding to recruitment: referral-processing.ts (R6).
  *
  * What the employee submitted, and who referred, is never changed here.
  * Nobody handles a referral they submitted themselves (D-021): another HR user must.
@@ -18,19 +18,24 @@ import {
   type HrReferral,
   type HrReferralDetail,
   type HrReferralQuery,
-  type MatchedOn,
   type Page,
   type RequisitionOption,
 } from '@hr/shared';
 import { auditData } from '../audit/audit-log';
+import { contactWhere, matchedOn, type Contact } from '../candidates/candidate-identity';
 import type { PrismaClient } from '../db/client';
 import type { Prisma } from '../generated/prisma/client';
 import { businessRule, conflict, forbidden, notFound } from '../lib/errors';
 import { queueEmail } from '../notifications/outbox';
 import { fieldError } from '../requisitions/requisition-service';
 import type { FileStorage } from '../storage/storage';
+import {
+  createReferralProcessing,
+  linkableWhere,
+  processBlocked,
+  STALE,
+} from './referral-processing';
 
-const STALE = 'This referral was changed by someone else. Please reload and try again.';
 /** Referrals that no longer count as "the same person is being considered". */
 const ENDED = ['REJECTED', 'WITHDRAWN'] as const;
 
@@ -43,28 +48,6 @@ const listInclude = {
   },
 } satisfies Prisma.ReferralInclude;
 type ListRow = Prisma.ReferralGetPayload<{ include: typeof listInclude }>;
-
-/** A requisition HR may link a referral to: approved and still recruiting. */
-const linkableWhere: Prisma.RequisitionWhereInput = {
-  managerStatus: 'APPROVED',
-  hrStatus: 'APPROVED',
-  recruitmentStatus: {
-    in: ['APPROVED_FOR_RECRUITMENT', 'IN_PROGRESS', 'PARTIALLY_FILLED', 'ON_HOLD'],
-  },
-};
-
-interface Contact {
-  emailNormalized: string | null;
-  phoneNormalized: string | null;
-}
-const contactWhere = (c: Contact) => [
-  ...(c.emailNormalized ? [{ emailNormalized: c.emailNormalized }] : []),
-  ...(c.phoneNormalized ? [{ phoneNormalized: c.phoneNormalized }] : []),
-];
-const matchedOn = (a: Contact, b: Contact): MatchedOn[] => [
-  ...(a.phoneNormalized && a.phoneNormalized === b.phoneNormalized ? ['phone' as const] : []),
-  ...(a.emailNormalized && a.emailNormalized === b.emailNormalized ? ['email' as const] : []),
-];
 
 export function createHrReferralService(prisma: PrismaClient, storage: FileStorage) {
   /** Which of these referrals match a candidate or another live referral. */
@@ -174,6 +157,16 @@ export function createHrReferralService(prisma: PrismaClient, storage: FileStora
       where: { id },
       include: {
         ...listInclude,
+        linkedCandidate: { select: { id: true, candidateNo: true, fullName: true } },
+        applications: {
+          select: {
+            createdAt: true,
+            candidate: { select: { candidateNo: true } },
+            requisition: { select: { requestNo: true } },
+          },
+          orderBy: { createdAt: 'asc' },
+          take: 1,
+        },
         preferredLocations: { select: { location: { select: { name: true } } } },
         statusHistory: {
           orderBy: { changedAt: 'asc' },
@@ -226,6 +219,9 @@ export function createHrReferralService(prisma: PrismaClient, storage: FileStora
     ]);
     const isOwn = r.referrerId === user.id;
     const nextStatuses = isOwn ? [] : nextReferralStatuses(r.status);
+    const seesCandidates = !isOwn && user.permissions.includes('candidate.manage');
+    const application = r.applications[0];
+    const changeable = nextStatuses.length > 0 && !application;
     const live = others.some((o) => !(ENDED as readonly string[]).includes(o.status));
 
     return {
@@ -252,7 +248,18 @@ export function createHrReferralService(prisma: PrismaClient, storage: FileStora
           }
         : null,
       nextStatuses,
-      canLinkRequisition: r.category === 'GENERAL' && nextStatuses.length > 0,
+      canLinkRequisition: r.category === 'GENERAL' && changeable,
+      linkedCandidate: seesCandidates ? r.linkedCandidate : null,
+      application:
+        seesCandidates && application
+          ? {
+              requestNo: application.requisition?.requestNo ?? null,
+              candidateNo: application.candidate.candidateNo,
+              addedAt: application.createdAt.toISOString(),
+            }
+          : null,
+      canProcess: seesCandidates && changeable,
+      processBlocked: seesCandidates && changeable ? await processBlocked(prisma, r) : null,
       // A referrer never sees HR's notes and remarks, even when they work in HR.
       history: r.statusHistory
         .filter((h) => !isOwn || h.visibleToReferrer)
@@ -397,6 +404,9 @@ export function createHrReferralService(prisma: PrismaClient, storage: FileStora
     if (r.linkedRequisitionId === input.requisitionId) {
       throw businessRule('Nothing to change.');
     }
+    if ((await prisma.candidateRequisition.count({ where: { referralId: id } })) > 0) {
+      throw conflict('This referral was already added to recruitment.');
+    }
     await prisma.$transaction(async (tx) => {
       let note = 'Link to requisition removed';
       if (input.requisitionId) {
@@ -472,7 +482,16 @@ export function createHrReferralService(prisma: PrismaClient, storage: FileStora
     return { content, fileName: doc.storedFileName, mimeType: doc.mimeType };
   }
 
-  return { list, requisitionOptions, detail, changeStatus, addNote, linkRequisition, resume };
+  return {
+    list,
+    requisitionOptions,
+    detail,
+    changeStatus,
+    addNote,
+    linkRequisition,
+    resume,
+    ...createReferralProcessing(prisma, { current, detail }),
+  };
 }
 
 export type HrReferralService = ReturnType<typeof createHrReferralService>;

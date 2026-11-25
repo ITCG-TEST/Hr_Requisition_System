@@ -55,6 +55,23 @@ export const linkRequisitionSchema = z.object({
   version,
 });
 
+export const linkCandidateSchema = z.object({
+  /** null removes the link. */
+  candidateId: z.uuid('Choose a candidate').nullable(),
+  version,
+});
+
+export const processReferralSchema = z.object({
+  /** The person has the same phone or email as a candidate, but is someone else. */
+  confirmNewPerson: z.boolean().default(false),
+  version,
+});
+
+/** Words to find a candidate by: at least two characters, so nobody lists everyone. */
+export const candidateSearchSchema = z.object({
+  search: z.string().trim().min(2, 'Type at least 2 characters').max(100),
+});
+
 export const hrReferralQuerySchema = z.object({
   search: z
     .string()
@@ -73,6 +90,13 @@ export type HrReferralQuery = z.output<typeof hrReferralQuerySchema>;
 
 export type MatchedOn = 'phone' | 'email';
 export type RequisitionOption = NamedRef;
+export interface CandidateOption {
+  id: string;
+  candidateNo: string;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+}
 
 export interface HrReferral {
   id: string;
@@ -105,6 +129,14 @@ export interface HrReferralDetail extends HrReferral {
   linkedRequisition: NamedRef | null;
   nextStatuses: ReferralStatus[];
   canLinkRequisition: boolean;
+  /** Candidate parts are only for someone with candidate.manage. */
+  linkedCandidate: { id: string; candidateNo: string; fullName: string } | null;
+  /** Set once the person was added to recruitment; the links are then fixed. */
+  application: { requestNo: string | null; candidateNo: string; addedAt: string } | null;
+  /** May link a candidate and (unless processBlocked) add to recruitment. */
+  canProcess: boolean;
+  /** Why it cannot be added to recruitment yet. */
+  processBlocked: string | null;
   history: {
     status: ReferralStatus;
     isNote: boolean;

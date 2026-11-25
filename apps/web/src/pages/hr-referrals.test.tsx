@@ -47,6 +47,10 @@ const referral: HrReferralDetail = {
   linkedRequisition: null,
   nextStatuses: ['HR_REVIEW', 'REJECTED', 'WITHDRAWN'],
   canLinkRequisition: true,
+  linkedCandidate: null,
+  application: null,
+  canProcess: false,
+  processBlocked: null,
   history: [
     {
       status: 'SUBMITTED',
@@ -386,6 +390,180 @@ describe('notes and links', () => {
       { requisitionId: Q, version: 3 },
       { requisitionId: null, version: 4 },
     ]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('recruitment', () => {
+  const C = '88888888-aaaa-4111-8111-111111111111';
+  const ready: HrReferralDetail = {
+    ...referral,
+    status: 'HR_REVIEW',
+    canProcess: true,
+    linkedRequisition: { id: Q, name: 'HR-2026-0004 · Data Analyst' },
+  };
+  const existing = {
+    id: C,
+    candidateNo: 'CAN-2026-0001',
+    fullName: 'A Kumar',
+    email: 'anil@example.com',
+    phone: null,
+  };
+  const linked = {
+    ...ready,
+    version: 4,
+    linkedCandidate: { id: C, candidateNo: 'CAN-2026-0001', fullName: 'A Kumar' },
+  };
+  const added = {
+    ...ready,
+    version: 4,
+    canProcess: false,
+    canLinkRequisition: false,
+    application: {
+      requestNo: 'HR-2026-0004',
+      candidateNo: 'CAN-2026-0002',
+      addedAt: '2026-11-24T07:00:00.000Z',
+    },
+  };
+  const PROCESS = `POST /referrals/manage/${R}/process`;
+  const LINK = `POST /referrals/manage/${R}/link-candidate`;
+
+  it('not shown when the server does not offer it', async () => {
+    openDetail({ ...ready, canProcess: false });
+    await screen.findByText('Handle this referral');
+    expect(screen.queryByRole('heading', { name: 'Recruitment' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add to recruitment' })).toBeNull();
+  });
+
+  it('says why it is not possible yet', async () => {
+    openDetail({ ...ready, processBlocked: 'Start the HR review first.' });
+    expect(
+      await screen.findByText('Not possible yet: Start the HR review first.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add to recruitment' })).toBeNull();
+  });
+
+  it('a new person: asks first, then shows where they were added', async () => {
+    const { sent, user } = openDetail(ready, { [PROCESS]: () => ok(added) });
+    await user.click(await screen.findByRole('button', { name: 'Add to recruitment' }));
+    expect(screen.getByText(/as a new candidate/)).toBeInTheDocument();
+    expect(sent()).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Yes, add' }));
+    expect(await screen.findByText('CAN-2026-0002')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add to recruitment' })).toBeNull();
+    expect(sent()).toEqual([
+      { path: `/referrals/manage/${R}/process`, body: { confirmNewPerson: false, version: 3 } },
+    ]);
+  });
+
+  it('a candidate matches: HR must use them, or confirm it is someone else', async () => {
+    const withMatch: HrReferralDetail = {
+      ...ready,
+      matches: { candidates: [{ ...existing, matchedOn: ['email'] }], referrals: [] },
+    };
+    const { sent, user } = openDetail(withMatch, { [PROCESS]: () => ok(added) });
+    await user.click(await screen.findByRole('button', { name: 'Add to recruitment' }));
+    const yes = screen.getByRole('button', { name: 'Yes, add' });
+    expect(yes).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: /different person/ }));
+    await user.click(yes);
+    await screen.findByText('CAN-2026-0002');
+    expect(sent().map((s) => s.body)).toEqual([{ confirmNewPerson: true, version: 3 }]);
+  });
+
+  it('a match that only the server knows of: warns, then asks to confirm', async () => {
+    let calls = 0;
+    const { sent, user } = openDetail(ready, {
+      [PROCESS]: () =>
+        ++calls === 1
+          ? fail(409, 'DUPLICATE_WARNING', 'A candidate already exists (CAN-2026-0009).')
+          : ok(added),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Add to recruitment' }));
+    await user.click(screen.getByRole('button', { name: 'Yes, add' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('CAN-2026-0009');
+    expect(screen.getByRole('button', { name: 'Yes, add' })).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: /different person/ }));
+    await user.click(screen.getByRole('button', { name: 'Yes, add' }));
+    await screen.findByText('CAN-2026-0002');
+    expect(sent().map((s) => (s.body as { confirmNewPerson: boolean }).confirmNewPerson)).toEqual([
+      false,
+      true,
+    ]);
+  });
+
+  it('uses the matching candidate, and can remove the link again', async () => {
+    const withMatch: HrReferralDetail = {
+      ...ready,
+      matches: { candidates: [{ ...existing, matchedOn: ['email'] }], referrals: [] },
+    };
+    const { sent, user } = openDetail(withMatch, {
+      [LINK]: ({ body }) =>
+        ok((body as { candidateId: string | null }).candidateId ? linked : withMatch),
+    });
+    await user.click(
+      await screen.findByRole('button', { name: 'Use this candidate: A Kumar, CAN-2026-0001' }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Add to recruitment' }));
+    expect(await screen.findByText(/as CAN-2026-0001/)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).toBeNull(); // no new person is made
+    await user.click(screen.getByRole('button', { name: 'Remove candidate link' }));
+    await screen.findByRole('button', { name: 'Use this candidate: A Kumar, CAN-2026-0001' });
+    expect(sent().map((s) => s.body)).toEqual([
+      { candidateId: C, version: 3 },
+      { candidateId: null, version: 4 },
+    ]);
+  });
+
+  it('finds another candidate; too short a search is not sent', async () => {
+    const searches: (string | null)[] = [];
+    const { user, sent } = openDetail(ready, {
+      'GET /referrals/manage/candidate-options': ({ url }) => {
+        searches.push(url.searchParams.get('search'));
+        return ok(searches.length === 1 ? [] : [existing]);
+      },
+      [LINK]: () => ok(linked),
+    });
+    const box = await screen.findByLabelText('Find a candidate');
+    await user.type(box, 'a{Enter}');
+    expect(await screen.findByText('Type at least 2 characters')).toBeInTheDocument();
+    expect(searches).toEqual([]);
+    await user.type(box, 'zz{Enter}');
+    expect(await screen.findByText('No candidate found.')).toBeInTheDocument();
+    await user.clear(box);
+    await user.type(box, 'A & K{Enter}');
+    await user.click(
+      await screen.findByRole('button', { name: 'Use this candidate: A Kumar, CAN-2026-0001' }),
+    );
+    expect(await screen.findByText('Remove candidate link')).toBeInTheDocument();
+    expect(searches).toEqual(['azz', 'A & K']);
+    expect(sent().map((s) => s.body)).toEqual([{ candidateId: C, version: 3 }]);
+  });
+
+  it('a search that finds only the match above says so', async () => {
+    const { user } = openDetail(
+      {
+        ...ready,
+        matches: { candidates: [{ ...existing, matchedOn: ['email'] }], referrals: [] },
+      },
+      { 'GET /referrals/manage/candidate-options': () => ok([existing]) },
+    );
+    await user.type(await screen.findByLabelText('Find a candidate'), 'kumar{Enter}');
+    expect(await screen.findByText('No other candidate found.')).toBeInTheDocument();
+  });
+
+  it('already added by someone else: the latest is shown', async () => {
+    let current: HrReferralDetail = ready;
+    const { user } = openDetail(ready, {
+      [`GET /referrals/manage/${R}`]: () => ok(current),
+      [PROCESS]: () => {
+        current = added;
+        return fail(409, 'CONFLICT', 'This referral was already added to recruitment.');
+      },
+    });
+    await user.click(await screen.findByRole('button', { name: 'Add to recruitment' }));
+    await user.click(screen.getByRole('button', { name: 'Yes, add' }));
+    expect(await screen.findByText('CAN-2026-0002')).toBeInTheDocument();
   });
 });
 

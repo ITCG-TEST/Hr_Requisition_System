@@ -1810,6 +1810,80 @@
       "reason": "Owner: 'continue'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0121",
+      "date": "2026-11-25",
+      "level": "R6",
+      "type": "Feature",
+      "summary": "API: link a referral to a candidate and add it to recruitment.",
+      "details": "New candidate with CAN number or an existing one; one application; duplicate warning; locks against two users at once. No database change.",
+      "files": [
+        "apps/api/src/referrals/referral-processing.ts",
+        "apps/api/src/candidates/candidate-identity.ts",
+        "apps/api/src/referrals/hr-referral-service.ts",
+        "apps/api/src/routes/hr-referrals.ts",
+        "apps/api/src/requisitions/request-number.ts",
+        "packages/shared/src/hr-referral.ts"
+      ],
+      "reason": "Module 3 step R6.",
+      "requestedBy": "Owner (R6 plan)",
+      "verification": "347/347 API tests."
+    },
+    {
+      "id": "CHG-0122",
+      "date": "2026-11-25",
+      "level": "R6",
+      "type": "Feature",
+      "summary": "Recruitment box on the referral page.",
+      "details": "Use a matching candidate, find one, or add as a new candidate; asks first.",
+      "files": [
+        "apps/web/src/components/ReferralRecruitmentPanel.tsx",
+        "apps/web/src/pages/HrReferralDetailPage.tsx",
+        "apps/web/src/lib/format.ts"
+      ],
+      "reason": "Module 3 step R6.",
+      "requestedBy": "Owner (R6 plan)",
+      "verification": "105/105 web tests; full flow in Edge; axe clean."
+    },
+    {
+      "id": "CHG-0123",
+      "date": "2026-11-25",
+      "level": "R6",
+      "type": "Test",
+      "summary": "29 API and 9 web tests; 452 in total.",
+      "details": "Includes four real same-moment collisions.",
+      "files": [
+        "apps/api/test/referrals/referral-processing.test.ts",
+        "apps/web/src/pages/hr-referrals.test.tsx"
+      ],
+      "reason": "Prove the rules.",
+      "requestedBy": "Owner (R6 plan)",
+      "verification": "26 deliberate breaks: all caught."
+    },
+    {
+      "id": "CHG-0124",
+      "date": "2026-11-25",
+      "level": "R6",
+      "type": "Docs",
+      "summary": "R6 progress and D-023.",
+      "details": "Sample REF-2026-0004 / CAN-2026-0001 recorded.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md", "docs/modules/MODULE_3_REFERRALS.md"],
+      "reason": "Accurate records.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0125",
+      "date": "2026-11-25",
+      "level": "R6",
+      "type": "Docs",
+      "summary": "R6 approved and committed; Module 3 complete.",
+      "details": "PROGRESS.md and D-023 updated.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Owner: 'continue'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

@@ -7,6 +7,7 @@ import type {
   HiringType,
   HrStatus,
   ManagerStatus,
+  MatchedOn,
   RecruitmentStatus,
   ReferralCategory,
   ReferralStatus,
@@ -79,6 +80,10 @@ export const REFERRAL_STATUS_TONE: Record<ReferralStatus, Tone> = {
   REJECTED: 'danger',
   WITHDRAWN: 'neutral',
 };
+
+/** Why someone may be the same person: "Same phone number and email". */
+export const matchText = (on: MatchedOn[]) =>
+  `Same ${on.map((m) => (m === 'phone' ? 'phone number' : 'email')).join(' and ')}`;
 
 export const EVENT_LABEL: Record<string, string> = {
   SUBMITTED: 'Raised and sent to manager',

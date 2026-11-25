@@ -370,3 +370,21 @@ Checked against the current code and database. No code changed.
 **Not included:** linking to candidates and processing into recruitment (R6); sending the emails (Level 11); virus scanning.
 **Development database:** sample referral `REF-2026-0003` (made-up person, rejected), from the browser check.
 **Approval:** approved by owner on 2026-11-24 ("continue"). Committed.
+
+## R6 — From referral to recruitment (Module 3) — ✅ Approved 2026-11-25
+
+**What was built:** HR links a referral to an existing candidate (matches or search), or lets the system make a new candidate, and adds that person to the requisition as one application. A Recruitment box on the referral page. No database change. **Decisions:** D-023.
+
+| Check                     | How                                                                                                                | Result                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| All tests                 | `pnpm test`                                                                                                        | ✅ 452 / 452 (347 API + 105 web)                          |
+| Tests can fail            | 26 protections broken one at a time                                                                                | ✅ all 26 caught; restored                                |
+| Same moment               | four real collisions (same referral, same new person, same candidate and requisition, requisition being cancelled) | ✅ never two applications or an unwanted second candidate |
+| Real browser (Edge)       | refer, review, link, search, add to recruitment                                                                    | ✅ works; the employee saw no candidate or request number |
+| Looks and accessibility   | match, search, linked, not possible yet, added; desktop and phone                                                  | ✅ no sideways scrolling; no WCAG A/AA violations (axe)   |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`                                                                 | ✅                                                        |
+
+**Found and fixed:** a same-moment test passed for the wrong reason (the duplicate warning, not the lock).
+**Not included:** candidate pages, interviews and decisions; filled positions when someone joins (they come with the candidate work).
+**Development database:** `REF-2026-0004` and candidate `CAN-2026-0001` on HR-2026-0004 (made-up person), from the browser check.
+**Approval:** approved by owner on 2026-11-25 ("continue"). Committed. **Module 3 is complete.** Next: the requester's Cancel button.

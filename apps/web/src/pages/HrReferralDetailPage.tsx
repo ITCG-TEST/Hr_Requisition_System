@@ -2,22 +2,22 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router';
-import type { HrReferralDetail, MatchedOn } from '@hr/shared';
+import type { HrReferralDetail } from '@hr/shared';
 import { HrReferralPanel } from '../components/HrReferralPanel';
+import { ReferralRecruitmentPanel } from '../components/ReferralRecruitmentPanel';
 import { Button } from '../components/ui/button';
 import { Alert, Badge, Card, Spinner } from '../components/ui/display';
 import { api, ApiError, download } from '../lib/api';
 import {
   formatDateTime,
   formatDay,
+  matchText,
   REFERRAL_CATEGORY_LABEL,
   REFERRAL_STATUS_LABEL,
   REFERRAL_STATUS_TONE,
 } from '../lib/format';
 import { NotFoundPage } from './StatusPages';
 
-const matchText = (on: MatchedOn[]) =>
-  `Same ${on.map((m) => (m === 'phone' ? 'phone number' : 'email')).join(' and ')}`;
 const size = (bytes: number) =>
   bytes < 1024 * 1024
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
@@ -183,7 +183,8 @@ export function HrReferralDetailPage() {
 
         <div className="flex min-w-0 flex-col gap-6">
           {/* Starts fresh when moving to another referral. */}
-          {r.isOwn ? null : <HrReferralPanel key={r.id} referral={r} />}
+          {r.isOwn ? null : <HrReferralPanel key={`handle-${r.id}`} referral={r} />}
+          {r.isOwn ? null : <ReferralRecruitmentPanel key={`recruit-${r.id}`} referral={r} />}
 
           <Card className="flex flex-col gap-4 p-6">
             <h2 className="text-lg font-semibold">History</h2>

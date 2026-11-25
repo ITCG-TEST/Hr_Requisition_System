@@ -59,6 +59,7 @@ An opening is listed only when: manager and HR approved, `IN_PROGRESS` or `PARTI
 | `GET /referrals/manage`, `/manage/:id`        | HR list and detail with possible duplicates |
 | `POST /referrals/manage/:id/status`           | HR changes status                           |
 | `POST /referrals/manage/:id/notes`            | HR adds an internal note                    |
+| `GET /referrals/manage/candidate-options`     | Find a candidate to link                    |
 | `GET /referrals/manage/requisition-options`   | Requisitions HR can link to                 |
 | `POST /referrals/manage/:id/link-candidate`   | HR links an existing candidate              |
 | `POST /referrals/manage/:id/link-requisition` | HR links to an approved requisition         |

@@ -307,6 +307,20 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-023 — From referral to recruitment (Module 3, R6)
+
+**Date:** 2026-11-25 · **Status:** Approved by owner 2026-11-25
+
+- **HR decides, nothing is automatic.** A referral can be added once it is under HR review (or later) and has an approved requisition that is still recruiting. Needs `referral.manage` and `candidate.manage`; not for one's own referral.
+- **Same person:** a candidate with the same phone or email causes a warning. HR uses that candidate or confirms that it is someone else. An existing candidate is never changed or merged.
+- **Once only, and fixed:** afterwards the candidate and requisition links cannot change. One candidate can be on one requisition only once.
+- **The referrer stays on record:** the application keeps the referral, with source Employee Referral. Received date = the day of the referral.
+- **The resume is not copied;** it stays with the referral (a document has one owner).
+- **The employee sees none of this;** they see the referral status only.
+- **Referral and application statuses are separate.** With the candidate work, HR is asked at that moment whether rejecting or withdrawing a referral also ends its application (owner approved the recommendation).
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

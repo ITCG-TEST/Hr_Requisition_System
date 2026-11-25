@@ -8,10 +8,14 @@
  *   POST /referrals/manage/:id/status           change status (emails the referrer)
  *   POST /referrals/manage/:id/notes            internal note
  *   POST /referrals/manage/:id/link-requisition general referrals only; null removes it
+ * These also need candidate.manage (R6):
+ *   GET  /referrals/manage/candidate-options    find a candidate to link
+ *   POST /referrals/manage/:id/link-candidate   null removes it
+ *   POST /referrals/manage/:id/process          add to recruitment
  */
 import { Router, type Request } from 'express';
 import { z } from 'zod';
-import { hrReferralQuerySchema } from '@hr/shared';
+import { candidateSearchSchema, hrReferralQuerySchema } from '@hr/shared';
 import { currentUser, requirePermission } from '../auth/require-permission';
 import { notFound } from '../lib/errors';
 import type { HrReferralService } from '../referrals/hr-referral-service';
@@ -32,6 +36,10 @@ export function hrReferralsRouter(service: HrReferralService): Router {
   });
   router.get('/requisition-options', async (_req, res) => {
     res.json({ data: await service.requisitionOptions() });
+  });
+  router.get('/candidate-options', requirePermission('candidate.manage'), async (req, res) => {
+    const { search } = candidateSearchSchema.parse(req.query);
+    res.json({ data: await service.candidateOptions(search) });
   });
   router.get('/:id', async (req, res) => {
     res.json({ data: await service.detail(currentUser(req), id(req)) });
@@ -55,6 +63,12 @@ export function hrReferralsRouter(service: HrReferralService): Router {
   });
   router.post('/:id/link-requisition', async (req, res) => {
     res.json({ data: await service.linkRequisition(req, currentUser(req), id(req), req.body) });
+  });
+  router.post('/:id/link-candidate', requirePermission('candidate.manage'), async (req, res) => {
+    res.json({ data: await service.linkCandidate(req, currentUser(req), id(req), req.body) });
+  });
+  router.post('/:id/process', requirePermission('candidate.manage'), async (req, res) => {
+    res.json({ data: await service.process(req, currentUser(req), id(req), req.body) });
   });
   return router;
 }
