@@ -245,6 +245,17 @@ describe('candidates', () => {
       'received_date',
     );
   }
+  for (const salary of ['current_salary', 'expected_salary']) {
+    accept(`a ${salary} per month`, C, (s) =>
+      candidateColumns(s.f, { [salary]: 20000, salary_period: 'MONTH' }),
+    );
+    refuse(
+      `a ${salary} without saying per month or per year`,
+      C,
+      (s) => candidateColumns(s.f, { [salary]: 20000 }),
+      'salary_period',
+    );
+  }
   refuse('version 0', C, (s) => candidateColumns(s.f, { version: 0 }), 'version_positive');
 });
 

@@ -446,3 +446,23 @@ Checked against the current code and database. No code changed.
 **Development database:** one permission and three role links added; lists and requisitions unchanged by the seed. Audit rows from the browser check.
 **Review feedback (2026-11-25):** salaries are plain numbers such as `20000`, per month. Database change 10 (salary period) proposed and tried on a temporary copy: 7 of 7 checks.
 **Approval:** D1A and database change 10 approved by owner on 2026-11-25 ("approved"). Committed.
+
+## D2 — Reading and checking old files (Module 2) — ✅ Approved 2026-11-27
+
+**What was built (API only):** upload one `.xlsx` or `.csv` file; the sheets, the heading row and all 35 columns of the company's file are suggested; HR chooses; every row is checked and kept with its problems; possible duplicates are found; HR's choice for an unknown word is remembered for later files. Database change 10 (salary per month or year). Nothing becomes a candidate. **Decisions:** D-027.
+
+| Check                     | How                                                         | Result                                                                 |
+| ------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------- |
+| All tests                 | `pnpm test`                                                 | ✅ 676 / 676 (555 API + 121 web)                                       |
+| Tests can fail            | 35 protections broken one at a time                         | ✅ all 35 caught (7 only after the tests were made stronger); restored |
+| 5,000 rows                | check, then every list                                      | ✅ checked in seconds; each list under half a second                   |
+| Other people don't wait   | a full file is read in a separate worker                    | ✅ the server was never blocked for long (was 1–3 s)                   |
+| Real server               | a made-up file with title rows, hidden sheet and mistakes   | ✅ heading row and 35 columns found; problems named; employee refused  |
+| Development database      | backup restored and compared; fingerprints before and after | ✅ no existing row changed                                             |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`          | ✅                                                                     |
+
+**Found and fixed:** reading a file blocked the whole server for 1–3 seconds; listing rows of a large file took up to 20 seconds (the duplicate check ran for every row of every page); referrals with the same submission moment were listed inconsistently with "oldest first" (from R4).
+**Test environment:** on this computer a local connection is now and then lost for 19 seconds under heavy load (Norton AntiVirus is active; little free memory). The code itself answered in milliseconds every time. The 5,000-row test therefore calls the service directly; tests now share one server per file on 127.0.0.1; the same-moment test helper reads PostgreSQL's live lock list (the old one could wait forever). Nothing in your security settings or other projects was changed.
+**New packages (exact versions):** `read-excel-file` 9.3.14, `csv-parse` 7.0.3, `fflate` 0.8.3. `pnpm audit` reports no problem in them; it reports one known problem inside Prisma's own command-line tool (`effect`, through `prisma`), which was there before.
+**Development database:** change 10 applied; one made-up import (`Old recruitment data (made up).xlsx`, 3 rows) from the server check. Backup `hr_recruitment_before_D2_2026-11-26.dump` in `.hr-recruitment-backups`.
+**Approval:** approved by owner on 2026-11-27 ("continue"). Committed.

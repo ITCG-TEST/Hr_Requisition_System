@@ -355,6 +355,20 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-027 — Reading and checking old files (Module 2, D2)
+
+**Date:** 2026-11-26 · **Status:** Approved by owner 2026-11-27
+
+- **Access:** `import.manage` **and** `candidate.view_confidential`, because the files contain salaries.
+- **Files:** the content decides the type. Macro files, old `.xls` and password-protected files are refused, as are XML type declarations. Unpacking is limited (2,000 parts, 30 MB each, 50 MB in all). A file is read in a separate worker (60 s, 768 MB, two at a time). Not a virus scan.
+- **The original row is kept by column position** with its heading, because headings repeat.
+- **Never guessed:** day-first dates only (`25-11-2024`); plain amounts only (`20000`, `20,000`, `₹ 20,000`); "6 LPA" is an error. Unusual monthly salaries (below 1,000 or above 5,00,000) are marked for review. An empty final decision is "Not recorded".
+- **Words:** matched to the lists ignoring capitals and spaces, plus common ways to write the fixed words (e.g. "Shortlisted" = Selected, "fail" = Rejected). Unknown words wait for HR; earlier choices are only suggested.
+- **Checking again** replaces the earlier check, until the import is confirmed (D3).
+- **Possible duplicates:** same phone or email as a candidate, a live referral, or a row of another import that is not cancelled, rejected or skipped.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

@@ -20,6 +20,7 @@ import type { VerifyEntraToken } from './auth/entra';
 import { createUserStore } from './auth/user-store';
 import type { Env } from './config/env';
 import type { PrismaClient } from './db/client';
+import { createImportService } from './imports/import-service';
 import { errorHandler, notFoundHandler } from './http/error-handler';
 import { requestLogging } from './http/request-logging';
 import type { Logger } from './lib/logger';
@@ -27,6 +28,7 @@ import { authConfigRouter, devUsersRouter, meRouter } from './routes/auth';
 import { healthRouter, type DatabaseCheck } from './routes/health';
 import { createHrReferralService } from './referrals/hr-referral-service';
 import { createReferralService } from './referrals/referral-service';
+import { importsRouter } from './routes/imports';
 import { listsRouter } from './routes/lists';
 import { hrReferralsRouter } from './routes/hr-referrals';
 import { opportunitiesRouter, referralsRouter } from './routes/referrals';
@@ -96,6 +98,10 @@ export function createApp(deps: AppDeps) {
   );
   app.use(`${API_PREFIX}/referrals`, referralsRouter(referrals, receiveResume(prisma)));
   app.use(`${API_PREFIX}/lists`, listsRouter(createListService(prisma)));
+  app.use(
+    `${API_PREFIX}/imports`,
+    importsRouter(createImportService(prisma, deps.storage), prisma),
+  );
   if (deps.protectedRoutes) app.use(API_PREFIX, deps.protectedRoutes);
 
   app.use(notFoundHandler);

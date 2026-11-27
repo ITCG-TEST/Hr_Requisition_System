@@ -1,5 +1,6 @@
 /** Helpers for HTTP tests: build the app in memory and capture its log lines. */
 import { mkdtempSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Writable } from 'node:stream';
@@ -61,7 +62,12 @@ export function buildTestApp(options: TestAppOptions = {}) {
     ...(options.extraRoutes ? { extraRoutes: options.extraRoutes } : {}),
     ...(options.protectedRoutes ? { protectedRoutes: options.protectedRoutes } : {}),
   });
-  return { app, logs, rawLogs: () => raw.join('') };
+  // One server per test file, on 127.0.0.1 only. Supertest's own server listens on every
+  // address of a random port; on Windows that port can also be held for 127.0.0.1 by
+  // another program (WSL / Docker forwarding), and a request then hung for 19 seconds.
+  const server = createServer(app).listen(0, '127.0.0.1');
+  afterAll(() => new Promise<void>((done) => server.close(() => done())));
+  return { app: server, logs, rawLogs: () => raw.join('') };
 }
 
 /** pino level numbers */

@@ -36,6 +36,25 @@ export async function loadCompanySettings(prisma: PrismaClient): Promise<Company
   };
 }
 
+export interface ImportSettings {
+  maxUploadMb: number;
+  maxRows: number;
+}
+
+export async function loadImportSettings(prisma: PrismaClient): Promise<ImportSettings> {
+  const rows = await prisma.systemSetting.findMany({
+    where: { key: { in: ['import.max_upload_mb', 'import.max_rows'] } },
+  });
+  const number = (key: string, fallback: number, max: number) => {
+    const value = rows.find((r) => r.key === key)?.value;
+    return typeof value === 'number' && value > 0 ? Math.min(value, max) : fallback;
+  };
+  return {
+    maxUploadMb: number('import.max_upload_mb', 10, 25),
+    maxRows: number('import.max_rows', 5000, 20_000),
+  };
+}
+
 export interface ReferralSettings {
   enabled: boolean;
   consentText: string;

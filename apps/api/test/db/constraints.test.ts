@@ -74,7 +74,7 @@ async function application(
 
 // -----------------------------------------------------------------------------
 describe('schema shape (matches approved design)', () => {
-  it('has 40 tables, 23 enums, 8 append-only triggers and pg_trgm', async () => {
+  it('has 40 tables, 24 enums, 8 append-only triggers and pg_trgm', async () => {
     const q = async (sql: string) => Number((await pool.query<{ n: string }>(sql)).rows[0]?.n);
     expect(
       await q(`SELECT count(*) n FROM information_schema.tables
@@ -83,7 +83,7 @@ describe('schema shape (matches approved design)', () => {
     expect(
       await q(`SELECT count(*) n FROM pg_type t JOIN pg_namespace ns ON ns.oid = t.typnamespace
                WHERE ns.nspname = 'public' AND t.typtype = 'e'`),
-    ).toBe(23);
+    ).toBe(24);
     expect(await q(`SELECT count(*) n FROM pg_trigger WHERE tgname LIKE '%_append_only'`)).toBe(8);
     expect(await q(`SELECT count(*) n FROM pg_extension WHERE extname = 'pg_trgm'`)).toBe(1);
   });

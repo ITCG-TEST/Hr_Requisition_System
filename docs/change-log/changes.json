@@ -2164,6 +2164,108 @@
       "reason": "Owner: 'approved'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0145",
+      "date": "2026-11-26",
+      "level": "D2",
+      "type": "Feature",
+      "summary": "Database change 10: salary per month or per year.",
+      "details": "Required with a salary. No existing row changed.",
+      "files": [
+        "apps/api/prisma/migrations/20261125180000_salary_period/migration.sql",
+        "apps/api/prisma/schema.prisma"
+      ],
+      "reason": "Owner: salaries in the old file are monthly.",
+      "requestedBy": "Owner",
+      "verification": "Backup restored and compared; fingerprints before and after."
+    },
+    {
+      "id": "CHG-0146",
+      "date": "2026-11-26",
+      "level": "D2",
+      "type": "Feature",
+      "summary": "Import API: upload, columns, mapping, row checks, duplicates.",
+      "details": "Safe file reading in a separate worker; nothing becomes a candidate. New packages read-excel-file 9.3.14, csv-parse 7.0.3, fflate 0.8.3.",
+      "files": [
+        "apps/api/src/imports/read-worker.mjs",
+        "apps/api/src/imports/read-file.ts",
+        "apps/api/src/imports/suggest-columns.ts",
+        "apps/api/src/imports/check-row.ts",
+        "apps/api/src/imports/import-service.ts",
+        "apps/api/src/routes/imports.ts",
+        "apps/api/src/storage/import-upload.ts",
+        "apps/api/src/storage/resume-upload.ts",
+        "apps/api/src/lib/settings.ts",
+        "apps/api/src/app.ts",
+        "packages/shared/src/import.ts",
+        "packages/shared/src/index.ts",
+        "apps/api/package.json",
+        "pnpm-lock.yaml"
+      ],
+      "reason": "Module 2 step D2.",
+      "requestedBy": "Owner (approved plan)",
+      "verification": "Real server check with a made-up file."
+    },
+    {
+      "id": "CHG-0147",
+      "date": "2026-11-26",
+      "level": "D2",
+      "type": "Fix",
+      "summary": "Referrals with the same moment are listed consistently.",
+      "details": "\"Oldest first\" now also reverses the tie-break.",
+      "files": ["apps/api/src/referrals/hr-referral-service.ts"],
+      "reason": "Found by a test.",
+      "requestedBy": "Claude (technical)",
+      "verification": "Test passes."
+    },
+    {
+      "id": "CHG-0148",
+      "date": "2026-11-26",
+      "level": "D2",
+      "type": "Test",
+      "summary": "Import tests; test helpers more reliable on this computer.",
+      "details": "One server per test file on 127.0.0.1; live lock list for same-moment tests; 5,000-row test calls the service directly.",
+      "files": [
+        "apps/api/test/imports/make-xlsx.ts",
+        "apps/api/test/imports/read-file.test.ts",
+        "apps/api/test/imports/check-row.test.ts",
+        "apps/api/test/imports/imports-api.test.ts",
+        "apps/api/test/http/helpers.ts",
+        "apps/api/test/db/module2.test.ts",
+        "apps/api/test/db/constraints.test.ts",
+        "apps/api/test/admin/lists.test.ts",
+        "apps/api/test/referrals/hr-referrals.test.ts",
+        "apps/api/test/referrals/referral-processing.test.ts",
+        "apps/api/test/requisitions/cancel.test.ts"
+      ],
+      "reason": "Prove the rules.",
+      "requestedBy": "Owner (approved plan)",
+      "verification": "35 deliberate breaks: all caught."
+    },
+    {
+      "id": "CHG-0149",
+      "date": "2026-11-26",
+      "level": "D2",
+      "type": "Docs",
+      "summary": "D2 progress and D-027.",
+      "details": "Test environment note recorded.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Accurate records.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0150",
+      "date": "2026-11-27",
+      "level": "D2",
+      "type": "Docs",
+      "summary": "D2 approved and committed.",
+      "details": "PROGRESS and D-027 updated.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Owner: 'continue'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

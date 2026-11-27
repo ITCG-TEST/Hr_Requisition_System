@@ -107,6 +107,7 @@ const candidate = (contact: { email?: string; phone?: string }) =>
       phone: contact.phone ?? null,
       phoneNormalized: contact.phone ? `91${contact.phone}` : null,
       expectedSalary: 987654,
+      salaryPeriod: 'YEAR',
       sourceId: ids.source,
       receivedDate: new Date('2026-01-01'),
       createdById: ids.hr,
@@ -417,8 +418,7 @@ describe('status', () => {
           for (let waiting = 0; waiting < bodies.length;) {
             await new Promise((done) => setTimeout(done, 50));
             const [row] = await tx.$queryRaw<{ n: number }[]>`
-            SELECT count(*)::int AS n FROM pg_stat_activity
-            WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+            SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted`;
             waiting = row?.n ?? 0;
           }
           return { pending };

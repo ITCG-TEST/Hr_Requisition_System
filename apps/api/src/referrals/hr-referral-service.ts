@@ -112,11 +112,12 @@ export function createHrReferralService(prisma: PrismaClient, storage: FileStora
           }
         : {}),
     };
+    const direction = query.sort === 'oldest' ? 'asc' : 'desc';
     const [rows, total] = await Promise.all([
       prisma.referral.findMany({
         where,
         include: listInclude,
-        orderBy: [{ createdAt: query.sort === 'oldest' ? 'asc' : 'desc' }, { referralNo: 'desc' }],
+        orderBy: [{ createdAt: direction }, { referralNo: direction }],
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),

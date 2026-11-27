@@ -29,6 +29,19 @@ export function detectDocument(content: Buffer): { extension: string; mimeType: 
   return null;
 }
 
+/** Browsers send the name as UTF-8 bytes; keep only the last part, no control characters. */
+export function cleanFileName(name: string): string {
+  return (
+    Buffer.from(name, 'latin1')
+      .toString('utf8')
+      .split(/[\\/]/)
+      .pop()!
+      // eslint-disable-next-line no-control-regex -- removing control characters is the point
+      .replace(/[\u0000-\u001f\u007f]/g, '')
+      .slice(-255)
+  );
+}
+
 export interface CheckedResume {
   content: Buffer;
   originalName: string;
@@ -43,15 +56,7 @@ export function checkResume(
   const refuse = (message: string) => fieldError([{ path: 'resume', message }]);
   if (!file || file.size === 0) throw refuse('Please attach the resume');
 
-  // Browsers send the name as UTF-8 bytes; keep only the last part, no control characters.
-  const originalName =
-    Buffer.from(file.originalname, 'latin1')
-      .toString('utf8')
-      .split(/[\\/]/)
-      .pop()!
-      // eslint-disable-next-line no-control-regex -- removing control characters is the point
-      .replace(/[\u0000-\u001f\u007f]/g, '')
-      .slice(-255) || 'resume';
+  const originalName = cleanFileName(file.originalname) || 'resume';
 
   const type = detectDocument(file.buffer);
   if (!type || !allowedTypes.includes(type.mimeType)) {

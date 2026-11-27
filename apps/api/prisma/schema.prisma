@@ -97,6 +97,14 @@ enum CandidateOrigin {
   @@map("candidate_origin")
 }
 
+/// What a salary amount covers.
+enum SalaryPeriod {
+  MONTH
+  YEAR
+
+  @@map("salary_period")
+}
+
 enum ScreeningStatus {
   PENDING
   SELECTED
@@ -681,6 +689,8 @@ model Candidate {
   currentSalary        Decimal?        @map("current_salary") @db.Decimal(14, 2)
   expectedSalary       Decimal?        @map("expected_salary") @db.Decimal(14, 2)
   salaryCurrency       String          @default("INR") @map("salary_currency") @db.Char(3)
+  /// Required with a salary.
+  salaryPeriod         SalaryPeriod?   @map("salary_period")
   noticePeriodDays     Int?            @map("notice_period_days")
   reasonForJobChange   String?         @map("reason_for_job_change")
   linkedinUrl          String?         @map("linkedin_url") @db.VarChar(300)

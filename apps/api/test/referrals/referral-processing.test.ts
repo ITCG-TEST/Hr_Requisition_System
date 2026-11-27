@@ -111,6 +111,7 @@ const candidate = (c: { emailNormalized?: string | null; phoneNormalized?: strin
       emailNormalized: c.emailNormalized ?? null,
       phoneNormalized: c.phoneNormalized ?? null,
       expectedSalary: 987654,
+      salaryPeriod: 'YEAR',
       sourceId: ids.linkedIn,
       receivedDate: new Date('2026-01-01'),
       createdById: ids.hr,
@@ -144,8 +145,7 @@ async function collide(
       for (let waiting = 0; waiting < calls.length;) {
         await new Promise((done) => setTimeout(done, 50));
         const [row] = await tx.$queryRaw<{ n: number }[]>`
-          SELECT count(*)::int AS n FROM pg_stat_activity
-          WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+          SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted`;
         waiting = row?.n ?? 0;
       }
       return { pending: pending_ };
