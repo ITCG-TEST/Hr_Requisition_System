@@ -369,6 +369,19 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-028 — Correcting, deciding, confirming (Module 2, D3)
+
+**Date:** 2026-11-27 · **Status:** Approved by owner 2026-11-27
+
+- **Corrections** are kept beside the original row and checked by the same rules. The verification history records each one with old and new value; the audit log records only which fields changed.
+- **Decisions:** new person, link to an existing candidate (needs `candidate.manage`; the candidate is never changed), or leave out (kept for the record, not counted).
+- **Confirm** needs: no row with a problem, and a decision for every possible duplicate ("new person" counts). Confirming creates no candidate (decision J).
+- **Check again** after corrections only when HR says so; rows with history are updated in place, never deleted.
+- **Cancel** only before confirming; the reason is in the audit log (no database column, to avoid a database change). After confirming, rows are rejected one by one in verification.
+- **One change to an import at a time**, so the numbers on it stay right and nothing deadlocks.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

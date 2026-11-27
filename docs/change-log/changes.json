@@ -2266,6 +2266,72 @@
       "reason": "Owner: 'continue'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0151",
+      "date": "2026-11-27",
+      "level": "D3",
+      "type": "Feature",
+      "summary": "Import API: one row, corrections, decisions, confirm, cancel, history, file download.",
+      "details": "No candidate is created; no database change.",
+      "files": [
+        "apps/api/src/imports/import-review.ts",
+        "apps/api/src/imports/import-service.ts",
+        "apps/api/src/routes/imports.ts",
+        "apps/api/src/app.ts",
+        "packages/shared/src/import.ts"
+      ],
+      "reason": "Module 2 step D3.",
+      "requestedBy": "Owner (approved plan)",
+      "verification": "Real server check: corrected, left out, confirmed."
+    },
+    {
+      "id": "CHG-0152",
+      "date": "2026-11-27",
+      "level": "D3",
+      "type": "Fix",
+      "summary": "Check again after corrections; two people correcting at once.",
+      "details": "Rows with history are updated in place; changes to one import take turns (a shared lock deadlocked).",
+      "files": ["apps/api/src/imports/import-service.ts", "apps/api/src/imports/import-review.ts"],
+      "reason": "Found by tests.",
+      "requestedBy": "Claude (technical)",
+      "verification": "Tests for both; the old lock fails them."
+    },
+    {
+      "id": "CHG-0153",
+      "date": "2026-11-27",
+      "level": "D3",
+      "type": "Test",
+      "summary": "33 tests for D3; 709 in total.",
+      "details": "Includes three same-moment tests.",
+      "files": ["apps/api/test/imports/imports-review.test.ts"],
+      "reason": "Prove the rules.",
+      "requestedBy": "Owner (approved plan)",
+      "verification": "28 deliberate breaks: all caught."
+    },
+    {
+      "id": "CHG-0154",
+      "date": "2026-11-27",
+      "level": "D3",
+      "type": "Docs",
+      "summary": "D3 progress and D-028.",
+      "details": "",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Accurate records.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0155",
+      "date": "2026-11-27",
+      "level": "D3",
+      "type": "Docs",
+      "summary": "D3 approved and committed.",
+      "details": "PROGRESS and D-028 updated.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Owner: 'continue, approved'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

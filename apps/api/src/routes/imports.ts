@@ -6,13 +6,21 @@
  *   GET  /imports/:id           the import and its numbers
  *   GET  /imports/:id/columns   sheets, headings, samples, suggested columns
  *   PUT  /imports/:id/mapping   choose sheet, heading row, columns, words; checks every row
- *   GET  /imports/:id/rows      checked rows (all, valid, errors, review, duplicates)
+ *   GET  /imports/:id/rows      checked rows (all, valid, errors, review, duplicates, skipped)
+ * D3:
+ *   GET   /imports                    history of imports
+ *   GET   /imports/:id/rows/:rowId    one row with its possible duplicates
+ *   PATCH /imports/:id/rows/:rowId    correct; new / link (needs candidate.manage) / leave out
+ *   POST  /imports/:id/confirm        rows go to verification; no candidate is created yet
+ *   POST  /imports/:id/cancel         before confirming
+ *   GET   /imports/:id/file           the uploaded file (audited)
  */
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { IMPORT_ROW_FILTERS } from '@hr/shared';
 import { currentUser, requirePermission } from '../auth/require-permission';
 import type { PrismaClient } from '../db/client';
+import type { ImportReview } from '../imports/import-review';
 import type { ImportService } from '../imports/import-service';
 import { notFound } from '../lib/errors';
 import { receiveImport, uploadedImport } from '../storage/import-upload';
@@ -33,13 +41,32 @@ function id(req: Request) {
   return parsed.data;
 }
 
-export function importsRouter(service: ImportService, prisma: PrismaClient): Router {
+const historyQuery = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+function rowId(req: Request) {
+  const parsed = z.uuid().safeParse(req.params['rowId']);
+  if (!parsed.success) throw notFound('Row not found');
+  return parsed.data;
+}
+
+export function importsRouter(
+  service: ImportService,
+  review: ImportReview,
+  prisma: PrismaClient,
+): Router {
   const router = Router();
   router.use(requirePermission('import.manage'), requirePermission('candidate.view_confidential'));
 
   router.post('/', receiveImport(prisma), async (req, res) => {
     const batch = await service.upload(req, currentUser(req), uploadedImport(req));
     res.status(201).location(`/api/v1/imports/${batch.id}`).json({ data: batch });
+  });
+  router.get('/', async (req, res) => {
+    const { page, pageSize } = historyQuery.parse(req.query);
+    res.json({ data: await review.history(page, pageSize) });
   });
   router.get('/:id', async (req, res) => {
     res.json({ data: await service.get(id(req)) });
@@ -53,6 +80,29 @@ export function importsRouter(service: ImportService, prisma: PrismaClient): Rou
   router.get('/:id/rows', async (req, res) => {
     const { filter, page, pageSize } = rowsQuery.parse(req.query);
     res.json({ data: await service.rows(id(req), filter, page, pageSize) });
+  });
+  router.get('/:id/rows/:rowId', async (req, res) => {
+    res.json({ data: await review.row(currentUser(req), id(req), rowId(req)) });
+  });
+  router.patch('/:id/rows/:rowId', async (req, res) => {
+    res.json({ data: await review.change(req, currentUser(req), id(req), rowId(req), req.body) });
+  });
+  router.post('/:id/confirm', async (req, res) => {
+    res.json({ data: await review.confirm(req, currentUser(req), id(req), req.body) });
+  });
+  router.post('/:id/cancel', async (req, res) => {
+    res.json({ data: await review.cancel(req, id(req), req.body) });
+  });
+  router.get('/:id/file', async (req, res) => {
+    const file = await review.file(req, id(req));
+    res.set({
+      'Content-Type': file.mimeType,
+      // Always saved, never opened inside the site; the name is plain a–z0–9 (D-008).
+      'Content-Disposition': `attachment; filename="${file.fileName}"`,
+      'Content-Security-Policy': "sandbox; default-src 'none'",
+      'Cache-Control': 'private, no-store',
+    });
+    res.send(file.content);
   });
   return router;
 }

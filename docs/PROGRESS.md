@@ -466,3 +466,19 @@ Checked against the current code and database. No code changed.
 **New packages (exact versions):** `read-excel-file` 9.3.14, `csv-parse` 7.0.3, `fflate` 0.8.3. `pnpm audit` reports no problem in them; it reports one known problem inside Prisma's own command-line tool (`effect`, through `prisma`), which was there before.
 **Development database:** change 10 applied; one made-up import (`Old recruitment data (made up).xlsx`, 3 rows) from the server check. Backup `hr_recruitment_before_D2_2026-11-26.dump` in `.hr-recruitment-backups`.
 **Approval:** approved by owner on 2026-11-27 ("continue"). Committed.
+
+## D3 — Correcting, deciding, confirming (Module 2) — ✅ Approved 2026-11-27
+
+**What was built (API only):** one row with its possible duplicates; corrections (checked again by the same rules; the original row is never changed; every correction kept with old and new value); new / link to an existing candidate / leave out; confirm (refused while a row has a problem or a possible duplicate has no decision; rows then wait for verification, no candidate is created); cancel (reason in the audit log); history of imports; download of the original file (audited). No database change. **Decisions:** D-028.
+
+| Check                     | How                                                         | Result                                                                                    |
+| ------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| All tests                 | `pnpm test`                                                 | ✅ 709 / 709 (588 API + 121 web)                                                          |
+| Tests can fail            | 28 protections broken one at a time                         | ✅ all caught (one only after a new test); restored                                       |
+| Same moment               | same row, different rows, confirm while correcting          | ✅ one wins / both saved / never confirmed with a problem left                            |
+| Real server               | the made-up import: correct one row, leave one out, confirm | ✅ confirmed with 2 rows waiting for verification; employee refused; no candidate created |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`          | ✅                                                                                        |
+
+**Found and fixed:** "check again" crashed once a row had corrections (its history can never be deleted): such rows are now updated in place. Two people correcting rows of one import at the same moment could **deadlock** (one got an error): changes to one import now take turns.
+**Development database:** the made-up import is confirmed (2 rows waiting for verification, 1 left out). No candidate was created.
+**Approval:** approved by owner on 2026-11-27 ("continue, approved"). Committed.

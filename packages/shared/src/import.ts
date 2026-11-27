@@ -98,6 +98,8 @@ export const importMappingSchema = z
     columns: z.record(z.string().regex(/^\d{1,3}$/), z.enum(IMPORT_FIELDS)),
     salaryPeriod: z.enum(SALARY_PERIODS).default('MONTH'),
     words: z.partialRecord(z.enum(WORD_FIELDS), words).default({}),
+    /** Checking again throws away corrections and choices made on single rows. */
+    discardRowChanges: z.boolean().default(false),
   })
   .superRefine((input, ctx) => {
     const fields = Object.values(input.columns);
@@ -120,7 +122,14 @@ export const importMappingSchema = z
   });
 export type ImportMapping = z.output<typeof importMappingSchema>;
 
-export const IMPORT_ROW_FILTERS = ['all', 'valid', 'errors', 'review', 'duplicates'] as const;
+export const IMPORT_ROW_FILTERS = [
+  'all',
+  'valid',
+  'errors',
+  'review',
+  'duplicates',
+  'skipped',
+] as const;
 export type ImportRowFilter = (typeof IMPORT_ROW_FILTERS)[number];
 
 /** error: must be corrected (or the row left out). review: HR should look. */
@@ -193,6 +202,14 @@ export interface ImportBatch {
   validRows: number;
   errorRows: number;
   duplicateRows: number;
+  /** Left out by HR. */
+  skippedRows: number;
+  importedRows: number;
+  confirmedBy: string | null;
+  confirmedAt: string | null;
+  cancelReason: string | null;
+  /** After confirming: where the rows are in verification (D4). */
+  verification: Record<'PENDING' | 'APPROVED' | 'DUPLICATE_LINKED' | 'REJECTED', number>;
   /** The same file was uploaded before. */
   sameFileAs: { id: string; fileName: string; uploadedBy: string; uploadedAt: string }[];
 }
@@ -244,4 +261,63 @@ export interface ImportRow {
   mapped: MappedRow;
   issues: ImportIssue[];
   possibleDuplicate: boolean;
+  /** CREATE = a new candidate; LINK = the existing candidate below; SKIP = left out. */
+  action: ImportRowAction;
+  linkCandidate: { id: string; candidateNo: string; fullName: string } | null;
+  /** HR's corrections, by field; the original row stays as it was. null = emptied. */
+  corrections: Partial<Record<ImportField, string | null>>;
+  /** HR has looked at this row's possible duplicates and chosen. */
+  decided: boolean;
+}
+
+export const IMPORT_ROW_ACTIONS = ['CREATE', 'LINK', 'SKIP'] as const;
+export type ImportRowAction = (typeof IMPORT_ROW_ACTIONS)[number];
+
+/** PATCH /api/v1/imports/:id/rows/:rowId */
+export const importRowChangeSchema = z
+  .object({
+    version: z.number().int().positive(),
+    /** All corrections of the row (replaces the earlier ones). */
+    corrections: z
+      .partialRecord(z.enum(IMPORT_FIELDS), z.string().max(2000, 'This is too long').nullable())
+      .optional(),
+    action: z.enum(IMPORT_ROW_ACTIONS).optional(),
+    linkCandidateId: z.uuid('Choose a candidate').optional(),
+  })
+  .superRefine((input, ctx) => {
+    if (input.corrections === undefined && input.action === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['action'], message: 'Nothing to change' });
+    }
+    if ((input.action === 'LINK') !== (input.linkCandidateId !== undefined)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['linkCandidateId'],
+        message: 'Choose a candidate to link, and only when linking',
+      });
+    }
+  });
+export type ImportRowChange = z.input<typeof importRowChangeSchema>;
+
+export const importConfirmSchema = z.object({ version: z.number().int().positive() });
+export const importCancelSchema = z.object({
+  version: z.number().int().positive(),
+  reason: z.string().trim().max(500).optional(),
+});
+
+export interface ImportMatch {
+  kind: 'candidate' | 'referral' | 'import';
+  id: string;
+  /** CAN-…, REF-… or the file name and row. */
+  reference: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  status: string | null;
+  matchedOn: ('phone' | 'email')[];
+}
+
+/** GET /api/v1/imports/:id/rows/:rowId */
+export interface ImportRowDetail extends ImportRow {
+  /** Only what the viewer may see: candidates need candidate.manage, referrals referral.manage. */
+  matches: ImportMatch[];
 }

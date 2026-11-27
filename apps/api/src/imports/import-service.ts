@@ -1,7 +1,7 @@
 /**
- * Importing old files, first half (Module 2, D2): upload, choose columns, check rows.
- * Nothing becomes a candidate here; rows stay in the import area until HR confirms
- * (D3) and verifies (D4) them.
+ * Importing old files (Module 2): upload, choose columns, check rows (D2); correct rows,
+ * decide on duplicates, confirm or cancel, history (D3). Nothing becomes a candidate
+ * here: rows stay in the import area until HR verifies them (D4, decision J).
  */
 import { createHash, randomUUID } from 'node:crypto';
 import type { Request } from 'express';
@@ -16,6 +16,7 @@ import {
   type ImportBatch,
   type ImportCell,
   type ImportCheckResult,
+  type ImportField,
   type ImportColumns,
   type ImportIssue,
   type ImportMapping,
@@ -63,14 +64,17 @@ const storedName = (original: string) =>
     .replace(/[^a-z0-9]/g, '')
     .slice(0, 60) || 'file';
 
-const batchInclude = { uploadedBy: { select: { fullName: true } } } as const;
-type BatchRow = Prisma.ImportBatchGetPayload<{ include: typeof batchInclude }>;
+const batchInclude = {
+  uploadedBy: { select: { fullName: true } },
+  confirmedBy: { select: { fullName: true } },
+} as const;
+export type BatchRow = Prisma.ImportBatchGetPayload<{ include: typeof batchInclude }>;
 
 /**
  * Same phone or email as a candidate, a live referral, or another row waiting to be
  * imported. One condition per column, so that each can use its index (an OR cannot).
  */
-const sameIn = (column: 'email_normalized' | 'phone_normalized') => {
+export const sameIn = (column: 'email_normalized' | 'phone_normalized') => {
   const c = Prisma.raw(column);
   return Prisma.sql`
   EXISTS (SELECT 1 FROM candidates c WHERE c.${c} = r.${c})
@@ -80,12 +84,30 @@ const sameIn = (column: 'email_normalized' | 'phone_normalized') => {
               WHERE o.${c} = r.${c} AND o.id <> r.id AND b.status <> 'CANCELLED'
                 AND o.verification_status <> 'REJECTED' AND o.row_action <> 'SKIP')`;
 };
-const duplicateSql = Prisma.sql`(${sameIn('email_normalized')} OR ${sameIn('phone_normalized')})`;
-const hasIssue = (severity: ImportIssue['severity']) =>
+export const duplicateSql = Prisma.sql`(${sameIn('email_normalized')} OR ${sameIn('phone_normalized')})`;
+export const hasIssue = (severity: ImportIssue['severity']) =>
   Prisma.sql`r.validation_errors @> ${JSON.stringify([{ severity }])}::jsonb`;
 
 export function createImportService(prisma: PrismaClient, storage: FileStorage) {
   async function toBatch(b: BatchRow): Promise<ImportBatch> {
+    const [skippedRows, byStatus, cancel] = await Promise.all([
+      prisma.importRecord.count({ where: { batchId: b.id, rowAction: 'SKIP' } }),
+      prisma.importRecord.groupBy({
+        by: ['verificationStatus'],
+        where: { batchId: b.id, rowAction: { not: 'SKIP' } },
+        _count: true,
+      }),
+      b.status === 'CANCELLED'
+        ? prisma.auditLog.findFirst({
+            where: { entityId: b.id, action: 'import.cancelled' },
+            orderBy: { occurredAt: 'desc' },
+          })
+        : null,
+    ]);
+    const count = (status: string) =>
+      b.status === 'IMPORTED'
+        ? (byStatus.find((x) => x.verificationStatus === status)?._count ?? 0)
+        : 0;
     const same = await prisma.importBatch.findMany({
       where: { fileSha256: b.fileSha256, id: { not: b.id }, status: { not: 'CANCELLED' } },
       include: batchInclude,
@@ -106,6 +128,18 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
       validRows: b.validRows,
       errorRows: b.errorRows,
       duplicateRows: b.duplicateRows,
+      skippedRows,
+      importedRows: b.importedRows,
+      confirmedBy: b.confirmedBy?.fullName ?? null,
+      confirmedAt: b.confirmedAt?.toISOString() ?? null,
+      cancelReason:
+        ((cancel?.changes as { reason?: string } | null | undefined)?.reason ?? null) || null,
+      verification: {
+        PENDING: count('PENDING'),
+        APPROVED: count('APPROVED'),
+        DUPLICATE_LINKED: count('DUPLICATE_LINKED'),
+        REJECTED: count('REJECTED'),
+      },
       sameFileAs: same.map((s) => ({
         id: s.id,
         fileName: s.originalFileName,
@@ -190,7 +224,7 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
   }
 
   /** The stored file, only if it is still exactly what was uploaded. */
-  async function readStored(req: Request, batch: BatchRow): Promise<ReadFile> {
+  async function readStoredContent(req: Request, batch: BatchRow) {
     const doc = await prisma.document.findFirst({
       where: { importBatchId: batch.id, documentType: 'IMPORT_FILE', deletedAt: null },
     });
@@ -208,6 +242,11 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
       });
       throw conflict('This file was changed after it was uploaded. Please upload it again.');
     }
+    return { content, doc };
+  }
+
+  async function readStored(req: Request, batch: BatchRow): Promise<ReadFile> {
+    const { content } = await readStoredContent(req, batch);
     try {
       return await readImportFile(content, batch.originalFileName);
     } catch (err) {
@@ -310,6 +349,14 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
     return found;
   }
 
+  async function approvedRequests() {
+    const rows = await prisma.requisition.findMany({
+      where: { managerStatus: 'APPROVED', hrStatus: 'APPROVED' },
+      select: { requestNo: true },
+    });
+    return new Set(rows.map((r) => r.requestNo.toUpperCase()));
+  }
+
   // -------------------------------------------------------------------------
   async function setMapping(req: Request, id: string, body: unknown): Promise<ImportCheckResult> {
     const input = importMappingSchema.parse(body);
@@ -318,6 +365,19 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
       throw conflict('This import is finished and can no longer be changed.');
     }
     if (batch.version !== input.version) throw conflict(STALE);
+    if (!input.discardRowChanges) {
+      const [changed] = await prisma.$queryRaw<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM import_records r
+         WHERE r.batch_id = ${id}::uuid
+           AND (r.row_action <> 'CREATE' OR r.mapped_data ? 'corrections' OR r.mapped_data ? 'decided')`;
+      if (changed?.n) {
+        throw new AppError(
+          409,
+          'CONFLICT',
+          `${changed.n} ${changed.n === 1 ? 'row was' : 'rows were'} corrected or decided on. Checking again throws that away.`,
+        );
+      }
+    }
 
     const [file, lists, settings, company] = await Promise.all([
       readStored(req, batch),
@@ -343,14 +403,7 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
       ]);
     }
 
-    const knownRequests = new Set(
-      (
-        await prisma.requisition.findMany({
-          where: { managerStatus: 'APPROVED', hrStatus: 'APPROVED' },
-          select: { requestNo: true },
-        })
-      ).map((r) => r.requestNo.toUpperCase()),
-    );
+    const knownRequests = await approvedRequests();
     const today = companyDate(new Date(), company.timeZone);
     const checked: (CheckedRow & { rowNumber: number; cells: ImportCell[] })[] = [];
     for (const { rowNumber, cells } of rows) {
@@ -387,27 +440,76 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
         },
       });
       if (updated.count === 0) throw conflict(STALE);
-      // Nothing was confirmed yet: checking again replaces the earlier check.
-      await tx.importRecord.deleteMany({ where: { batchId: id } });
-      for (let i = 0; i < checked.length; i += 500) {
+      // Nothing was confirmed yet: checking again replaces the earlier check. A row with a
+      // history of corrections keeps its history (which can never be deleted): it is
+      // updated in place, and the history records that it was checked again.
+      const withHistory = await tx.importRecord.findMany({
+        where: { batchId: id, verificationHistory: { some: {} } },
+        select: { id: true, rowNumber: true, mappedData: true },
+      });
+      await tx.importRecord.deleteMany({
+        where: { batchId: id, id: { notIn: withHistory.map((r) => r.id) } },
+      });
+      const data = (r: (typeof checked)[number]) => ({
+        sourceData: sourceCells(r.cells, headers) as unknown as Prisma.InputJsonArray,
+        mappedData: r.mapped as unknown as Prisma.InputJsonObject,
+        validationErrors: r.issues as unknown as Prisma.InputJsonArray,
+        legacyRequestRef: r.mapped.requestId,
+        emailNormalized: r.emailNormalized,
+        phoneNormalized: r.phoneNormalized,
+      });
+      for (const kept of withHistory) {
+        const again = checked.find((r) => r.rowNumber === kept.rowNumber);
+        await tx.importRecord.update({
+          where: { id: kept.id },
+          data: again
+            ? {
+                ...data(again),
+                rowAction: 'CREATE',
+                linkCandidateId: null,
+                version: { increment: 1 },
+              }
+            : {
+                // Not below the headings any more: left out, but kept for the record.
+                rowAction: 'SKIP',
+                linkCandidateId: null,
+                mappedData: {
+                  ...(kept.mappedData as Prisma.JsonObject),
+                  corrections: undefined,
+                  decided: true,
+                } as Prisma.InputJsonObject,
+                validationErrors: [
+                  {
+                    field: 'fullName',
+                    severity: 'review',
+                    message: 'Not part of the rows any more after checking again',
+                  },
+                ] as Prisma.InputJsonArray,
+                version: { increment: 1 },
+              },
+        });
+        await tx.importVerificationHistory.create({
+          data: {
+            importRecordId: kept.id,
+            decision: 'EDITED',
+            previousStatus: 'PENDING',
+            newStatus: 'PENDING',
+            actorId: req.user!.id,
+            changes: { checkedAgain: true, correctionsDiscarded: true },
+          },
+        });
+      }
+      const fresh = checked.filter((r) => !withHistory.some((k) => k.rowNumber === r.rowNumber));
+      for (let i = 0; i < fresh.length; i += 500) {
         await tx.importRecord.createMany({
-          data: checked.slice(i, i + 500).map((r) => ({
-            batchId: id,
-            rowNumber: r.rowNumber,
-            sourceData: sourceCells(r.cells, headers) as unknown as Prisma.InputJsonArray,
-            mappedData: r.mapped as unknown as Prisma.InputJsonObject,
-            validationErrors: r.issues as unknown as Prisma.InputJsonArray,
-            legacyRequestRef: r.mapped.requestId,
-            emailNormalized: r.emailNormalized,
-            phoneNormalized: r.phoneNormalized,
-          })),
+          data: fresh
+            .slice(i, i + 500)
+            .map((r) => ({ batchId: id, rowNumber: r.rowNumber, ...data(r) })),
         });
       }
       // Thousands of new rows: without fresh statistics the database plans badly.
       await tx.$executeRaw`ANALYZE import_records`;
-      const [dup] = await tx.$queryRaw<{ n: number }[]>`
-        SELECT count(*)::int AS n FROM import_records r WHERE r.batch_id = ${id}::uuid AND ${duplicateSql}`;
-      await tx.importBatch.update({ where: { id }, data: { duplicateRows: dup?.n ?? 0 } });
+      await recount(tx, id);
       await tx.auditLog.create({
         data: auditData(req, {
           action: 'import.checked',
@@ -457,10 +559,11 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
     await load(id);
     const condition = {
       all: Prisma.sql`TRUE`,
-      errors: hasIssue('error'),
-      valid: Prisma.sql`NOT (${hasIssue('error')})`,
-      review: Prisma.sql`NOT (${hasIssue('error')}) AND ${hasIssue('review')}`,
-      duplicates: duplicateSql,
+      errors: Prisma.sql`${kept} AND ${hasIssue('error')}`,
+      valid: Prisma.sql`${kept} AND NOT (${hasIssue('error')})`,
+      review: Prisma.sql`${kept} AND NOT (${hasIssue('error')}) AND ${hasIssue('review')}`,
+      duplicates: Prisma.sql`${kept} AND ${duplicateSql}`,
+      skipped: Prisma.sql`NOT ${kept}`,
     }[filter];
     const where = Prisma.sql`r.batch_id = ${id}::uuid AND ${condition}`;
     // The page first; then only its rows are compared.
@@ -475,25 +578,77 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
     ]);
     const records = await prisma.importRecord.findMany({
       where: { id: { in: found.map((f) => f.id) } },
+      include: rowInclude,
       orderBy: { rowNumber: 'asc' },
     });
     return {
-      items: records.map((r) => ({
-        id: r.id,
-        rowNumber: r.rowNumber,
-        version: r.version,
-        source: r.sourceData as unknown as SourceCell[],
-        mapped: r.mappedData as unknown as MappedRow,
-        issues: r.validationErrors as unknown as ImportIssue[],
-        possibleDuplicate: found.find((f) => f.id === r.id)?.dup ?? false,
-      })),
+      items: records.map((r) => toRow(r, found.find((f) => f.id === r.id)?.dup ?? false)),
       total: count?.n ?? 0,
       page,
       pageSize,
     };
   }
 
-  return { upload, get, columns, setMapping, rows };
+  return {
+    upload,
+    get,
+    load,
+    toBatch,
+    columns,
+    setMapping,
+    rows,
+    loadLists,
+    approvedRequests,
+    readStoredContent,
+  };
+}
+
+/** Rows HR has not left out. */
+const kept = Prisma.sql`r.row_action <> 'SKIP'`;
+
+/** The numbers on the import, after any change to its rows. */
+export async function recount(tx: Prisma.TransactionClient, id: string) {
+  const [n] = await tx.$queryRaw<{ valid: number; errors: number; duplicates: number }[]>`
+    SELECT count(*) FILTER (WHERE ${kept} AND NOT (${hasIssue('error')}))::int AS valid,
+           count(*) FILTER (WHERE ${kept} AND ${hasIssue('error')})::int AS errors,
+           count(*) FILTER (WHERE ${kept} AND ${duplicateSql})::int AS duplicates
+      FROM import_records r WHERE r.batch_id = ${id}::uuid`;
+  await tx.importBatch.update({
+    where: { id },
+    data: {
+      validRows: n?.valid ?? 0,
+      errorRows: n?.errors ?? 0,
+      duplicateRows: n?.duplicates ?? 0,
+    },
+  });
+}
+
+export const rowInclude = {
+  linkCandidate: { select: { id: true, candidateNo: true, fullName: true } },
+} satisfies Prisma.ImportRecordInclude;
+type RowWithLink = Prisma.ImportRecordGetPayload<{ include: typeof rowInclude }>;
+
+/** What is kept in mapped_data besides the row itself. */
+export type StoredMapped = MappedRow & {
+  corrections?: Partial<Record<ImportField, string | null>>;
+  decided?: boolean;
+};
+
+export function toRow(r: RowWithLink, possibleDuplicate: boolean): ImportRow {
+  const { corrections = {}, decided = false, ...mapped } = r.mappedData as unknown as StoredMapped;
+  return {
+    id: r.id,
+    rowNumber: r.rowNumber,
+    version: r.version,
+    source: r.sourceData as unknown as SourceCell[],
+    mapped,
+    issues: r.validationErrors as unknown as ImportIssue[],
+    possibleDuplicate,
+    action: r.rowAction,
+    linkCandidate: r.linkCandidate,
+    corrections,
+    decided,
+  };
 }
 
 /** The original row by column position: headings repeat, so a name is never the key. */
