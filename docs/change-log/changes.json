@@ -2401,6 +2401,87 @@
       "reason": "Owner: 'continue, approved'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "date": "2026-11-30",
+      "level": "D5",
+      "id": "CHG-0161",
+      "type": "Feature",
+      "summary": "Import screens: upload, history and one import step by step.",
+      "details": "Imports page (upload, earlier imports); one import: original file, same-file warning, columns, words in no list, rows with details, corrections and decisions, confirm and cancel. Menu \"Recruitment data → Imports\" for HR.",
+      "files": [
+        "apps/web/src/pages/ImportsPage.tsx",
+        "apps/web/src/pages/ImportPage.tsx",
+        "apps/web/src/components/imports/ColumnStep.tsx",
+        "apps/web/src/components/imports/WordsStep.tsx",
+        "apps/web/src/components/imports/RowsStep.tsx",
+        "apps/web/src/components/imports/RowPanel.tsx",
+        "apps/web/src/lib/import-format.ts",
+        "apps/web/src/App.tsx",
+        "apps/web/src/components/AppLayout.tsx"
+      ],
+      "reason": "Module 2 plan, D5.",
+      "requestedBy": "Owner",
+      "verification": "21 screen tests; Edge check with axe at 1366 and 390 px."
+    },
+    {
+      "date": "2026-11-30",
+      "level": "D5",
+      "id": "CHG-0162",
+      "type": "Feature",
+      "summary": "Server: list options for words, last column choices, undecided possible duplicates.",
+      "details": "GET /imports/options; ImportBatch.mapping and ImportBatch.openDuplicates.",
+      "files": [
+        "apps/api/src/imports/import-service.ts",
+        "apps/api/src/routes/imports.ts",
+        "packages/shared/src/import.ts",
+        "apps/api/test/imports/imports-api.test.ts",
+        "apps/api/test/imports/imports-review.test.ts"
+      ],
+      "reason": "The screens need them; the page said \"ready\" while the server would refuse.",
+      "requestedBy": "Claude (technical)",
+      "verification": "API tests 620 / 620."
+    },
+    {
+      "date": "2026-11-30",
+      "level": "D5",
+      "id": "CHG-0163",
+      "type": "Fix",
+      "summary": "Screen faults found in the browser check.",
+      "details": "Column step loaded twice; remembered words showed empty; only the first column problem shown; linked button kept the name \"Link to candidate\" for screen readers.",
+      "files": [
+        "apps/web/src/components/imports/ColumnStep.tsx",
+        "apps/web/src/components/imports/WordsStep.tsx",
+        "apps/web/src/components/imports/RowPanel.tsx",
+        "apps/web/src/pages/imports.test.tsx"
+      ],
+      "reason": "Found while testing D5.",
+      "requestedBy": "Claude (technical)",
+      "verification": "Tests added; 5 deliberate breaks all caught."
+    },
+    {
+      "date": "2026-11-30",
+      "level": "D5",
+      "id": "CHG-0164",
+      "type": "Docs",
+      "summary": "D5 progress and D-030.",
+      "details": "",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Accurate records.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0165",
+      "date": "2026-11-30",
+      "level": "D5",
+      "type": "Docs",
+      "summary": "D5 approved and committed.",
+      "details": "PROGRESS and D-030 updated.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Owner: 'continue'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

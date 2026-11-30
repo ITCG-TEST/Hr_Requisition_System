@@ -1,0 +1,528 @@
+/** D5 — the import screens (fake server; made-up people). */
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import type {
+  CurrentUser,
+  ImportBatch,
+  ImportColumns,
+  ImportRow,
+  ImportRowDetail,
+  WordField,
+  WordOption,
+} from '@hr/shared';
+import { baseHandlers, devEmployee, fail, fakeApi, ok, renderApp } from '../test/render-app';
+
+type Handlers = Parameters<typeof fakeApi>[0];
+const hr: CurrentUser = {
+  ...devEmployee,
+  fullName: 'Dev HR',
+  permissions: [
+    ...devEmployee.permissions,
+    'import.manage',
+    'candidate.manage',
+    'candidate.view_confidential',
+  ],
+};
+const ID = '11111111-aaaa-4111-8111-111111111111';
+const ROW = '22222222-aaaa-4111-8111-111111111111';
+const CAN = '33333333-aaaa-4111-8111-111111111111';
+const SOURCE = '44444444-aaaa-4111-8111-111111111111';
+
+const batch = (extra: Partial<ImportBatch> = {}): ImportBatch => ({
+  id: ID,
+  version: 1,
+  fileName: 'old data.xlsx',
+  sizeBytes: 2048,
+  status: 'UPLOADED',
+  uploadedBy: 'Dev HR',
+  uploadedAt: '2026-11-30T05:00:00.000Z',
+  sheet: null,
+  headerRow: null,
+  totalRows: 0,
+  validRows: 0,
+  errorRows: 0,
+  duplicateRows: 0,
+  skippedRows: 0,
+  openDuplicates: 0,
+  importedRows: 0,
+  confirmedBy: null,
+  confirmedAt: null,
+  cancelReason: null,
+  mapping: null,
+  verification: { PENDING: 0, APPROVED: 0, DUPLICATE_LINKED: 0, REJECTED: 0 },
+  sameFileAs: [],
+  ...extra,
+});
+const mapping: NonNullable<ImportBatch['mapping']> = {
+  sheet: 'Candidates',
+  headerRow: 1,
+  columns: { '0': 'fullName', '1': 'phone', '2': 'source' },
+  salaryPeriod: 'MONTH',
+  words: {},
+  unknownWords: [],
+};
+const checked = (extra: Partial<ImportBatch> = {}) =>
+  batch({
+    status: 'VALIDATED',
+    version: 2,
+    sheet: 'Candidates',
+    headerRow: 1,
+    totalRows: 2,
+    validRows: 1,
+    errorRows: 1,
+    duplicateRows: 1,
+    mapping,
+    ...extra,
+  });
+const columns: ImportColumns = {
+  sheets: [
+    { name: 'Candidates', rows: 3 },
+    { name: 'Notes', rows: 1 },
+  ],
+  sheet: 'Candidates',
+  headerRow: 1,
+  columns: [
+    {
+      index: 0,
+      letter: 'A',
+      header: 'Candidate Name',
+      samples: ['Made Up'],
+      suggested: 'fullName',
+    },
+    { index: 1, letter: 'B', header: 'Phone', samples: ['9876500001'], suggested: 'phone' },
+    { index: 2, letter: 'C', header: 'Remarks', samples: ['x'], suggested: null },
+  ],
+  firstRows: [],
+};
+const row = (extra: Partial<ImportRowDetail> = {}): ImportRowDetail => ({
+  id: ROW,
+  rowNumber: 2,
+  version: 1,
+  source: [
+    { column: 'A', header: 'Candidate Name', value: 'Made Up' },
+    { column: 'B', header: 'Phone', value: 'abc' },
+  ],
+  mapped: {
+    fullName: 'Made Up',
+    phone: null,
+    email: null,
+  } as ImportRowDetail['mapped'],
+  issues: [{ field: 'phone', severity: 'error', message: 'Not one phone number (“abc”)' }],
+  possibleDuplicate: true,
+  action: 'CREATE',
+  linkCandidate: null,
+  corrections: {},
+  decided: false,
+  verification: { status: 'PENDING', by: null, at: null, remarks: null, candidate: null },
+  matches: [
+    {
+      kind: 'candidate',
+      id: CAN,
+      reference: 'CAN-2026-0001',
+      name: 'Existing Person',
+      phone: '9876500001',
+      email: null,
+      status: null,
+      matchedOn: ['phone'],
+    },
+  ],
+  ...extra,
+});
+const options: Record<WordField, WordOption[]> = {
+  source: [{ value: SOURCE, label: 'LinkedIn' }],
+  domain: [],
+  experienceBand: [],
+  screening: [],
+  interviewResult: [],
+  finalDecision: [],
+};
+
+function open(path: string, handlers: Handlers = {}) {
+  const api = fakeApi({
+    ...baseHandlers(hr),
+    'GET /imports/options': () => ok(options),
+    [`GET /imports/${ID}/columns`]: () => ok(columns),
+    [`GET /imports/${ID}/rows`]: () => ok({ items: [row()], total: 1, page: 1, pageSize: 50 }),
+    [`GET /imports/${ID}/rows/${ROW}`]: () => ok(row()),
+    ...handlers,
+  });
+  const { router } = renderApp(path, { signedInAs: 'DEV-0002' });
+  const sent = (method = 'PUT') =>
+    api.calls.filter((c) => c.method === method).map((c) => ({ path: c.path, body: c.body }));
+  return { api, router, sent, user: userEvent.setup() };
+}
+
+// ---------------------------------------------------------------------------
+describe('who sees it', () => {
+  it('HR has "Imports" in the menu', async () => {
+    open('/imports', { 'GET /imports': () => ok({ items: [], total: 0, page: 1, pageSize: 20 }) });
+    expect(await screen.findByRole('link', { name: 'Imports' })).toBeInTheDocument();
+    expect(await screen.findByText('No file has been imported yet.')).toBeInTheDocument();
+  });
+
+  it.each(['/imports', `/imports/${ID}`])(
+    'an employee: no menu item; %s asks the server for nothing',
+    async (path) => {
+      const api = fakeApi(baseHandlers());
+      renderApp(path, { signedInAs: 'DEV-0004' });
+      await screen.findByRole('navigation', { name: 'Main menu' });
+      expect(screen.queryByRole('link', { name: 'Imports' })).toBeNull();
+      expect(api.calls.some((c) => c.path.startsWith('/imports'))).toBe(false);
+    },
+  );
+});
+
+// ---------------------------------------------------------------------------
+describe('upload and history', () => {
+  it('shows each import with its status and numbers', async () => {
+    open('/imports', {
+      'GET /imports': () =>
+        ok({
+          items: [
+            batch({
+              status: 'IMPORTED',
+              importedRows: 3,
+              totalRows: 4,
+              skippedRows: 1,
+              verification: { PENDING: 2, APPROVED: 1, DUPLICATE_LINKED: 0, REJECTED: 0 },
+            }),
+          ],
+          total: 1,
+          page: 1,
+          pageSize: 20,
+        }),
+    });
+    const table = await screen.findByRole('table');
+    expect(within(table).getByRole('link', { name: 'old data.xlsx' })).toHaveAttribute(
+      'href',
+      `/imports/${ID}`,
+    );
+    expect(table).toHaveTextContent('Confirmed');
+    expect(table).toHaveTextContent('1 left out');
+    expect(table).toHaveTextContent('2 waiting · 1 done · 0 rejected');
+  });
+
+  it('refuses another kind of file without uploading it', async () => {
+    const { user, sent } = open('/imports', {
+      'GET /imports': () => ok({ items: [], total: 0, page: 1, pageSize: 20 }),
+    });
+    const input = await screen.findByLabelText('Excel or CSV file');
+    const picker = userEvent.setup({ applyAccept: false });
+    await picker.upload(input, new File(['x'], 'cv.pdf', { type: 'application/pdf' }));
+    await user.click(screen.getByRole('button', { name: 'Upload' }));
+    expect(await screen.findByText(/Excel \(\.xlsx\) or CSV/)).toBeInTheDocument();
+    expect(sent('POST')).toEqual([]);
+  });
+
+  it('uploads and opens the new import; a refusal from the server is shown at the field', async () => {
+    let n = 0;
+    const { user, router, api } = open('/imports', {
+      'GET /imports': () => ok({ items: [], total: 0, page: 1, pageSize: 20 }),
+      'POST /imports': () =>
+        ++n === 1
+          ? fail(400, 'VALIDATION_ERROR', 'Invalid', [
+              {
+                path: 'file',
+                message: 'Excel files with macros are not accepted. Save it as .xlsx',
+              },
+            ])
+          : { status: 201, body: { data: batch() } },
+      [`GET /imports/${ID}`]: () => ok(batch()),
+    });
+    const input = await screen.findByLabelText('Excel or CSV file');
+    await user.upload(input, new File(['x'], 'old.xlsx'));
+    await user.click(screen.getByRole('button', { name: 'Upload' }));
+    expect(await screen.findByText(/macros are not accepted/)).toBeInTheDocument();
+    // Another file clears the message.
+    await user.upload(input, new File(['y'], 'fixed.xlsx'));
+    await user.click(screen.getByRole('button', { name: 'Upload' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/imports/${ID}`));
+    const posted = api.calls.filter((c) => c.method === 'POST').at(-1)!.body as FormData;
+    expect((posted.get('file') as File).name).toBe('fixed.xlsx');
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('choosing the columns', () => {
+  it('suggestions are filled in; HR changes one; the rows are checked with the choices', async () => {
+    const { user, sent } = open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () => ok(batch()),
+      [`PUT /imports/${ID}/mapping`]: () =>
+        ok({ batch: checked(), reviewRows: 0, unknownWords: [], options }),
+    });
+    const c = await screen.findByLabelText('Column C (Remarks) becomes');
+    expect(screen.getByLabelText('Column A (Candidate Name) becomes')).toHaveValue('fullName');
+    expect(c).toHaveValue('');
+    await user.selectOptions(c, 'screeningRemarks');
+    await user.selectOptions(screen.getByLabelText('Salaries in this file are'), 'YEAR');
+    await user.click(screen.getByRole('button', { name: 'Check the rows' }));
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect(sent()[0]).toEqual({
+      path: `/imports/${ID}/mapping`,
+      body: {
+        version: 1,
+        sheet: 'Candidates',
+        headerRow: 1,
+        columns: { '0': 'fullName', '1': 'phone', '2': 'screeningRemarks' },
+        salaryPeriod: 'YEAR',
+        words: {},
+        discardRowChanges: false,
+      },
+    });
+  });
+
+  it('the name column is needed, and a field only once; nothing is sent', async () => {
+    const { user, sent } = open(`/imports/${ID}`, { [`GET /imports/${ID}`]: () => ok(batch()) });
+    const a = await screen.findByLabelText('Column A (Candidate Name) becomes');
+    await user.selectOptions(a, '');
+    await user.click(screen.getByRole('button', { name: 'Check the rows' }));
+    expect(
+      await screen.findByText('Choose the column with the candidate name'),
+    ).toBeInTheDocument();
+    await user.selectOptions(a, 'phone');
+    await user.click(screen.getByRole('button', { name: 'Check the rows' }));
+    expect(await screen.findByText(/chosen for more than one column/)).toBeInTheDocument();
+    expect(sent()).toEqual([]);
+  });
+
+  it('another sheet is read again', async () => {
+    const { user, api } = open(`/imports/${ID}`, { [`GET /imports/${ID}`]: () => ok(batch()) });
+    await user.selectOptions(await screen.findByLabelText('Sheet'), 'Notes');
+    await waitFor(() =>
+      expect(api.calls.some((c) => c.path.endsWith('/columns') && c.method === 'GET')).toBe(true),
+    );
+  });
+
+  it('corrections would be lost: asks first, then sends "throw away"', async () => {
+    let n = 0;
+    const { user, sent } = open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () => ok(checked()),
+      [`PUT /imports/${ID}/mapping`]: () =>
+        ++n === 1
+          ? fail(
+              409,
+              'CONFLICT',
+              '1 row was corrected or decided on. Checking again throws that away.',
+            )
+          : ok({ batch: checked(), reviewRows: 0, unknownWords: [], options }),
+    });
+    await user.click(await screen.findByRole('button', { name: 'change the columns' }));
+    await user.click(await screen.findByRole('button', { name: 'Check the rows' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Check again and throw that away' }),
+    );
+    await waitFor(() => expect(sent()).toHaveLength(2));
+    expect(sent().map((s) => (s.body as { discardRowChanges: boolean }).discardRowChanges)).toEqual(
+      [false, true],
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('words in no list', () => {
+  it('an earlier choice is filled in; HR chooses; every row is checked again with the words', async () => {
+    const words = {
+      ...mapping,
+      unknownWords: [
+        { field: 'source' as const, word: 'Job fair', rows: 3 },
+        { field: 'source' as const, word: 'Walk in', rows: 1, remembered: SOURCE },
+      ],
+    };
+    const { user, sent } = open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () => ok(checked({ mapping: words })),
+      [`PUT /imports/${ID}/mapping`]: () =>
+        ok({ batch: checked(), reviewRows: 0, unknownWords: [], options }),
+    });
+    expect(await screen.findByLabelText('What “Walk in” means (Source)')).toHaveValue(SOURCE);
+    await screen.findByRole('option', { name: 'LinkedIn', selected: true });
+    await user.selectOptions(
+      screen.getByLabelText('What “Job fair” means (Source)'),
+      'Leave it empty',
+    );
+    await user.click(screen.getByRole('button', { name: 'Use 2 choices and check again' }));
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect((sent()[0]!.body as { words: unknown }).words).toEqual({
+      source: { 'Job fair': null, 'Walk in': SOURCE },
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('rows', () => {
+  it('starts with the rows that must be fixed; a row opens with its problems and possible duplicates', async () => {
+    const { user, api } = open(`/imports/${ID}`, { [`GET /imports/${ID}`]: () => ok(checked()) });
+    expect(
+      await screen.findByRole('button', { name: 'Must be fixed (1)', pressed: true }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(api.calls.some((c) => c.path.endsWith('/rows') && c.method === 'GET')).toBe(true),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Open row 2' }));
+    expect(await screen.findByRole('heading', { name: 'Row 2: Made Up' })).toBeInTheDocument();
+    const panel = screen.getByRole('region', { name: 'Row details' });
+    expect(within(panel).getByText(/Not one phone number/)).toBeInTheDocument();
+    expect(screen.getByText(/Candidate CAN-2026-0001: Existing Person/)).toBeInTheDocument();
+    expect(screen.getByText('Same phone number')).toBeInTheDocument();
+  });
+
+  it('a correction is sent with the version; the original is shown beside it', async () => {
+    const { user, sent } = open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () => ok(checked()),
+      [`PATCH /imports/${ID}/rows/${ROW}`]: () =>
+        ok(row({ version: 2, issues: [], corrections: { phone: '9876500009' } })),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Open row 2' }));
+    const phone = await screen.findByLabelText('Phone');
+    expect(screen.getByText('In the file: abc')).toBeInTheDocument();
+    await user.clear(phone);
+    await user.type(phone, '9876500009');
+    await user.selectOptions(screen.getByLabelText('Correct another field'), 'email');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.type(screen.getByLabelText('Email'), 'made.up@example.com');
+    await user.click(screen.getByRole('button', { name: 'Save corrections' }));
+    await waitFor(() => expect(sent('PATCH')).toHaveLength(1));
+    expect(sent('PATCH')[0]!.body).toEqual({
+      version: 1,
+      corrections: { phone: '9876500009', email: 'made.up@example.com' },
+    });
+    expect(await screen.findByText('No problems')).toBeInTheDocument();
+  });
+
+  it('decide: link to the matching candidate, a new person, or leave out', async () => {
+    const { user, sent } = open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () => ok(checked()),
+      [`PATCH /imports/${ID}/rows/${ROW}`]: ({ body }) => {
+        const action = (body as { action: ImportRow['action'] }).action;
+        return ok(
+          row({
+            version: 2,
+            action,
+            decided: true,
+            ...(action === 'LINK'
+              ? {
+                  linkCandidate: {
+                    id: CAN,
+                    candidateNo: 'CAN-2026-0001',
+                    fullName: 'Existing Person',
+                  },
+                }
+              : {}),
+          }),
+        );
+      },
+    });
+    await user.click(await screen.findByRole('button', { name: 'Open row 2' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Link to candidate CAN-2026-0001' }),
+    );
+    expect(await screen.findByText('Link to CAN-2026-0001')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Linked to candidate CAN-2026-0001' }),
+    ).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Leave out' }));
+    await screen.findByRole('button', { name: 'Take back into the import' });
+    expect(sent('PATCH').map((s) => s.body)).toEqual([
+      { version: 1, action: 'LINK', linkCandidateId: CAN },
+      { version: 2, action: 'SKIP' },
+    ]);
+  });
+
+  it('someone else changed the row: says so and shows the latest', async () => {
+    let latest = row();
+    const { user } = open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () => ok(checked()),
+      [`GET /imports/${ID}/rows/${ROW}`]: () => ok(latest),
+      [`PATCH /imports/${ID}/rows/${ROW}`]: () => {
+        latest = row({ version: 5, action: 'SKIP', decided: true });
+        return fail(409, 'CONFLICT', 'This row was changed by someone else.');
+      },
+    });
+    await user.click(await screen.findByRole('button', { name: 'Open row 2' }));
+    await user.click(await screen.findByRole('button', { name: 'Leave out' }));
+    expect(
+      await screen.findByRole('button', { name: 'Take back into the import' }),
+    ).toBeInTheDocument();
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('confirming and cancelling', () => {
+  it('cannot be confirmed while rows must be fixed', async () => {
+    open(`/imports/${ID}`, { [`GET /imports/${ID}`]: () => ok(checked()) });
+    expect(await screen.findByRole('button', { name: 'Confirm import' })).toBeDisabled();
+    expect(screen.getByText('1 row must be fixed or left out first.')).toBeInTheDocument();
+  });
+
+  it('cannot be confirmed while possible duplicates need a choice', async () => {
+    open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () => ok(checked({ errorRows: 0, validRows: 2, openDuplicates: 1 })),
+    });
+    expect(await screen.findByRole('button', { name: 'Confirm import' })).toBeDisabled();
+    expect(screen.getByText(/Decide on 1 possible duplicate first/)).toBeInTheDocument();
+  });
+
+  it('confirm sends the version; a refusal is explained', async () => {
+    const ready = checked({ errorRows: 0, validRows: 2 });
+    const { user, sent } = open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () => ok(ready),
+      [`POST /imports/${ID}/confirm`]: () =>
+        fail(
+          422,
+          'BUSINESS_RULE',
+          '1 row may be a person already known. Choose for each: new, link, or leave out.',
+        ),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Confirm import' }));
+    expect(await screen.findByText(/may be a person already known/)).toBeInTheDocument();
+    expect(sent('POST')).toEqual([{ path: `/imports/${ID}/confirm`, body: { version: 2 } }]);
+  });
+
+  it('cancel asks first, with an optional reason', async () => {
+    const { user, sent } = open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () => ok(checked()),
+      [`POST /imports/${ID}/cancel`]: () => ok(checked({ status: 'CANCELLED' })),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Cancel import' }));
+    await user.click(screen.getByRole('button', { name: 'Keep it' }));
+    expect(sent('POST')).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Cancel import' }));
+    await user.type(screen.getByLabelText(/Why is it cancelled/), 'Wrong file');
+    await user.click(screen.getByRole('button', { name: 'Yes, cancel this import' }));
+    await waitFor(() =>
+      expect(sent('POST')).toEqual([
+        { path: `/imports/${ID}/cancel`, body: { version: 2, reason: 'Wrong file' } },
+      ]),
+    );
+  });
+
+  it('a confirmed import shows where its rows are in verification; no more decisions', async () => {
+    open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () =>
+        ok(
+          checked({
+            status: 'IMPORTED',
+            importedRows: 2,
+            verification: { PENDING: 1, APPROVED: 1, DUPLICATE_LINKED: 0, REJECTED: 0 },
+          }),
+        ),
+    });
+    expect(await screen.findByText('1 row waits for verification')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Confirm import' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'change the columns' })).toBeNull();
+    await userEvent.click(await screen.findByRole('button', { name: 'Open row 2' }));
+    await screen.findByRole('heading', { name: 'Row 2: Made Up' });
+    expect(screen.queryByRole('button', { name: 'Leave out' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Save corrections' })).toBeInTheDocument();
+  });
+
+  it('a cancelled import says so, with the reason', async () => {
+    open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () =>
+        ok(checked({ status: 'CANCELLED', cancelReason: 'Wrong file' })),
+    });
+    expect(await screen.findByText('This import was cancelled')).toBeInTheDocument();
+    expect(screen.getByText(/Wrong file/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Check the rows' })).toBeNull();
+  });
+});

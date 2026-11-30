@@ -290,6 +290,17 @@ describe('checking the rows', () => {
     });
     expect(result.reviewRows).toBe(1);
     expect(result.unknownWords).toEqual([{ field: 'source', word: 'Job fair', rows: 1 }]);
+    // Kept with the import, for the screen to show again later.
+    const reopened = (await call('get', `/${batch.id}`)).body.data as ImportBatch;
+    expect(reopened.mapping).toMatchObject({
+      sheet: 'Candidates',
+      headerRow: 1,
+      salaryPeriod: 'MONTH',
+      unknownWords: [{ field: 'source', word: 'Job fair', rows: 1 }],
+    });
+    const options = (await call('get', '/options')).body.data;
+    expect(options.source.map((o: { label: string }) => o.label)).toContain('LinkedIn');
+    expect(options.finalDecision.map((o: { value: string }) => o.value)).toContain('NOT_RECORDED');
     expect(result.options.source.map((o) => o.label)).toContain('WhatsApp');
     expect(result.options.source.map((o) => o.label)).not.toContain('Not recorded (old data)');
 

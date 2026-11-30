@@ -498,3 +498,20 @@ Checked against the current code and database. No code changed.
 **Found and fixed:** two HR users approving the same row at the same moment, both confirming "different person", gave the second one a server error (nothing wrong was saved): the row is now locked first, so the second is told it is already verified.
 **Development database:** one made-up candidate `CAN-2026-0002` (Made Up One) from the import; the other row is rejected.
 **Approval:** approved by owner on 2026-11-30 ("continue, approved"). Committed. The server side of importing (D2–D4) is complete.
+
+## D5 — Import screens (Module 2) — ✅ Approved 2026-11-30
+
+**What was built (screens):** menu "Recruitment data → Imports" for HR only. **Imports page:** upload an Excel or CSV file and the list of earlier imports. **One import:** the original file to download, a warning when the same file was uploaded before, then the steps: choose the sheet, heading row, salary period and what each column becomes (suggested from the headings, HR decides; every problem listed at once) → words that are in no list (choose an option, remembered for next time) → the rows (filters, 50 per page, row details with problems, corrections, possible matches and the decision) → confirm or cancel. Confirming is held, with the reason shown, while rows must be fixed or possible duplicates still need a choice. Changing the columns after rows were corrected asks before throwing that work away. **Server additions:** `GET /imports/options` (the list options for words), the last column choices and the count of undecided possible duplicates on each import. No database change. **Decisions:** D-030.
+
+| Check                     | How                                                                       | Result                                                                     |
+| ------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| All tests                 | `pnpm test`                                                               | ✅ 762 / 762 (620 API + 142 web; 21 new screen tests)                      |
+| Tests can fail            | 5 protections broken one at a time (3 screen, 2 server)                   | ✅ 5 caught                                                                |
+| Real browser (Edge)       | made-up file: columns, a word, correct row 5, leave out row 7, link row 4 | ✅ confirm held until row 4 was decided, then 2 rows wait for verification |
+| Accessibility and phones  | axe (WCAG 2 A/AA) on every step; widths 1366 and 390                      | ✅ no problems; nothing scrolls sideways                                   |
+| Who sees it               | Employee, Admin and Super Admin test users                                | ✅ no menu item; the page says they have no access                         |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`                        | ✅                                                                         |
+
+**Found and fixed:** the column step loaded twice; remembered word choices showed empty until the options arrived; only the first column problem was shown; the page said "ready" while an undecided possible duplicate made the server refuse (now held and explained); after linking, a screen reader still heard "Link to candidate" (now "Linked to candidate").
+**Development database:** a second made-up import of the same file is confirmed: row 4 linked to `CAN-2026-0002`, row 5 corrected, row 7 left out; 2 rows wait for verification. No candidate was created.
+**Approval:** approved by owner on 2026-11-30 ("continue"). Committed.

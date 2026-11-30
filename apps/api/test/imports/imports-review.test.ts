@@ -440,10 +440,12 @@ describe('confirming', () => {
     const p = phone();
     await candidate({ phone: p });
     const { id, rows } = await imported([row({ Phone: p })]);
+    expect(await batchOf(id)).toMatchObject({ openDuplicates: 1 });
     const res = await confirm(id);
     expect(res.status).toBe(422);
     expect(res.body.error.message).toContain('1 row may be a person already known');
     await change(id, rows[0]!, { action: 'CREATE' });
+    expect(await batchOf(id)).toMatchObject({ openDuplicates: 0, duplicateRows: 1 });
     expect((await confirm(id)).status).toBe(200);
   });
 

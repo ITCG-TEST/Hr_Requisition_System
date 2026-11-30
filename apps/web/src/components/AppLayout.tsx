@@ -9,6 +9,7 @@ import {
   Briefcase,
   ClipboardCheck,
   FilePlus2,
+  FileSpreadsheet,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -110,6 +111,17 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
         icon: Users,
         permission: 'referral.manage',
         badge: 'newReferrals',
+      },
+    ],
+  },
+  {
+    title: 'Recruitment data',
+    items: [
+      {
+        to: '/imports',
+        label: 'Imports',
+        icon: FileSpreadsheet,
+        permission: 'import.manage',
       },
     ],
   },

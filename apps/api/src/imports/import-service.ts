@@ -90,7 +90,7 @@ export const hasIssue = (severity: ImportIssue['severity']) =>
 
 export function createImportService(prisma: PrismaClient, storage: FileStorage) {
   async function toBatch(b: BatchRow): Promise<ImportBatch> {
-    const [skippedRows, byStatus, cancel] = await Promise.all([
+    const [skippedRows, byStatus, cancel, open] = await Promise.all([
       prisma.importRecord.count({ where: { batchId: b.id, rowAction: 'SKIP' } }),
       prisma.importRecord.groupBy({
         by: ['verificationStatus'],
@@ -103,6 +103,13 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
             orderBy: { occurredAt: 'desc' },
           })
         : null,
+      // Possible duplicates still waiting for HR's choice: confirming needs none.
+      b.status === 'VALIDATED'
+        ? prisma.$queryRaw<{ n: number }[]>`
+            SELECT count(*)::int AS n FROM import_records r
+             WHERE r.batch_id = ${b.id}::uuid AND r.row_action = 'CREATE'
+               AND NOT r.mapped_data ? 'decided' AND ${duplicateSql}`
+        : [],
     ]);
     const count = (status: string) =>
       b.status === 'IMPORTED'
@@ -129,11 +136,13 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
       errorRows: b.errorRows,
       duplicateRows: b.duplicateRows,
       skippedRows,
+      openDuplicates: open[0]?.n ?? 0,
       importedRows: b.importedRows,
       confirmedBy: b.confirmedBy?.fullName ?? null,
       confirmedAt: b.confirmedAt?.toISOString() ?? null,
       cancelReason:
         ((cancel?.changes as { reason?: string } | null | undefined)?.reason ?? null) || null,
+      mapping: (b.columnMapping as ImportBatch['mapping']) ?? null,
       verification: {
         PENDING: count('PENDING'),
         APPROVED: count('APPROVED'),
@@ -417,12 +426,34 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
     }
     const isError = (issues: ImportIssue[]) => issues.some((i) => i.severity === 'error');
     const errorRows = checked.filter((r) => isError(r.issues)).length;
+    const earlier = await remembered(id);
+    const unknown = new Map<string, UnknownWord>();
+    for (const row of checked) {
+      for (const { field, word } of row.unknown) {
+        const key = `${field}:${normalizeWord(word)}`;
+        const known = unknown.get(key);
+        if (known) known.rows += 1;
+        else {
+          const value = earlier.get(key);
+          const usable = value === null || lists.options[field].some((o) => o.value === value);
+          unknown.set(key, {
+            field,
+            word,
+            rows: 1,
+            ...(earlier.has(key) && usable ? { remembered: value ?? null } : {}),
+          });
+        }
+      }
+    }
+    const unknownWords = [...unknown.values()].sort((a, b) => b.rows - a.rows);
+    // Kept with the import, so the screen can show them again later.
     const mapping = {
       sheet: sheet.name,
       headerRow: input.headerRow,
       columns: input.columns,
       salaryPeriod: input.salaryPeriod,
       words: input.words,
+      unknownWords,
     };
 
     await prisma.$transaction(async (tx) => {
@@ -520,31 +551,12 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
       });
     }, LONG);
 
-    const earlier = await remembered(id);
-    const unknown = new Map<string, UnknownWord>();
-    for (const row of checked) {
-      for (const { field, word } of row.unknown) {
-        const key = `${field}:${normalizeWord(word)}`;
-        const known = unknown.get(key);
-        if (known) known.rows += 1;
-        else {
-          const value = earlier.get(key);
-          const usable = value === null || lists.options[field].some((o) => o.value === value);
-          unknown.set(key, {
-            field,
-            word,
-            rows: 1,
-            ...(earlier.has(key) && usable ? { remembered: value ?? null } : {}),
-          });
-        }
-      }
-    }
     return {
       batch: await get(id),
       reviewRows: checked.filter(
         (r) => !isError(r.issues) && r.issues.some((i) => i.severity === 'review'),
       ).length,
-      unknownWords: [...unknown.values()].sort((a, b) => b.rows - a.rows),
+      unknownWords,
       options: lists.options,
     };
   }
@@ -589,7 +601,11 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
     };
   }
 
+  /** The dropdown options for unknown words. */
+  const options = async () => (await loadLists()).options;
+
   return {
+    options,
     upload,
     get,
     load,

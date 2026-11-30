@@ -9,6 +9,7 @@
  *   /opportunities         open vacancies to recommend someone for
  *   /referrals             my referrals; /referrals/new, /referrals/:id
  *   /referrals/manage      HR: all referrals; /referrals/manage/:id
+ *   /imports               HR: old Excel/CSV files; /imports/:id one import
  *   /lists                 HR and Admin: dropdown lists
  *   /approvals             manager: requisitions waiting for me
  *   /hr-approvals          HR: requisitions approved by managers
@@ -26,6 +27,8 @@ import { EditRequisitionPage } from './pages/EditRequisitionPage';
 import { HrQueuePage } from './pages/HrQueuePage';
 import { HrReferralDetailPage } from './pages/HrReferralDetailPage';
 import { HrReferralsPage } from './pages/HrReferralsPage';
+import { ImportPage } from './pages/ImportPage';
+import { ImportsPage } from './pages/ImportsPage';
 import { ListsPage } from './pages/ListsPage';
 import { ManagerQueuePage } from './pages/ManagerQueuePage';
 import { MyReferralDetailPage } from './pages/MyReferralDetailPage';
@@ -125,6 +128,22 @@ export const routes: RouteObject[] = [
             element: (
               <RequirePermission permission="requisition.hr_queue">
                 <HrQueuePage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'imports',
+            element: (
+              <RequirePermission permission="import.manage">
+                <ImportsPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'imports/:id',
+            element: (
+              <RequirePermission permission="import.manage">
+                <ImportPage />
               </RequirePermission>
             ),
           },

@@ -394,6 +394,16 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - **Reject** needs a reason. **Several at once:** approve or reject only; each row on its own; one operation number in the history.
 - **A row with a problem** cannot be approved until corrected; it can be rejected.
 
+## D-030 — Import screens (Module 2, D5)
+
+**Date:** 2026-11-30 · **Status:** Approved by owner 2026-11-30
+
+- **Who:** only users with `import.manage` (HR) see "Recruitment data → Imports".
+- **Columns:** suggested from the headings; HR decides. Kept by position, because headings can repeat. A new sheet or heading row starts the suggestions again. If rows were already corrected or decided, HR is asked before that work is thrown away.
+- **Words in no list:** HR chooses an option or "leave empty"; the choice is remembered for the next file.
+- **Confirm** is held, with the reason on screen, while any row must be fixed, any possible duplicate still needs a choice (new person, link or leave out), or every row is left out. The server checks the same rules again.
+- **Nothing becomes a candidate** on these screens: confirmed rows wait for verification (screens in D6).
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)

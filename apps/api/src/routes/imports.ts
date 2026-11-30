@@ -3,6 +3,7 @@
  * candidate.view_confidential, because the files contain salaries.
  *
  *   POST /imports               upload one .xlsx or .csv file
+ *   GET  /imports/options       dropdown options for unknown words
  *   GET  /imports/:id           the import and its numbers
  *   GET  /imports/:id/columns   sheets, headings, samples, suggested columns
  *   PUT  /imports/:id/mapping   choose sheet, heading row, columns, words; checks every row
@@ -67,6 +68,9 @@ export function importsRouter(
   router.get('/', async (req, res) => {
     const { page, pageSize } = historyQuery.parse(req.query);
     res.json({ data: await review.history(page, pageSize) });
+  });
+  router.get('/options', async (_req, res) => {
+    res.json({ data: await service.options() });
   });
   router.get('/:id', async (req, res) => {
     res.json({ data: await service.get(id(req)) });

@@ -204,10 +204,21 @@ export interface ImportBatch {
   duplicateRows: number;
   /** Left out by HR. */
   skippedRows: number;
+  /** Possible duplicates that still need HR's choice; confirming needs none. */
+  openDuplicates: number;
   importedRows: number;
   confirmedBy: string | null;
   confirmedAt: string | null;
   cancelReason: string | null;
+  /** HR's last column choices and the words not in a list (null before the first check). */
+  mapping: {
+    sheet: string;
+    headerRow: number;
+    columns: Record<string, ImportField>;
+    salaryPeriod: SalaryPeriod;
+    words: Partial<Record<WordField, Record<string, string | null>>>;
+    unknownWords: UnknownWord[];
+  } | null;
   /** After confirming: where the rows are in verification (D4). */
   verification: Record<'PENDING' | 'APPROVED' | 'DUPLICATE_LINKED' | 'REJECTED', number>;
   /** The same file was uploaded before. */
