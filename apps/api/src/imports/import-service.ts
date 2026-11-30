@@ -625,6 +625,8 @@ export async function recount(tx: Prisma.TransactionClient, id: string) {
 
 export const rowInclude = {
   linkCandidate: { select: { id: true, candidateNo: true, fullName: true } },
+  resultingCandidate: { select: { id: true, candidateNo: true, fullName: true } },
+  verifiedBy: { select: { fullName: true } },
 } satisfies Prisma.ImportRecordInclude;
 type RowWithLink = Prisma.ImportRecordGetPayload<{ include: typeof rowInclude }>;
 
@@ -648,6 +650,13 @@ export function toRow(r: RowWithLink, possibleDuplicate: boolean): ImportRow {
     linkCandidate: r.linkCandidate,
     corrections,
     decided,
+    verification: {
+      status: r.verificationStatus,
+      by: r.verifiedBy?.fullName ?? null,
+      at: r.verifiedAt?.toISOString() ?? null,
+      remarks: r.verificationRemarks,
+      candidate: r.resultingCandidate,
+    },
   };
 }
 

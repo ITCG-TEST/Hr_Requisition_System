@@ -482,3 +482,19 @@ Checked against the current code and database. No code changed.
 **Found and fixed:** "check again" crashed once a row had corrections (its history can never be deleted): such rows are now updated in place. Two people correcting rows of one import at the same moment could **deadlock** (one got an error): changes to one import now take turns.
 **Development database:** the made-up import is confirmed (2 rows waiting for verification, 1 left out). No candidate was created.
 **Approval:** approved by owner on 2026-11-27 ("continue, approved"). Committed.
+
+## D4 — Verification (Module 2) — ✅ Approved 2026-11-30
+
+**What was built (API only):** the list of rows waiting for verification (search, other statuses); approve (a new candidate with the old application, screening, interviews, follow-up and joining from the row), link to an existing candidate (never changed, except empty fields HR chooses to fill), reject (reason required); several rows at once, each on its own with one history entry each. A waiting row can still be corrected; its decision is made in verification. No database change. **Decisions:** D-029.
+
+| Check                     | How                                                                  | Result                                                                                                  |
+| ------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| All tests                 | `pnpm test`                                                          | ✅ 741 / 741 (620 API + 121 web)                                                                        |
+| Tests can fail            | 30 protections broken one at a time                                  | ✅ 29 caught; the remaining one (save-time version check) is backed up by the row lock, which is tested |
+| Same moment               | same row twice, both confirming a new person; two rows of one person | ✅ one decision; never two candidates by accident                                                       |
+| Real server               | the made-up import: approve one row, reject the other                | ✅ `CAN-2026-0002` created; rejection needed a reason; employee refused                                 |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`                   | ✅                                                                                                      |
+
+**Found and fixed:** two HR users approving the same row at the same moment, both confirming "different person", gave the second one a server error (nothing wrong was saved): the row is now locked first, so the second is told it is already verified.
+**Development database:** one made-up candidate `CAN-2026-0002` (Made Up One) from the import; the other row is rejected.
+**Approval:** approved by owner on 2026-11-30 ("continue, approved"). Committed. The server side of importing (D2–D4) is complete.

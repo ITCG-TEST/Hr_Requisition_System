@@ -382,6 +382,20 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 
 ---
 
+## D-029 — Verification (Module 2, D4)
+
+**Date:** 2026-11-30 · **Status:** Approved by owner 2026-11-30
+
+- **Access:** `import.manage`, `candidate.manage` and `candidate.view_confidential` together.
+- **Approve** creates the candidate (`origin` IMPORT) and one old application (`is_legacy`), with screening, interviews (old, date without time), follow-up (date only) and joining ("date unknown"; "Reason not recorded (old data)") as the row says. No decision records: nobody decided anything today. An empty source is "Not recorded (old data)".
+- **A request number** is linked only to a requisition approved by manager and HR, as history: it never fills a position. Otherwise it is kept as text.
+- **A candidate with the same phone or email** at that moment: approving needs "a different person", otherwise link.
+- **Link:** the candidate is never changed, except empty fields HR chooses to fill (salary only together with its period). Recorded.
+- **Reject** needs a reason. **Several at once:** approve or reject only; each row on its own; one operation number in the history.
+- **A row with a problem** cannot be approved until corrected; it can be rejected.
+
+---
+
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
 
 | SRS Q                            | Proposed default                                                      | Confirm at   |

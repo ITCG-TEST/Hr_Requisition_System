@@ -214,8 +214,14 @@ export function createImportReview(prisma: PrismaClient, imports: ImportService)
       // (A shared lock deadlocked: each change also updates the import's numbers.)
       const [locked] = await tx.$queryRaw<{ status: string }[]>`
         SELECT status FROM import_batches WHERE id = ${batchId}::uuid FOR UPDATE`;
-      if (locked?.status !== 'VALIDATED') {
-        throw conflict('This import is confirmed or cancelled; its rows can no longer change.');
+      // While a row waits for verification its values may still be corrected.
+      const waiting = locked?.status === 'IMPORTED' && r.verificationStatus === 'PENDING';
+      if (locked?.status !== 'VALIDATED' && !(waiting && input.action === undefined)) {
+        throw conflict(
+          waiting
+            ? 'This import is confirmed: decide on the row in verification.'
+            : 'This row can no longer change.',
+        );
       }
       const updated = await tx.importRecord.updateMany({
         where: { id: rowId, version: input.version },

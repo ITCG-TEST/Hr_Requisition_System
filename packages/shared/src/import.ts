@@ -268,6 +268,14 @@ export interface ImportRow {
   corrections: Partial<Record<ImportField, string | null>>;
   /** HR has looked at this row's possible duplicates and chosen. */
   decided: boolean;
+  /** After confirming (D4). */
+  verification: {
+    status: 'PENDING' | 'APPROVED' | 'DUPLICATE_LINKED' | 'REJECTED';
+    by: string | null;
+    at: string | null;
+    remarks: string | null;
+    candidate: { id: string; candidateNo: string; fullName: string } | null;
+  };
 }
 
 export const IMPORT_ROW_ACTIONS = ['CREATE', 'LINK', 'SKIP'] as const;

@@ -2332,6 +2332,75 @@
       "reason": "Owner: 'continue, approved'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0156",
+      "date": "2026-11-30",
+      "level": "D4",
+      "type": "Feature",
+      "summary": "Verification API: approve, link, reject, several at once.",
+      "details": "Creates candidates with their old application, screening, interviews, follow-up and joining. No database change.",
+      "files": [
+        "apps/api/src/imports/verification.ts",
+        "apps/api/src/routes/verification.ts",
+        "apps/api/src/imports/import-review.ts",
+        "apps/api/src/imports/import-service.ts",
+        "apps/api/src/app.ts",
+        "packages/shared/src/verification.ts",
+        "packages/shared/src/import.ts",
+        "packages/shared/src/index.ts"
+      ],
+      "reason": "Module 2 step D4.",
+      "requestedBy": "Owner (approved plan)",
+      "verification": "Real server check: approved and rejected."
+    },
+    {
+      "id": "CHG-0157",
+      "date": "2026-11-30",
+      "level": "D4",
+      "type": "Fix",
+      "summary": "Two HR users approving the same row at once.",
+      "details": "The row is locked first; the second is told it is already verified (was a server error; nothing wrong was saved).",
+      "files": ["apps/api/src/imports/verification.ts"],
+      "reason": "Found by a test.",
+      "requestedBy": "Claude (technical)",
+      "verification": "Test passes; removing the lock makes it fail."
+    },
+    {
+      "id": "CHG-0158",
+      "date": "2026-11-30",
+      "level": "D4",
+      "type": "Test",
+      "summary": "32 tests for verification; 741 in total.",
+      "details": "Includes three same-moment tests.",
+      "files": ["apps/api/test/imports/verification.test.ts"],
+      "reason": "Prove the rules.",
+      "requestedBy": "Owner (approved plan)",
+      "verification": "30 deliberate breaks: 29 caught, 1 backed up."
+    },
+    {
+      "id": "CHG-0159",
+      "date": "2026-11-30",
+      "level": "D4",
+      "type": "Docs",
+      "summary": "D4 progress and D-029.",
+      "details": "",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Accurate records.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0160",
+      "date": "2026-11-30",
+      "level": "D4",
+      "type": "Docs",
+      "summary": "D4 approved and committed.",
+      "details": "PROGRESS and D-029 updated.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Owner: 'continue, approved'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }
