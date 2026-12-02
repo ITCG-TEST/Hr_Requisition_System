@@ -110,6 +110,8 @@ export interface VerificationItem {
   /** HR's choice when the import was prepared. */
   action: 'CREATE' | 'LINK' | 'SKIP';
   possibleDuplicate: boolean;
+  /** Same person as this earlier row of the file: approving links to its candidate. */
+  sameAsRow: number | null;
   status: VerificationStatus;
   verifiedBy: string | null;
   verifiedAt: string | null;

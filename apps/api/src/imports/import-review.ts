@@ -50,7 +50,7 @@ const columnIndex = (letters: string) =>
  * The row as the file had it, with HR's corrections put in. A corrected field that no
  * column was chosen for gets a column of its own.
  */
-function correctedCells(
+export function correctedCells(
   source: SourceCell[],
   mapping: ImportMapping['columns'],
   corrections: Partial<Record<ImportField, string | null>>,
@@ -207,6 +207,8 @@ export function createImportReview(prisma: PrismaClient, imports: ImportService)
       ...checked.mapped,
       ...(Object.keys(corrections).length ? { corrections } : {}),
       ...(stored.decided || input.action ? { decided: true } : {}),
+      // A decision made on the row itself replaces "same person as row N".
+      ...(stored.sameAs && !input.action ? { sameAs: stored.sameAs } : {}),
     };
 
     await prisma.$transaction(async (tx) => {

@@ -15,6 +15,9 @@
  *   POST  /imports/:id/confirm        rows go to verification; no candidate is created yet
  *   POST  /imports/:id/cancel         before confirming
  *   GET   /imports/:id/file           the uploaded file (audited)
+ * D5A (tidying a large old file):
+ *   POST  /imports/:id/same-person    repeats inside the file are one person each
+ *   POST  /imports/:id/clear-field    empty what cannot be read in one column
  */
 import { Router, type Request } from 'express';
 import { z } from 'zod';
@@ -23,6 +26,7 @@ import { currentUser, requirePermission } from '../auth/require-permission';
 import type { PrismaClient } from '../db/client';
 import type { ImportReview } from '../imports/import-review';
 import type { ImportService } from '../imports/import-service';
+import { createImportTidy } from '../imports/import-tidy';
 import { notFound } from '../lib/errors';
 import { receiveImport, uploadedImport } from '../storage/import-upload';
 
@@ -60,6 +64,7 @@ export function importsRouter(
 ): Router {
   const router = Router();
   router.use(requirePermission('import.manage'), requirePermission('candidate.view_confidential'));
+  const tidy = createImportTidy(prisma, service);
 
   router.post('/', receiveImport(prisma), async (req, res) => {
     const batch = await service.upload(req, currentUser(req), uploadedImport(req));
@@ -90,6 +95,12 @@ export function importsRouter(
   });
   router.patch('/:id/rows/:rowId', async (req, res) => {
     res.json({ data: await review.change(req, currentUser(req), id(req), rowId(req), req.body) });
+  });
+  router.post('/:id/same-person', async (req, res) => {
+    res.json({ data: await tidy.samePerson(req, currentUser(req), id(req), req.body) });
+  });
+  router.post('/:id/clear-field', async (req, res) => {
+    res.json({ data: await tidy.clearField(req, currentUser(req), id(req), req.body) });
   });
   router.post('/:id/confirm', async (req, res) => {
     res.json({ data: await review.confirm(req, currentUser(req), id(req), req.body) });

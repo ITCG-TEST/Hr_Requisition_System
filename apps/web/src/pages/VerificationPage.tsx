@@ -232,6 +232,11 @@ export function VerificationPage() {
                             <Badge tone="info">Prepared as: link</Badge>
                           </span>
                         ) : null}
+                        {waiting && i.sameAsRow ? (
+                          <span className="mt-1 block">
+                            <Badge tone="info">Same person as row {i.sameAsRow}</Badge>
+                          </span>
+                        ) : null}
                       </td>
                       <td className="min-w-40 px-3 py-3 break-words text-muted">
                         {i.fileName} · {i.rowNumber}

@@ -106,7 +106,9 @@ export function RowsStep({ batch }: { batch: ImportBatch }) {
                       <td className="px-3 py-3 whitespace-nowrap">
                         {batch.status === 'IMPORTED' && r.action !== 'SKIP'
                           ? VERIFICATION_LABEL[r.verification.status]
-                          : ACTION_LABEL[r.action]}
+                          : r.sameAs
+                            ? `Same as row ${r.sameAs.rowNumber}`
+                            : ACTION_LABEL[r.action]}
                       </td>
                       <td className="px-3 py-3">
                         <Button

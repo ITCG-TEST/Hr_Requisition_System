@@ -546,3 +546,21 @@ Checked against the current code and database. No code changed.
 
 **Found and fixed while testing:** the first Excel writer left the sheet out of the file (caught by lint before any test); two weak checks in the new tests were strengthened before the break-it check. A full test run had 5 tests time out: the web and API suites ran at the same time on a machine with little free memory, and a test left 5,001 rows behind. `pnpm test` now runs the suites one after the other, and the export-limit test uses a limit of 2 instead of 5,001 rows.
 **Approval:** approved by owner on 2026-12-02 ("approved"). Committed.
+
+## D5A — Reading the company's real old file (Module 2) — ✅ Approved 2026-12-02
+
+**Why:** the company's real file (1,816 rows) could not be confirmed: 1,784 rows had a "must be fixed" problem, and 302 rows were the same person on several rows of the file.
+
+**What was built:** reading rules for how the file writes things, always with a "Please look" note and the original row kept: `20k` (20000 per month), `5 lpa` / `3 lakhs` (per year, for that row; a per-year and a per-month salary in one row: the per-year one is left empty, never converted), `Fresher` / `NA` / `Internship` (no salary), ranges and raises (`20-25k`, `30% hike`: left empty), `3 years` / `Fresher` / `6 months` in the experience column (band and years; on a boundary the higher band), `12th March` (the year of Date received, or the next year), month names with a year (`25 Nov 2024`), `60 days negotiable` / `30-60 days` (the first) / `Fresher` / `NA` (0 days), two phone numbers in one cell (the first is used), and words that differ only in spaces or punctuation (`V2 Recruit` = `v2recruit`). **Tidy up this file:** mark the repeats inside a file as one person each in one step (only groups nobody outside the file matches; rows HR decided on stay as they are), and empty what cannot be read in one column (never the name). In verification a repeat is added to the candidate made from its first row; several rows at once are decided in file order. No database change. **Decisions:** D-033.
+
+| Check                     | How                                                               | Result                                                                                 |
+| ------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| All tests                 | `pnpm test`                                                       | ✅ 811 / 811 (650 API + 161 web)                                                       |
+| Tests can fail            | 25 protections broken one at a time                               | ✅ 25 caught                                                                           |
+| The real file (dry run)   | every row checked again in memory, counts only                    | ✅ rows blocked 1,784 → 741; the rest are word choices and a few columns               |
+| Real browser (Edge)       | a made-up file: repeats, `20k`, `5 lpa`, two phones, `12th March` | ✅ repeats marked, unreadable salaries emptied, all 5 rows ready; cancelled afterwards |
+| Accessibility and phones  | axe on the new panel and row; widths 1366 and 390                 | ✅ no problems; nothing scrolls sideways                                               |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`                | ✅                                                                                     |
+
+**To finish the real import:** add the real sources in Settings → Lists; on the import, "change the columns" → "Check the rows" (applies the new rules); choose the remaining words; Tidy up: mark the repeats, empty what cannot be read; confirm.
+**Approval:** approved by owner on 2026-12-02 ("approved, use HR-Recruitment-Documents folder"). Committed.

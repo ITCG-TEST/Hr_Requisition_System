@@ -10,6 +10,7 @@ import { Link, useParams } from 'react-router';
 import type { ImportBatch } from '@hr/shared';
 import { ColumnStep } from '../components/imports/ColumnStep';
 import { RowsStep } from '../components/imports/RowsStep';
+import { TidyStep } from '../components/imports/TidyStep';
 import { WordsStep } from '../components/imports/WordsStep';
 import { Button } from '../components/ui/button';
 import { Alert, Badge, Card, Spinner } from '../components/ui/display';
@@ -107,6 +108,7 @@ export function ImportPage() {
         <>
           <Summary batch={b} onChangeColumns={() => setChangingColumns(true)} />
           {b.status === 'VALIDATED' ? <WordsStep key={b.version} batch={b} /> : null}
+          {b.status === 'VALIDATED' ? <TidyStep batch={b} /> : null}
           <RowsStep batch={b} />
           {b.status === 'VALIDATED' ? <Finish batch={b} /> : null}
         </>

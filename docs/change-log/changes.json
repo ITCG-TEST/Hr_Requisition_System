@@ -2655,6 +2655,90 @@
       "reason": "Owner: 'approved'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "date": "2026-12-02",
+      "level": "D5A",
+      "id": "CHG-0179",
+      "type": "Change",
+      "summary": "Old files: common ways of writing salaries, dates, experience, notice periods, phones and words are understood.",
+      "details": "20k, lakhs per year, Fresher/NA, ranges and raises; 12th March (year from Date received); month names with a year; 3 years/Fresher in the band column; 60 days negotiable, 30-60 days; two phone numbers; words differing only in spaces or punctuation. Every reading has a \"Please look\" note.",
+      "files": ["apps/api/src/imports/check-row.ts", "apps/api/test/imports/check-row.test.ts"],
+      "reason": "The company file had 1,784 of 1,816 rows blocked.",
+      "requestedBy": "Owner",
+      "verification": "Row tests; dry run on the real file: 741 rows blocked."
+    },
+    {
+      "date": "2026-12-02",
+      "level": "D5A",
+      "id": "CHG-0180",
+      "type": "Feature",
+      "summary": "Tidy up an import: repeats are one person; empty what cannot be read in one column.",
+      "details": "POST /imports/:id/same-person and /imports/:id/clear-field; \"Tidy up this file\" panel; \"Same as row N\" on rows; in verification a repeat is linked to the candidate made from its first row, and several rows at once are decided in file order.",
+      "files": [
+        "apps/api/src/imports/repeats.ts",
+        "apps/api/src/imports/import-tidy.ts",
+        "apps/api/src/imports/import-service.ts",
+        "apps/api/src/imports/import-review.ts",
+        "apps/api/src/imports/verification.ts",
+        "apps/api/src/routes/imports.ts",
+        "packages/shared/src/import.ts",
+        "packages/shared/src/verification.ts",
+        "apps/web/src/components/imports/TidyStep.tsx",
+        "apps/web/src/components/imports/RowsStep.tsx",
+        "apps/web/src/components/imports/RowPanel.tsx",
+        "apps/web/src/components/imports/VerifyPanel.tsx",
+        "apps/web/src/pages/ImportPage.tsx",
+        "apps/web/src/pages/VerificationPage.tsx"
+      ],
+      "reason": "302 rows were repeats inside the file; one-by-one decisions were not realistic.",
+      "requestedBy": "Owner",
+      "verification": "25 of 25 deliberate breaks caught; Edge check with a made-up file."
+    },
+    {
+      "date": "2026-12-02",
+      "level": "D5A",
+      "id": "CHG-0181",
+      "type": "Test",
+      "summary": "Tests for the tidy-up actions and the new reading rules.",
+      "details": "",
+      "files": [
+        "apps/api/test/imports/imports-tidy.test.ts",
+        "apps/api/test/imports/check-row.test.ts",
+        "apps/web/src/pages/imports.test.tsx",
+        "apps/web/src/pages/verification.test.tsx"
+      ],
+      "reason": "Every rule is checked.",
+      "requestedBy": "Claude (technical)",
+      "verification": "pnpm test: 811 passed."
+    },
+    {
+      "date": "2026-12-02",
+      "level": "D5A",
+      "id": "CHG-0182",
+      "type": "Docs",
+      "summary": "D5A progress and D-033.",
+      "details": "",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Accurate records.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0183",
+      "date": "2026-12-02",
+      "level": "D5A",
+      "type": "Docs",
+      "summary": "D5A approved and committed.",
+      "details": "One weak test found by the break-it check (the name could seem protected when nothing was clearable) was strengthened; 25 of 25 breaks caught.",
+      "files": [
+        "docs/PROGRESS.md",
+        "docs/DECISIONS.md",
+        "apps/api/test/imports/imports-tidy.test.ts"
+      ],
+      "reason": "Owner: 'approved'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

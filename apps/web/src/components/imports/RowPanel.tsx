@@ -142,7 +142,9 @@ function RowEditor({
             <Badge tone={row.action === 'SKIP' ? 'neutral' : 'info'}>
               {row.action === 'LINK' && row.linkCandidate
                 ? `Link to ${row.linkCandidate.candidateNo}`
-                : ACTION_LABEL[row.action]}
+                : row.sameAs
+                  ? `Same person as row ${row.sameAs.rowNumber}`
+                  : ACTION_LABEL[row.action]}
             </Badge>
             {batch.status === 'IMPORTED' ? (
               <Badge>{VERIFICATION_LABEL[row.verification.status]}</Badge>

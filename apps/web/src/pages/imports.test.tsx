@@ -45,6 +45,8 @@ const batch = (extra: Partial<ImportBatch> = {}): ImportBatch => ({
   duplicateRows: 0,
   skippedRows: 0,
   openDuplicates: 0,
+  repeats: { people: 0, rows: 0, open: 0 },
+  errorFields: {},
   importedRows: 0,
   confirmedBy: null,
   confirmedAt: null,
@@ -114,6 +116,7 @@ const row = (extra: Partial<ImportRowDetail> = {}): ImportRowDetail => ({
   linkCandidate: null,
   corrections: {},
   decided: false,
+  sameAs: null,
   verification: { status: 'PENDING', by: null, at: null, remarks: null, candidate: null },
   matches: [
     {
@@ -528,5 +531,67 @@ describe('confirming and cancelling', () => {
     expect(await screen.findByText('This import was cancelled')).toBeInTheDocument();
     expect(screen.getByText(/Wrong file/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Check the rows' })).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('tidy up a large file (D5A)', () => {
+  it('marks the repeats as the same person, after asking', async () => {
+    const { user, sent } = open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () =>
+        ok(checked({ repeats: { people: 3, rows: 7, open: 3 }, openDuplicates: 7 })),
+      [`POST /imports/${ID}/same-person`]: () =>
+        ok({ batch: checked({ version: 3, repeats: { people: 3, rows: 7, open: 0 } }), rows: 7 }),
+    });
+    const panel = await screen.findByRole('region', { name: 'Tidy up this file' });
+    expect(within(panel).getByText(/3 people appear on 7 rows/)).toBeInTheDocument();
+    await user.click(
+      within(panel).getByRole('button', { name: 'Mark 3 groups as the same person' }),
+    );
+    expect(sent('POST')).toEqual([]);
+    await user.click(within(panel).getByRole('button', { name: 'Yes, do it' }));
+    expect(await within(panel).findByText(/7 rows marked/)).toBeInTheDocument();
+    expect(sent('POST')).toEqual([{ path: `/imports/${ID}/same-person`, body: { version: 2 } }]);
+  });
+
+  it('empties what cannot be read in one column; never offers the name', async () => {
+    const { user, sent } = open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () =>
+        ok(checked({ errorFields: { currentSalary: 851, fullName: 9, email: 48 } })),
+      [`POST /imports/${ID}/clear-field`]: () =>
+        ok({ batch: checked({ version: 3, errorFields: { email: 48 } }), rows: 851 }),
+    });
+    const panel = await screen.findByRole('region', { name: 'Tidy up this file' });
+    const column = within(panel).getByLabelText('Column');
+    expect(
+      within(column)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Choose…', 'Current salary (851 rows)', 'Email (48 rows)']);
+    await user.selectOptions(column, 'currentSalary');
+    await user.click(within(panel).getByRole('button', { name: 'Empty them' }));
+    expect(
+      within(panel).getByText(/Current salary will be emptied in 851 rows/),
+    ).toBeInTheDocument();
+    await user.click(within(panel).getByRole('button', { name: 'Yes, do it' }));
+    expect(await within(panel).findByText(/851 values emptied/)).toBeInTheDocument();
+    expect(sent('POST')).toEqual([
+      { path: `/imports/${ID}/clear-field`, body: { version: 2, field: 'currentSalary' } },
+    ]);
+  });
+
+  it('is not shown when there is nothing to tidy; a marked repeat says which row it belongs to', async () => {
+    open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () => ok(checked({ errorRows: 0 })),
+      [`GET /imports/${ID}/rows`]: () =>
+        ok({
+          items: [row({ sameAs: { id: CAN, rowNumber: 7 }, decided: true, issues: [] })],
+          total: 1,
+          page: 1,
+          pageSize: 50,
+        }),
+    });
+    expect(await screen.findByText('Same as row 7')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Tidy up this file' })).toBeNull();
   });
 });

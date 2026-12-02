@@ -425,6 +425,17 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - **Timeline:** everything with a date, newest first; old steps known only by day are marked "date only"; steps without any date are not invented.
 - **Export:** the filtered list, at most 5,000 rows, no salaries and no remarks; phone and email included (HR's working list); recorded with the filters. Written as a plain .xlsx by the project (no spreadsheet package); text that could act as a formula is stored as text.
 
+## D-033 — Reading the company's real old file (Module 2, D5A)
+
+**Date:** 2026-12-02 · **Status:** Approved by owner 2026-12-02 (with the recommendations: lakhs per year, ranges empty, year from Date received)
+
+- **Read, never hidden:** every value the system had to interpret gets a "Please look" note; the original row always keeps what the file says.
+- **Salaries:** `20k` = 20000 in the file's period; lakhs (`5 lpa`, `3 lakhs`) = per year for that row; per year and per month in one row: the per-year amount is left empty, never converted; ranges, raises and words like `Fresher` or `NA` are left empty.
+- **Dates without a year:** the year of Date received (the next year if the day comes before it); without Date received it stays an error.
+- **Experience:** years in the band column pick the band (`min ≤ years < max`, so a boundary goes to the higher band) and fill the years.
+- **Repeats inside a file:** grouped by phone or email; only groups nobody outside the file matches can be marked in one step; HR's own row decisions are never overridden; in verification each repeat is linked to the candidate made from the first row (HR's earlier "same person" choice).
+- **Clear what cannot be read:** one column at a time, never the name; a correction to empty, kept in each row's history.
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)

@@ -112,6 +112,7 @@ export function createVerification(prisma: PrismaClient) {
           receivedDate: m.receivedDate,
           action: r.rowAction,
           possibleDuplicate: found.find((f) => f.id === r.id)?.dup ?? false,
+          sameAsRow: m.sameAs?.rowNumber ?? null,
           status: r.verificationStatus,
           verifiedBy: r.verifiedBy?.fullName ?? null,
           verifiedAt: r.verifiedAt?.toISOString() ?? null,
@@ -168,16 +169,39 @@ export function createVerification(prisma: PrismaClient) {
         }
         const m = r.mappedData as unknown as StoredMapped;
         let candidate: { id: string; candidateNo: string } | null = null;
+        // "Same person as row N" (D5A): approving links to the candidate made from row N.
+        let eff = input;
+        if (input.decision === 'APPROVE' && m.sameAs) {
+          const first = await tx.importRecord.findUnique({
+            where: { id: m.sameAs.id },
+            select: { verificationStatus: true, rowAction: true, resultingCandidateId: true },
+          });
+          if (first && first.rowAction !== 'SKIP') {
+            if (first.verificationStatus === 'PENDING') {
+              throw businessRule(
+                `Same person as row ${m.sameAs.rowNumber}: verify row ${m.sameAs.rowNumber} first.`,
+              );
+            }
+            if (first.resultingCandidateId) {
+              eff = {
+                ...input,
+                decision: 'LINK',
+                candidateId: first.resultingCandidateId,
+                copyEmpty: [],
+              };
+            }
+          }
+        }
 
-        if (input.decision === 'LINK') {
-          const found = await tx.candidate.findUnique({ where: { id: input.candidateId! } });
+        if (eff.decision === 'LINK') {
+          const found = await tx.candidate.findUnique({ where: { id: eff.candidateId! } });
           if (!found) throw fieldError([{ path: 'candidateId', message: 'Candidate not found' }]);
           // Locked: two rows of one person must not both write into the candidate at once.
           await tx.$queryRaw`SELECT 1 FROM candidates WHERE id = ${found.id}::uuid FOR UPDATE`;
           candidate = found;
-          await fillEmpty(tx, req, found, m, r, input.copyEmpty);
+          await fillEmpty(tx, req, found, m, r, eff.copyEmpty);
         }
-        if (input.decision === 'APPROVE') {
+        if (eff.decision === 'APPROVE') {
           const contact = {
             emailNormalized: r.emailNormalized,
             phoneNormalized: r.phoneNormalized,
@@ -187,7 +211,7 @@ export function createVerification(prisma: PrismaClient) {
           const known = where.length
             ? await tx.candidate.findFirst({ where: { OR: where }, select: { candidateNo: true } })
             : null;
-          if (known && !input.confirmNewPerson) {
+          if (known && !eff.confirmNewPerson) {
             throw new AppError(
               409,
               'DUPLICATE_WARNING',
@@ -210,14 +234,14 @@ export function createVerification(prisma: PrismaClient) {
         }
         if (candidate) await createHistory(tx, candidate.id, m, r.id, user);
 
-        const status = NEW_STATUS[input.decision];
+        const status = NEW_STATUS[eff.decision];
         const updated = await tx.importRecord.updateMany({
-          where: { id: rowId, version: input.version, verificationStatus: 'PENDING' },
+          where: { id: rowId, version: eff.version, verificationStatus: 'PENDING' },
           data: {
             verificationStatus: status,
             verifiedById: user.id,
             verifiedAt: new Date(),
-            verificationRemarks: input.remarks || null,
+            verificationRemarks: eff.remarks || null,
             resultingCandidateId: candidate?.id ?? null,
             version: { increment: 1 },
           },
@@ -227,21 +251,21 @@ export function createVerification(prisma: PrismaClient) {
           data: {
             importRecordId: rowId,
             decision:
-              input.decision === 'APPROVE'
+              eff.decision === 'APPROVE'
                 ? 'APPROVED'
-                : input.decision === 'LINK'
+                : eff.decision === 'LINK'
                   ? 'DUPLICATE_LINKED'
                   : 'REJECTED',
             previousStatus: 'PENDING',
             newStatus: status,
             actorId: user.id,
-            remarks: input.remarks || null,
+            remarks: eff.remarks || null,
             bulkOperationId,
             changes: candidate
               ? {
                   candidateId: candidate.id,
                   candidateNo: candidate.candidateNo,
-                  copied: input.copyEmpty,
+                  copied: eff.copyEmpty,
                 }
               : Prisma.JsonNull,
           },
@@ -521,8 +545,19 @@ export function createVerification(prisma: PrismaClient) {
     const input = verifyBulkSchema.parse(body);
     const operation = randomUUID();
     const results: BulkResult[] = [];
+    // In file order, so the first row of a "same person" group comes before its repeats.
+    const where = await prisma.importRecord.findMany({
+      where: { id: { in: input.rows.map((r) => r.id) } },
+      select: { id: true, batchId: true, rowNumber: true },
+    });
+    const place = new Map(
+      where.map((w) => [w.id, `${w.batchId}:${String(w.rowNumber).padStart(9, '0')}`]),
+    );
+    const ordered = [...input.rows].sort((a, b) =>
+      (place.get(a.id) ?? '').localeCompare(place.get(b.id) ?? ''),
+    );
     // One by one: a row that cannot be decided does not stop the others.
-    for (const row of input.rows) {
+    for (const row of ordered) {
       try {
         const done = await decideOne(
           req,

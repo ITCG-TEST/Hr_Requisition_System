@@ -243,8 +243,10 @@ function Decide({
   const hasErrors = row.issues.some((i) => i.severity === 'error');
   // HR's choice when preparing the import is the starting point.
   const prepared = row.action === 'LINK' ? row.linkCandidate?.id : undefined;
+  // "Same person as row N": approving adds this row to that row's candidate.
+  const sameAs = row.sameAs;
   const [decision, setDecision] = useState<VerifyDecision | null>(
-    hasErrors ? null : prepared ? 'LINK' : candidates.length ? null : 'APPROVE',
+    hasErrors ? null : prepared ? 'LINK' : candidates.length && !sameAs ? null : 'APPROVE',
   );
   const [candidateId, setCandidateId] = useState(
     prepared ?? (candidates.length === 1 ? candidates[0]!.id : ''),
@@ -274,7 +276,7 @@ function Decide({
   });
   // The server found a candidate with the same phone or email after all.
   const warned = decide.error instanceof ApiError && decide.error.code === 'DUPLICATE_WARNING';
-  const askOtherPerson = decision === 'APPROVE' && (candidates.length > 0 || warned);
+  const askOtherPerson = decision === 'APPROVE' && !sameAs && (candidates.length > 0 || warned);
 
   function submit() {
     decide.reset();
@@ -328,9 +330,11 @@ function Decide({
                 <span>
                   <span className="font-semibold">{d.label}</span>
                   <span className="block text-muted">
-                    {d.value === 'LINK' && !candidates.length
-                      ? 'No candidate has the same phone or email.'
-                      : d.hint}
+                    {d.value === 'APPROVE' && sameAs
+                      ? `Same person as row ${sameAs.rowNumber}: added to the candidate made from that row.`
+                      : d.value === 'LINK' && !candidates.length
+                        ? 'No candidate has the same phone or email.'
+                        : d.hint}
                   </span>
                 </span>
               </label>

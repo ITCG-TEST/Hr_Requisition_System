@@ -42,6 +42,7 @@ const item = (extra: Partial<VerificationItem> = {}): VerificationItem => ({
   receivedDate: '2024-11-25',
   action: 'CREATE',
   possibleDuplicate: false,
+  sameAsRow: null,
   status: 'PENDING',
   verifiedBy: null,
   verifiedAt: null,
@@ -103,6 +104,7 @@ const detail = (extra: Partial<ImportRowDetail> = {}): ImportRowDetail => ({
   linkCandidate: null,
   corrections: {},
   decided: false,
+  sameAs: null,
   verification: { status: 'PENDING', by: null, at: null, remarks: null, candidate: null },
   matches: [],
   ...extra,
@@ -439,5 +441,32 @@ describe('several at once', () => {
       rows: [{ id: ROW2, version: 1 }],
       remarks: 'Old test rows',
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('same person as an earlier row (D5A)', () => {
+  it('approve is chosen, no "different person" tick, and the list says which row', async () => {
+    const { user, sent } = open('/verification', {
+      'GET /verification': () => page([item({ sameAsRow: 3, possibleDuplicate: true })]),
+      [`GET /verification/${ROW}`]: () =>
+        ok(
+          detail({
+            sameAs: { id: ROW2, rowNumber: 3 },
+            possibleDuplicate: true,
+            matches: [existing],
+          }),
+        ),
+      [`POST /verification/${ROW}`]: () =>
+        ok({ status: 'DUPLICATE_LINKED', candidateNo: 'CAN-2026-0002' }),
+    });
+    expect(await screen.findByText('Same person as row 3')).toBeVisible();
+    const panel = await openRow(user);
+    expect(await within(panel).findByRole('radio', { name: /^Approve/ })).toBeChecked();
+    expect(within(panel).getByText(/added to the candidate made from that row/)).toBeVisible();
+    expect(within(panel).queryByRole('checkbox', { name: /different person/ })).toBeNull();
+    await user.click(within(panel).getByRole('button', { name: 'Approve row' }));
+    expect(await within(panel).findByText('Linked to candidate CAN-2026-0002.')).toBeVisible();
+    expect(sent()[0]!.body).toEqual({ version: 3, decision: 'APPROVE', confirmNewPerson: false });
   });
 });

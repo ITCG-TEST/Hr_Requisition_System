@@ -206,6 +206,13 @@ export interface ImportBatch {
   skippedRows: number;
   /** Possible duplicates that still need HR's choice; confirming needs none. */
   openDuplicates: number;
+  /**
+   * The same phone or email on several rows of this file, and nobody outside it (D5A).
+   * people = groups; open = groups not yet marked "same person".
+   */
+  repeats: { people: number; rows: number; open: number };
+  /** Rows with a "must be fixed" problem, by field (for "clear what can't be read"). */
+  errorFields: Partial<Record<ImportField, number>>;
   importedRows: number;
   confirmedBy: string | null;
   confirmedAt: string | null;
@@ -279,6 +286,8 @@ export interface ImportRow {
   corrections: Partial<Record<ImportField, string | null>>;
   /** HR has looked at this row's possible duplicates and chosen. */
   decided: boolean;
+  /** HR said: the same person as this earlier row of the file (D5A). */
+  sameAs: { id: string; rowNumber: number } | null;
   /** After confirming (D4). */
   verification: {
     status: 'PENDING' | 'APPROVED' | 'DUPLICATE_LINKED' | 'REJECTED';
@@ -318,6 +327,19 @@ export const importRowChangeSchema = z
 export type ImportRowChange = z.input<typeof importRowChangeSchema>;
 
 export const importConfirmSchema = z.object({ version: z.number().int().positive() });
+
+/** POST /imports/:id/same-person — repeats inside the file are one person each (D5A). */
+export const importSamePersonSchema = z.object({ version: z.number().int().positive() });
+/** POST /imports/:id/clear-field — empty what cannot be read in one column (D5A). */
+export const importClearFieldSchema = z.object({
+  version: z.number().int().positive(),
+  field: z.enum(IMPORT_FIELDS, 'Choose a column'),
+});
+/** What a bulk tidy-up changed. */
+export interface ImportTidyResult {
+  batch: ImportBatch;
+  rows: number;
+}
 export const importCancelSchema = z.object({
   version: z.number().int().positive(),
   reason: z.string().trim().max(500).optional(),

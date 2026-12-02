@@ -45,6 +45,7 @@ import {
   UnreadableFile,
   type ReadFile,
 } from './read-file';
+import { repeatSummary } from './repeats';
 import { suggestColumns, suggestHeaderRow } from './suggest-columns';
 
 const STALE = 'This import was changed by someone else. Please reload and try again.';
@@ -90,7 +91,8 @@ export const hasIssue = (severity: ImportIssue['severity']) =>
 
 export function createImportService(prisma: PrismaClient, storage: FileStorage) {
   async function toBatch(b: BatchRow): Promise<ImportBatch> {
-    const [skippedRows, byStatus, cancel, open] = await Promise.all([
+    const validated = b.status === 'VALIDATED';
+    const [skippedRows, byStatus, cancel, open, repeats, errorFields] = await Promise.all([
       prisma.importRecord.count({ where: { batchId: b.id, rowAction: 'SKIP' } }),
       prisma.importRecord.groupBy({
         by: ['verificationStatus'],
@@ -109,6 +111,15 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
             SELECT count(*)::int AS n FROM import_records r
              WHERE r.batch_id = ${b.id}::uuid AND r.row_action = 'CREATE'
                AND NOT r.mapped_data ? 'decided' AND ${duplicateSql}`
+        : [],
+      validated ? repeatSummary(prisma, b.id) : { people: 0, rows: 0, open: 0 },
+      validated
+        ? prisma.$queryRaw<{ field: ImportField; n: number }[]>`
+            SELECT e->>'field' AS field, count(DISTINCT r.id)::int AS n
+              FROM import_records r, jsonb_array_elements(r.validation_errors) e
+             WHERE r.batch_id = ${b.id}::uuid AND r.row_action <> 'SKIP'
+               AND e->>'severity' = 'error'
+             GROUP BY 1`
         : [],
     ]);
     const count = (status: string) =>
@@ -137,6 +148,8 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
       duplicateRows: b.duplicateRows,
       skippedRows,
       openDuplicates: open[0]?.n ?? 0,
+      repeats,
+      errorFields: Object.fromEntries(errorFields.map((e) => [e.field, e.n])),
       importedRows: b.importedRows,
       confirmedBy: b.confirmedBy?.fullName ?? null,
       confirmedAt: b.confirmedAt?.toISOString() ?? null,
@@ -650,10 +663,17 @@ type RowWithLink = Prisma.ImportRecordGetPayload<{ include: typeof rowInclude }>
 export type StoredMapped = MappedRow & {
   corrections?: Partial<Record<ImportField, string | null>>;
   decided?: boolean;
+  /** HR said: the same person as this earlier row of the file (D5A). */
+  sameAs?: { id: string; rowNumber: number };
 };
 
 export function toRow(r: RowWithLink, possibleDuplicate: boolean): ImportRow {
-  const { corrections = {}, decided = false, ...mapped } = r.mappedData as unknown as StoredMapped;
+  const {
+    corrections = {},
+    decided = false,
+    sameAs = null,
+    ...mapped
+  } = r.mappedData as unknown as StoredMapped;
   return {
     id: r.id,
     rowNumber: r.rowNumber,
@@ -666,6 +686,7 @@ export function toRow(r: RowWithLink, possibleDuplicate: boolean): ImportRow {
     linkCandidate: r.linkCandidate,
     corrections,
     decided,
+    sameAs,
     verification: {
       status: r.verificationStatus,
       by: r.verifiedBy?.fullName ?? null,
