@@ -24,6 +24,7 @@
     "db:reset": "pnpm --filter @hr/api db:reset",
     "db:studio": "pnpm --filter @hr/api db:studio",
     "changelog:build": "node scripts/build-change-log.mjs",
+    "workflow:build": "node scripts/build-workflow-doc.mjs",
     "users:local": "pnpm --filter @hr/api users:local"
   },
   "devDependencies": {
