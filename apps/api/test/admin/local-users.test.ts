@@ -84,4 +84,66 @@ describe('local users file', () => {
     role.users[0]!.roles = ['SUPERUSER' as never];
     await expect(applyLocalUsers(prisma, role)).rejects.toThrow();
   });
+
+  it('adds the departments, designations and branches listed, and sets each branch', async () => {
+    const withLists: LocalUsersFile = {
+      departments: [{ code: 'T9A-SALES', name: 'T9A Sales' }],
+      designations: [{ code: 'T9A_BDE', name: 'T9A Business Development Executive' }],
+      locations: [{ code: 'T9A-BRANCH', name: 'T9A Branch' }],
+      users: [
+        {
+          employeeCode: 'T9A-0020',
+          fullName: 'T9A Branch Person',
+          email: 't9a.branch@example.com',
+          designation: 'T9A_BDE',
+          department: 'T9A-SALES',
+          location: 'T9A-BRANCH',
+          roles: ['EMPLOYEE'],
+        },
+      ],
+    };
+    await applyLocalUsers(prisma, withLists);
+    const u = await prisma.user.findUniqueOrThrow({
+      where: { employeeCode: 'T9A-0020' },
+      include: { department: true, designation: true, location: true },
+    });
+    expect([u.department?.name, u.designation?.name, u.location?.name]).toEqual([
+      'T9A Sales',
+      'T9A Business Development Executive',
+      'T9A Branch',
+    ]);
+    // Again with a new name: renamed by code, nothing added twice.
+    withLists.locations![0]!.name = 'T9A Branch Renamed';
+    await applyLocalUsers(prisma, withLists);
+    expect(await prisma.location.count({ where: { code: 'T9A-BRANCH' } })).toBe(1);
+    expect((await prisma.location.findUniqueOrThrow({ where: { code: 'T9A-BRANCH' } })).name).toBe(
+      'T9A Branch Renamed',
+    );
+  });
+
+  it('refuses an unknown branch, and the same list item twice; saves nothing', async () => {
+    const bad: LocalUsersFile = {
+      departments: [{ code: 'T9A-NEW', name: 'T9A New Department' }],
+      users: [
+        {
+          employeeCode: 'T9A-0021',
+          fullName: 'T9A Nowhere',
+          email: 't9a.nowhere@example.com',
+          designation: 'SOFTWARE_ENGINEER',
+          location: 'NO-SUCH-BRANCH',
+          roles: ['EMPLOYEE'],
+        },
+      ],
+    };
+    await expect(applyLocalUsers(prisma, bad)).rejects.toThrow(/unknown location code/);
+    expect(await prisma.department.findUnique({ where: { code: 'T9A-NEW' } })).toBeNull();
+    const twice: LocalUsersFile = {
+      ...bad,
+      designations: [
+        { code: 'T9A_X', name: 'T9A Same' },
+        { code: 'T9A_Y', name: 't9a same' },
+      ],
+    };
+    await expect(applyLocalUsers(prisma, twice)).rejects.toThrow(/Listed twice/);
+  });
 });

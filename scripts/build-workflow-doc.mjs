@@ -84,11 +84,6 @@ const h2 = (t) =>
     heading: HeadingLevel.HEADING_2,
     children: [run(t, { size: 26, bold: true, color: NAVY })],
   });
-const h3 = (t) =>
-  new Paragraph({
-    heading: HeadingLevel.HEADING_3,
-    children: [run(t, { size: 23, bold: true, color: TEAL })],
-  });
 const bullet = (t) =>
   new Paragraph({
     numbering: { reference: 'bullets', level: 0 },
@@ -160,6 +155,8 @@ const note = (t) =>
     columnWidths: [W],
     rows: [new TableRow({ cantSplit: true, children: [cell(W, t, { fill: NOTE })] })],
   });
+/** Joins words so a label never breaks inside (escaped: lint refuses the raw character). */
+const NBSP = String.fromCharCode(0xa0);
 /** A flow as boxes joined by arrows, one line: Raise → Manager → HR. */
 const flow = (stages) =>
   new Paragraph({
@@ -168,7 +165,7 @@ const flow = (stages) =>
     children: stages.flatMap((s, i) => [
       ...(i ? [run('  →  ', { bold: true, color: TEAL, size: 22 })] : []),
       new TextRun({
-        text: ` ${s.replaceAll(' ', ' ')} `,
+        text: `${NBSP}${s.replaceAll(' ', NBSP)}${NBSP}`,
         font: FONT,
         size: 19,
         bold: true,

@@ -414,6 +414,17 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - **Several at once:** approve or reject only; rows that cannot be decided that way (possible duplicates, problems) are reported and stay waiting.
 - **Corrections** stay on the import page; the verification page links to it.
 
+## D-032 — Candidate API (Module 2, D7)
+
+**Date:** 2026-12-02 · **Status:** Approved by owner 2026-12-02
+
+- **Who:** `candidate.manage` (HR) for search, tiles and details; the export also needs `candidate.export`. Admin and Super Admin have neither (SEC-004).
+- **Confidential:** salaries and every remark (screening, interviews, follow-ups, decisions, joining) only with `candidate.view_confidential`; otherwise the record says a salary exists but hides it.
+- **Search:** name and CAN number (any case), email (any case), phone by at least 4 digits, spaces ignored. Newest received first; old records without a date come last.
+- **Tiles** as in the Module 2 plan: "pending verification" counts only rows of confirmed files that were not left out.
+- **Timeline:** everything with a date, newest first; old steps known only by day are marked "date only"; steps without any date are not invented.
+- **Export:** the filtered list, at most 5,000 rows, no salaries and no remarks; phone and email included (HR's working list); recorded with the filters. Written as a plain .xlsx by the project (no spreadsheet package); text that could act as a formula is stored as text.
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)

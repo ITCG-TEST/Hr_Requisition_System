@@ -32,6 +32,8 @@ import { createHrReferralService } from './referrals/hr-referral-service';
 import { createReferralService } from './referrals/referral-service';
 import { importsRouter } from './routes/imports';
 import { verificationRouter } from './routes/verification';
+import { candidatesRouter } from './routes/candidates';
+import { createCandidateService } from './candidates/candidate-service';
 import { listsRouter } from './routes/lists';
 import { hrReferralsRouter } from './routes/hr-referrals';
 import { opportunitiesRouter, referralsRouter } from './routes/referrals';
@@ -108,6 +110,7 @@ export function createApp(deps: AppDeps) {
     `${API_PREFIX}/verification`,
     verificationRouter(createVerification(prisma), importReview),
   );
+  app.use(`${API_PREFIX}/candidates`, candidatesRouter(createCandidateService(prisma)));
   if (deps.protectedRoutes) app.use(API_PREFIX, deps.protectedRoutes);
 
   app.use(notFoundHandler);

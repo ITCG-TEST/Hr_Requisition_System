@@ -2549,6 +2549,112 @@
       "reason": "Owner: 'Continue with D6'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "date": "2026-12-02",
+      "level": "D7",
+      "id": "CHG-0171",
+      "type": "Feature",
+      "summary": "Candidate API: search, tiles, one candidate with timeline, export.",
+      "details": "GET /candidates, /candidates/summary, /candidates/:id, /candidates/export. Shared rules and types in packages/shared/src/candidate.ts.",
+      "files": [
+        "apps/api/src/candidates/candidate-service.ts",
+        "apps/api/src/routes/candidates.ts",
+        "apps/api/src/app.ts",
+        "packages/shared/src/candidate.ts",
+        "packages/shared/src/index.ts"
+      ],
+      "reason": "Module 2 plan, D7.",
+      "requestedBy": "Owner",
+      "verification": "13 API tests; 20 of 20 deliberate breaks caught."
+    },
+    {
+      "date": "2026-12-02",
+      "level": "D7",
+      "id": "CHG-0172",
+      "type": "Feature",
+      "summary": "Excel writer for exports (no new package).",
+      "details": "apps/api/src/lib/xlsx-writer.ts: one sheet, bold frozen header, filter, column widths; text starting with = + - @ marked as text (quote prefix).",
+      "files": ["apps/api/src/lib/xlsx-writer.ts"],
+      "reason": "Export to Excel without adding a spreadsheet package.",
+      "requestedBy": "Claude (technical)",
+      "verification": "Read back in tests with read-excel-file; opened in Microsoft Excel."
+    },
+    {
+      "date": "2026-12-02",
+      "level": "D7",
+      "id": "CHG-0173",
+      "type": "Test",
+      "summary": "Tests for the candidate API.",
+      "details": "",
+      "files": ["apps/api/test/candidates/candidates.test.ts"],
+      "reason": "Every rule is checked.",
+      "requestedBy": "Claude (technical)",
+      "verification": "pnpm test: 792 passed."
+    },
+    {
+      "date": "2026-12-02",
+      "level": "D7",
+      "id": "CHG-0174",
+      "type": "Feature",
+      "summary": "Local users file can add departments, designations and branches, and set each person’s branch.",
+      "details": "local-users.json (git-ignored) may list departments, designations and locations (added, or renamed by code); a person’s location is their branch. Matched by code; nothing deleted.",
+      "files": ["apps/api/src/admin/local-users.ts", "apps/api/test/admin/local-users.test.ts"],
+      "reason": "Owner asked to load the company employee list and hierarchy.",
+      "requestedBy": "Owner",
+      "verification": "7 loader tests (2 new)."
+    },
+    {
+      "date": "2026-12-02",
+      "level": "D7",
+      "id": "CHG-0175",
+      "type": "Data",
+      "summary": "Company employee list and reporting hierarchy loaded into the development database (local file only).",
+      "details": "94 employees from the owner’s Employee Data and hierarchy lists; 8 departments, 52 new designations, 7 branches; roles Employee (94), Manager (25, everyone with direct reports), HR (2, HR department). One person without an email was not added. No personal data is in the repository: the data is in the git-ignored local-users.json.",
+      "files": ["local-users.json (git-ignored, not committed)"],
+      "reason": "Owner: 'set everything hierarchy ... and not commit in github'.",
+      "requestedBy": "Owner",
+      "verification": "pnpm users:local; every reporting chain in the database compared with the hierarchy file: 94 of 94 identical."
+    },
+    {
+      "date": "2026-12-02",
+      "level": "D7",
+      "id": "CHG-0176",
+      "type": "Config",
+      "summary": "pnpm test runs the web and API suites one after the other.",
+      "details": "Running both at once on this machine made 2 web tests and then 5 API tests time out. The export-limit test now sets a limit of 2 on the service instead of inserting 5,001 rows.",
+      "files": [
+        "package.json",
+        "apps/api/src/candidates/candidate-service.ts",
+        "apps/api/test/candidates/candidates.test.ts"
+      ],
+      "reason": "Reliable full test runs.",
+      "requestedBy": "Claude (technical)",
+      "verification": "Full pnpm test run after the change."
+    },
+    {
+      "date": "2026-12-02",
+      "level": "D7",
+      "id": "CHG-0177",
+      "type": "Docs",
+      "summary": "D7 progress and D-032.",
+      "details": "",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Accurate records.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0178",
+      "date": "2026-12-02",
+      "level": "D7",
+      "type": "Docs",
+      "summary": "D7 approved and committed.",
+      "details": "PROGRESS and D-032 updated.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Owner: 'approved'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

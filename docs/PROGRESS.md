@@ -532,3 +532,17 @@ Checked against the current code and database. No code changed.
 **Found and fixed:** an interrupted break-it run left one deliberate break in the row panel (no reload after "already verified"); it was found by checking every protection, restored, and the check was rerun with backups.
 **Development database:** made-up candidate `CAN-2026-0003` (Made Up Two) created; row 4 of the second made-up import linked to `CAN-2026-0002`. Nothing waits for verification.
 **Approval:** approved by owner on 2026-12-02 ("Continue with D6"). Committed.
+
+## D7 — Candidate API (Module 2) — ✅ Approved 2026-12-02
+
+**What was built (API only):** `GET /candidates` (search by name, CAN number, email or phone digits; filters for origin, source, domain, experience band, final decision and received dates; sorting; pages), `GET /candidates/summary` (the six tiles), `GET /candidates/:id` (details, every application with screening, interviews, follow-ups, decisions and joining, linked referrals, verified import rows, and one timeline, newest first), `GET /candidates/export` (Excel of the filtered list). Salaries and all remarks need `candidate.view_confidential`; the export never has them, needs `candidate.export`, is limited to 5,000 rows and is recorded with its filters. The Excel file is written by the project itself (no new package); text starting with = + - @ is marked as text. No database change. **Decisions:** D-032.
+
+| Check                     | How                                                | Result                                                                               |
+| ------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| All tests                 | `pnpm test`                                        | ✅ 792 / 792 (635 API + 157 web; 13 new API tests)                                   |
+| Tests can fail            | 20 protections broken one at a time                | ✅ 20 caught                                                                         |
+| Real Excel                | the exported file opened in Microsoft Excel        | ✅ opens; values exact; formula-like text stays text; bold frozen header with filter |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | ✅                                                                                   |
+
+**Found and fixed while testing:** the first Excel writer left the sheet out of the file (caught by lint before any test); two weak checks in the new tests were strengthened before the break-it check. A full test run had 5 tests time out: the web and API suites ran at the same time on a machine with little free memory, and a test left 5,001 rows behind. `pnpm test` now runs the suites one after the other, and the export-limit test uses a limit of 2 instead of 5,001 rows.
+**Approval:** approved by owner on 2026-12-02 ("approved"). Committed.

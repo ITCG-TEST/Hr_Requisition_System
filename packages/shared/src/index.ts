@@ -22,3 +22,4 @@ export * from './hr-referral';
 export * from './lists';
 export * from './import';
 export * from './verification';
+export * from './candidate';
