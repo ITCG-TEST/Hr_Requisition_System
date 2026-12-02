@@ -16,6 +16,7 @@ import {
   Megaphone,
   Menu,
   ShieldCheck,
+  UserCheck,
   UserPlus,
   Users,
   X,
@@ -24,7 +25,14 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
-import type { HrQueueItem, HrReferral, ManagerQueueItem, Page, Permission } from '@hr/shared';
+import type {
+  HrQueueItem,
+  HrReferral,
+  ManagerQueueItem,
+  Page,
+  Permission,
+  VerificationItem,
+} from '@hr/shared';
 import { useAuth, useCurrentUser } from '../auth/AuthProvider';
 import { api } from '../lib/api';
 import { cn } from '../lib/utils';
@@ -35,9 +43,11 @@ interface NavItem {
   label: string;
   icon: LucideIcon;
   permission: Permission;
+  /** Further permissions the item needs (all of them). */
+  alsoNeeds?: Permission[];
   end?: boolean;
   /** Show a count next to the item (e.g. requisitions waiting for this manager). */
-  badge?: 'managerPending' | 'hrPending' | 'newReferrals';
+  badge?: 'managerPending' | 'hrPending' | 'newReferrals' | 'toVerify';
 }
 
 export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
@@ -123,6 +133,14 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
         icon: FileSpreadsheet,
         permission: 'import.manage',
       },
+      {
+        to: '/verification',
+        label: 'Verification',
+        icon: UserCheck,
+        permission: 'import.manage',
+        alsoNeeds: ['candidate.manage', 'candidate.view_confidential'],
+        badge: 'toVerify',
+      },
     ],
   },
   {
@@ -137,6 +155,8 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
     ],
   },
 ];
+
+const VERIFIER: Permission[] = ['import.manage', 'candidate.manage', 'candidate.view_confidential'];
 
 export function AppLayout() {
   const user = useCurrentUser();
@@ -163,7 +183,15 @@ export function AppLayout() {
     enabled: can('referral.manage'),
     select: (page) => page.total,
   });
+  const verifier = VERIFIER.every(can);
+  const toVerify = useQuery({
+    queryKey: ['verification', 'count'],
+    queryFn: () => api<Page<VerificationItem>>('/verification?status=PENDING&pageSize=1'),
+    enabled: verifier,
+    select: (page) => page.total,
+  });
   const badges = {
+    toVerify: toVerify.data ?? 0,
     managerPending: managerPending.data ?? 0,
     hrPending: hrPending.data ?? 0,
     newReferrals: newReferrals.data ?? 0,
@@ -171,7 +199,7 @@ export function AppLayout() {
 
   const sections = NAV_SECTIONS.map((s) => ({
     ...s,
-    items: s.items.filter((i) => can(i.permission)),
+    items: s.items.filter((i) => can(i.permission) && (i.alsoNeeds ?? []).every(can)),
   })).filter((s) => s.items.length > 0);
 
   // The closest match only: on /referrals/manage, "My referrals" (/referrals) is not current.

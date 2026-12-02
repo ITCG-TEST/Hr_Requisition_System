@@ -404,6 +404,16 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - **Confirm** is held, with the reason on screen, while any row must be fixed, any possible duplicate still needs a choice (new person, link or leave out), or every row is left out. The server checks the same rules again.
 - **Nothing becomes a candidate** on these screens: confirmed rows wait for verification (screens in D6).
 
+## D-031 — Verification screens (Module 2, D6)
+
+**Date:** 2026-12-01 · **Status:** Approved by owner 2026-12-02
+
+- **Who:** the menu item and page need `import.manage`, `candidate.manage` and `candidate.view_confidential` together, like the server. Admin has none of them (decision H).
+- **Nothing is chosen for HR** when a candidate has the same phone or email; approving then needs the "different person" tick. A link prepared during the import is chosen already.
+- **Filling empty fields** when linking is HR's choice, field by field; the server never overwrites what the candidate has.
+- **Several at once:** approve or reject only; rows that cannot be decided that way (possible duplicates, problems) are reported and stay waiting.
+- **Corrections** stay on the import page; the verification page links to it.
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)

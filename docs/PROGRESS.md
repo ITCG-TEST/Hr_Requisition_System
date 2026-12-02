@@ -515,3 +515,20 @@ Checked against the current code and database. No code changed.
 **Found and fixed:** the column step loaded twice; remembered word choices showed empty until the options arrived; only the first column problem was shown; the page said "ready" while an undecided possible duplicate made the server refuse (now held and explained); after linking, a screen reader still heard "Link to candidate" (now "Linked to candidate").
 **Development database:** a second made-up import of the same file is confirmed: row 4 linked to `CAN-2026-0002`, row 5 corrected, row 7 left out; 2 rows wait for verification. No candidate was created.
 **Approval:** approved by owner on 2026-11-30 ("continue"). Committed.
+
+## D6 — Verification screens (Module 2) — ✅ Approved 2026-12-02
+
+**What was built (screens only):** menu "Recruitment data → Verification" with the number of rows waiting, for HR only (import, candidate and confidential rights together, as the server asks). **List:** Waiting, Approved, Linked and Rejected; search by name, phone or email; rows of one file (from the import page's new "Verify these rows" link); 20 per page. **One row:** what the file says in words (lists, salaries per month, interviews), problems, possibly the same person, and the decision: approve (a new candidate; "a different person" must be ticked when someone has the same phone or email), link (the candidate HR prepared is already chosen; empty fields can be filled, nothing the candidate has is changed) or reject (reason required). A row with problems can only be rejected until it is corrected on its import page. **Several at once:** choose rows, approve or reject (reason required); each row is decided on its own and those that could not be are listed with the reason. No server or database change. **Decisions:** D-031.
+
+| Check                     | How                                                                  | Result                                                                    |
+| ------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| All tests                 | `pnpm test`                                                          | ✅ 777 / 777 (620 API + 157 web; 15 new screen tests)                     |
+| Tests can fail            | 15 protections broken one at a time                                  | ✅ 15 caught                                                              |
+| Real browser (Edge)       | the made-up import: link row 4, approve row 5 with "several at once" | ✅ row 4 linked to `CAN-2026-0002`; `CAN-2026-0003` created; none waiting |
+| Accessibility and phones  | axe (WCAG 2 A/AA) on list, row and bulk; widths 1366 and 390         | ✅ no problems; nothing scrolls sideways                                  |
+| Who sees it               | Employee, Admin and Super Admin test users                           | ✅ no menu item; the page says they have no access                        |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`                   | ✅                                                                        |
+
+**Found and fixed:** an interrupted break-it run left one deliberate break in the row panel (no reload after "already verified"); it was found by checking every protection, restored, and the check was rerun with backups.
+**Development database:** made-up candidate `CAN-2026-0003` (Made Up Two) created; row 4 of the second made-up import linked to `CAN-2026-0002`. Nothing waits for verification.
+**Approval:** approved by owner on 2026-12-02 ("Continue with D6"). Committed.

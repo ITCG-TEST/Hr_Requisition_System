@@ -10,6 +10,7 @@
  *   /referrals             my referrals; /referrals/new, /referrals/:id
  *   /referrals/manage      HR: all referrals; /referrals/manage/:id
  *   /imports               HR: old Excel/CSV files; /imports/:id one import
+ *   /verification          HR: imported rows become candidates (or are linked or rejected)
  *   /lists                 HR and Admin: dropdown lists
  *   /approvals             manager: requisitions waiting for me
  *   /hr-approvals          HR: requisitions approved by managers
@@ -29,6 +30,7 @@ import { HrReferralDetailPage } from './pages/HrReferralDetailPage';
 import { HrReferralsPage } from './pages/HrReferralsPage';
 import { ImportPage } from './pages/ImportPage';
 import { ImportsPage } from './pages/ImportsPage';
+import { VerificationPage } from './pages/VerificationPage';
 import { ListsPage } from './pages/ListsPage';
 import { ManagerQueuePage } from './pages/ManagerQueuePage';
 import { MyReferralDetailPage } from './pages/MyReferralDetailPage';
@@ -136,6 +138,19 @@ export const routes: RouteObject[] = [
             element: (
               <RequirePermission permission="import.manage">
                 <ImportsPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'verification',
+            element: (
+              // The server asks for all three; HR has them, Admin has no candidate access.
+              <RequirePermission permission="import.manage">
+                <RequirePermission permission="candidate.manage">
+                  <RequirePermission permission="candidate.view_confidential">
+                    <VerificationPage />
+                  </RequirePermission>
+                </RequirePermission>
               </RequirePermission>
             ),
           },

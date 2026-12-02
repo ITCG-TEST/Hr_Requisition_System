@@ -171,7 +171,13 @@ function Summary({
           tone="info"
           title={`${plural(b.verification.PENDING, 'row waits', 'rows wait')} for verification`}
         >
-          No candidate is created until HR verifies each row. Rows can still be corrected here.
+          No candidate is created until HR verifies each row. Rows can still be corrected here.{' '}
+          <Link
+            to={`/verification?batch=${b.id}`}
+            className="font-semibold text-primary-ink underline underline-offset-4"
+          >
+            Verify these rows
+          </Link>
         </Alert>
       ) : null}
     </section>

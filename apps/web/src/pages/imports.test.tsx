@@ -508,6 +508,10 @@ describe('confirming and cancelling', () => {
         ),
     });
     expect(await screen.findByText('1 row waits for verification')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Verify these rows' })).toHaveAttribute(
+      'href',
+      `/verification?batch=${ID}`,
+    );
     expect(screen.queryByRole('button', { name: 'Confirm import' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'change the columns' })).toBeNull();
     await userEvent.click(await screen.findByRole('button', { name: 'Open row 2' }));
