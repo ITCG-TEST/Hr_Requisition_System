@@ -2825,6 +2825,18 @@
       "reason": "Owner: 'i approved it'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0190",
+      "date": "2026-12-03",
+      "level": "S1",
+      "type": "Config",
+      "summary": "SharePoint storage switched on; 9 documents moved.",
+      "details": "Live check against itcgapps: sign-in, library Documents, folder HR-Recruitment-Documents created, test file uploaded, read back and deleted. pnpm storage:move-to-sharepoint --go moved 9 of 9 documents (each checked against its upload fingerprint). STORAGE_PROVIDER=sharepoint in .env (not in the repository).",
+      "files": [".env (not committed)", "docs/PROGRESS.md"],
+      "reason": "Owner: uploads should go to itcgapps → Documents → HR-Recruitment-Documents.",
+      "requestedBy": "Owner",
+      "verification": "Live check passed; move reported 9 of 9."
     }
   ]
 }
