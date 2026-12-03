@@ -25,7 +25,8 @@
     "db:studio": "pnpm --filter @hr/api db:studio",
     "changelog:build": "node scripts/build-change-log.mjs",
     "workflow:build": "node scripts/build-workflow-doc.mjs",
-    "users:local": "pnpm --filter @hr/api users:local"
+    "users:local": "pnpm --filter @hr/api users:local",
+    "storage:move-to-sharepoint": "pnpm --filter @hr/api storage:move-to-sharepoint"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

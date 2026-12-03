@@ -28,17 +28,64 @@ const envSchema = z
       .optional(),
     ENTRA_API_AUDIENCE: z.string().min(1).optional(),
 
-    // ---- Document storage (R2) ----
+    // ---- Microsoft Graph for the server (email later; SharePoint) ----
+    GRAPH_CLIENT_ID: z.uuid('GRAPH_CLIENT_ID must be an app registration ID, a GUID').optional(),
+    GRAPH_CLIENT_SECRET: z.string().min(1).optional(),
+
+    // ---- Document storage (R2; SharePoint S1) ----
     STORAGE_PROVIDER: z.enum(['local', 'sharepoint']).default('local'),
     LOCAL_STORAGE_DIR: z.string().min(1).optional(),
+    /** SharePoint may be in another tenant than sign-in; empty = ENTRA_TENANT_ID. */
+    SHAREPOINT_TENANT_ID: z.uuid('SHAREPOINT_TENANT_ID must be a tenant ID, a GUID').optional(),
+    /** Empty = GRAPH_CLIENT_ID / GRAPH_CLIENT_SECRET. */
+    SHAREPOINT_CLIENT_ID: z
+      .uuid('SHAREPOINT_CLIENT_ID must be an app registration ID, a GUID')
+      .optional(),
+    SHAREPOINT_CLIENT_SECRET: z.string().min(1).optional(),
+    /** "contoso.sharepoint.com,<site collection id>,<web id>" */
+    SHAREPOINT_SITE_ID: z
+      .string()
+      .regex(
+        /^[a-z0-9.-]+\.sharepoint\.com,[0-9a-f-]{36},[0-9a-f-]{36}$/i,
+        'SHAREPOINT_SITE_ID must look like company.sharepoint.com,<id>,<id>',
+      )
+      .optional(),
+    /** Empty = the site's main document library ("Documents"). */
+    SHAREPOINT_DRIVE_ID: z.string().min(1).optional(),
+    SHAREPOINT_ROOT_FOLDER: z
+      .string()
+      .regex(
+        /^[A-Za-z0-9][A-Za-z0-9 _-]{0,99}$/,
+        'SHAREPOINT_ROOT_FOLDER: letters, digits, spaces, "-" and "_" only',
+      )
+      .default('HR-Recruitment-Documents'),
   })
   .superRefine((env, ctx) => {
     if (env.STORAGE_PROVIDER === 'sharepoint') {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['STORAGE_PROVIDER'],
-        message: 'SharePoint storage is not built yet (use local)',
-      });
+      const need: [string, unknown][] = [
+        [
+          'SHAREPOINT_TENANT_ID (or ENTRA_TENANT_ID)',
+          env.SHAREPOINT_TENANT_ID ?? env.ENTRA_TENANT_ID,
+        ],
+        [
+          'SHAREPOINT_CLIENT_ID (or GRAPH_CLIENT_ID)',
+          env.SHAREPOINT_CLIENT_ID ?? env.GRAPH_CLIENT_ID,
+        ],
+        [
+          'SHAREPOINT_CLIENT_SECRET (or GRAPH_CLIENT_SECRET)',
+          env.SHAREPOINT_CLIENT_SECRET ?? env.GRAPH_CLIENT_SECRET,
+        ],
+        ['SHAREPOINT_SITE_ID', env.SHAREPOINT_SITE_ID],
+      ];
+      for (const [name, value] of need) {
+        if (!value) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [name.split(' ')[0]!],
+            message: `${name} is required when STORAGE_PROVIDER=sharepoint`,
+          });
+        }
+      }
     }
     if (env.AUTH_MODE === 'dev' && env.NODE_ENV === 'production') {
       ctx.addIssue({

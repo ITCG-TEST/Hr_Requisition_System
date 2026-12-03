@@ -9,7 +9,8 @@ import { createEntraVerifier } from './auth/entra';
 import { EnvError, loadEnv, type Env } from './config/env';
 import { createPrismaClient } from './db/client';
 import { createLogger } from './lib/logger';
-import { LocalStorage, localStorageRoot } from './storage/storage';
+import { SharePointStorage } from './storage/sharepoint';
+import { LocalStorage, localStorageRoot, type FileStorage } from './storage/storage';
 
 config({ path: '../../.env', quiet: true }); // repository-root .env (no-op if absent)
 
@@ -41,12 +42,44 @@ if (env.AUTH_MODE === 'dev') {
   logger.warn('AUTH_MODE=dev: test-user sign-in is enabled. Never use this in production.');
 }
 
-const storageRoot = localStorageRoot(env.LOCAL_STORAGE_DIR);
-if (/onedrive/i.test(storageRoot)) {
-  logger.warn('LOCAL_STORAGE_DIR is inside OneDrive: uploaded resumes would be synced. Move it.');
-}
-if (env.NODE_ENV === 'production') {
-  logger.warn('Documents are stored on this server’s disk (SharePoint storage is not built yet).');
+const storage = await chooseStorage();
+
+/** Local folder (development) or SharePoint, checked before any request is accepted. */
+async function chooseStorage(): Promise<FileStorage> {
+  if (env.STORAGE_PROVIDER === 'sharepoint') {
+    const sharepoint = new SharePointStorage({
+      // Presence checked by loadEnv.
+      tenantId: (env.SHAREPOINT_TENANT_ID ?? env.ENTRA_TENANT_ID)!,
+      clientId: (env.SHAREPOINT_CLIENT_ID ?? env.GRAPH_CLIENT_ID)!,
+      clientSecret: (env.SHAREPOINT_CLIENT_SECRET ?? env.GRAPH_CLIENT_SECRET)!,
+      siteId: env.SHAREPOINT_SITE_ID!,
+      driveId: env.SHAREPOINT_DRIVE_ID,
+      rootFolder: env.SHAREPOINT_ROOT_FOLDER,
+    });
+    try {
+      const where = await sharepoint.check();
+      logger.info(`Documents: SharePoint, library “${where.library}”, folder “${where.folder}”`);
+    } catch (err) {
+      logger.fatal(err instanceof Error ? err.message : err, 'SharePoint is not reachable');
+      await prisma.$disconnect();
+      process.exit(1);
+    }
+    const left = await prisma.document.count({ where: { storageProvider: 'LOCAL' } });
+    if (left > 0) {
+      logger.warn(
+        `${left} documents are still on this computer and cannot be opened from SharePoint. Run: pnpm storage:move-to-sharepoint`,
+      );
+    }
+    return sharepoint;
+  }
+  const root = localStorageRoot(env.LOCAL_STORAGE_DIR);
+  if (/onedrive/i.test(root)) {
+    logger.warn('LOCAL_STORAGE_DIR is inside OneDrive: uploaded resumes would be synced. Move it.');
+  }
+  if (env.NODE_ENV === 'production') {
+    logger.warn('Documents are stored on this server’s disk: set STORAGE_PROVIDER=sharepoint.');
+  }
+  return new LocalStorage(root);
 }
 
 const app = createApp({
@@ -56,7 +89,7 @@ const app = createApp({
   checkDatabase: async () => {
     await prisma.$queryRaw`SELECT 1`;
   },
-  storage: new LocalStorage(storageRoot),
+  storage,
   ...(verifyEntraToken ? { verifyEntraToken } : {}),
 });
 

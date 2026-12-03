@@ -564,3 +564,19 @@ Checked against the current code and database. No code changed.
 
 **To finish the real import:** add the real sources in Settings → Lists; on the import, "change the columns" → "Check the rows" (applies the new rules); choose the remaining words; Tidy up: mark the repeats, empty what cannot be read; confirm.
 **Approval:** approved by owner on 2026-12-02 ("approved, use HR-Recruitment-Documents folder"). Committed.
+
+## S1 — Documents in SharePoint — ✅ Approved 2026-12-03 (live check waits for the site permission)
+
+**What was built:** documents (referral resumes, imported files, later candidate documents) can be kept in SharePoint: `itcgapps → Documents → HR-Recruitment-Documents`, through Microsoft Graph with the server's own app registration (client credentials). Names are never overwritten (`_2`, D-006); files above 4 MB go in pieces; busy moments are retried (Retry-After); errors never show the secret or the token; nobody gets a SharePoint link (files are read through the API only). The server checks the site and the folder before accepting requests and creates the folder if needed; it warns about documents still on this computer. `pnpm storage:move-to-sharepoint` lists them, `--go` moves them (checked against the fingerprint saved at upload; recorded). SharePoint may be in another tenant than sign-in (`SHAREPOINT_TENANT_ID`, `SHAREPOINT_CLIENT_ID`, `SHAREPOINT_CLIENT_SECRET`; empty = the general Microsoft settings). No database change. **Decisions:** D-034.
+
+| Check                     | How                                                       | Result                                       |
+| ------------------------- | --------------------------------------------------------- | -------------------------------------------- |
+| All tests                 | `pnpm test`                                               | ✅ 828 / 828 (667 API + 161 web)             |
+| Tests can fail            | 20 protections broken one at a time                       | ✅ 20 caught                                 |
+| Against a fake Graph      | sign-in, small and large files, names taken, busy, errors | ✅                                           |
+| Real SharePoint           | upload, read back, delete a test file                     | ⏳ needs the app registration and its secret |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`        | ✅                                           |
+
+**Still needed:** an app registration for the HR system with the Graph application permission `Sites.Selected`, write access to the itcgapps site only; its client ID and secret in `.env` (set by the owner, never in the repository). Then the live check, `STORAGE_PROVIDER=sharepoint`, and moving the test files.
+**Found:** the sign-in tenant in `.env` (POC accounts) is not the company tenant; real employees will need sign-in in the company tenant (a later step).
+**Approval:** approved by owner on 2026-12-03 ("i approved it"). Committed. Live check: the server signs in to the company tenant; SharePoint answers "access denied" until the app gets write on the itcgapps site.

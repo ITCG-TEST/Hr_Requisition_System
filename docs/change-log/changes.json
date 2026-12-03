@@ -2739,6 +2739,92 @@
       "reason": "Owner: 'approved'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "date": "2026-12-02",
+      "level": "S1",
+      "id": "CHG-0184",
+      "type": "Feature",
+      "summary": "SharePoint storage for documents through Microsoft Graph.",
+      "details": "SharePointStorage: client-credentials sign-in, never overwrite, upload sessions above 4 MB, retries when busy, start-up check that creates the root folder. The server chooses it with STORAGE_PROVIDER=sharepoint.",
+      "files": [
+        "apps/api/src/storage/sharepoint.ts",
+        "apps/api/src/index.ts",
+        "apps/api/src/config/env.ts",
+        ".env.example"
+      ],
+      "reason": "Owner: all resumes and documents in SharePoint, folder HR-Recruitment-Documents.",
+      "requestedBy": "Owner",
+      "verification": "Tests against a fake Graph; 20 of 20 deliberate breaks caught. Live check pending the app registration."
+    },
+    {
+      "date": "2026-12-02",
+      "level": "S1",
+      "id": "CHG-0185",
+      "type": "Feature",
+      "summary": "Command to move documents from this computer to SharePoint.",
+      "details": "pnpm storage:move-to-sharepoint lists; --go moves, each checked against its upload fingerprint, recorded in the audit log.",
+      "files": [
+        "apps/api/src/storage/move-documents.ts",
+        "apps/api/prisma/move-to-sharepoint.ts",
+        "apps/api/package.json",
+        "package.json"
+      ],
+      "reason": "Switching storage without losing files.",
+      "requestedBy": "Owner",
+      "verification": "Tests with a fake SharePoint."
+    },
+    {
+      "date": "2026-12-02",
+      "level": "S1",
+      "id": "CHG-0186",
+      "type": "Test",
+      "summary": "Tests for SharePoint storage, moving documents and the storage settings.",
+      "details": "",
+      "files": [
+        "apps/api/test/storage/sharepoint.test.ts",
+        "apps/api/test/storage/move-documents.test.ts",
+        "apps/api/test/config/env.test.ts"
+      ],
+      "reason": "Every rule is checked.",
+      "requestedBy": "Claude (technical)",
+      "verification": "pnpm test: 828 passed."
+    },
+    {
+      "date": "2026-12-02",
+      "level": "S1",
+      "id": "CHG-0187",
+      "type": "Docs",
+      "summary": "S1 progress and D-034.",
+      "details": "",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Accurate records.",
+      "requestedBy": "Claude (technical)",
+      "verification": "format:check passed."
+    },
+    {
+      "id": "CHG-0188",
+      "date": "2026-12-03",
+      "level": "Docs",
+      "type": "Docs",
+      "summary": "System workflow document 1.1: how Microsoft sign-in and SharePoint storage work, for IT.",
+      "details": "New sections 9 (sign-in: steps, settings, files, status) and 10 (SharePoint: steps, permissions, settings, files, status); old-file reading rules and \"Tidy up this file\" in section 5; \"Not built yet\" brought up to date. No IDs or secrets in the document.",
+      "files": ["scripts/build-workflow-doc.mjs", "docs/System_Workflow.docx"],
+      "reason": "Owner asked for a detailed explanation of the SharePoint connection and Entra sign-in in System_Workflow.docx.",
+      "requestedBy": "Owner",
+      "verification": "Opened in Microsoft Word and exported to PDF: 12 pages, the new pages checked."
+    },
+    {
+      "id": "CHG-0189",
+      "date": "2026-12-03",
+      "level": "S1",
+      "type": "Docs",
+      "summary": "S1 approved and committed.",
+      "details": "PROGRESS and D-034 updated. SharePoint stays off (STORAGE_PROVIDER=local) until the live check passes.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Owner: 'i approved it'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }

@@ -14,6 +14,7 @@ describe('loadEnv', () => {
       LOG_LEVEL: 'info',
       AUTH_MODE: 'dev',
       STORAGE_PROVIDER: 'local',
+      SHAREPOINT_ROOT_FOLDER: 'HR-Recruitment-Documents',
     });
   });
 
@@ -62,6 +63,49 @@ describe('loadEnv', () => {
     ['LOG_LEVEL', 'loud'],
     ['STORAGE_PROVIDER', 'sharepoint'],
   ])('rejects invalid %s=%s', (key, value) => {
+    expect(() => loadEnv({ DATABASE_URL, [key]: value })).toThrow(new RegExp(key));
+  });
+});
+
+describe('SharePoint storage settings (S1)', () => {
+  const SITE =
+    'company.sharepoint.com,11111111-1111-1111-1111-111111111111,22222222-2222-2222-2222-222222222222';
+  const T = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const C = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+  it('accepts its own settings, or the general Microsoft ones', () => {
+    const own = loadEnv({
+      DATABASE_URL,
+      STORAGE_PROVIDER: 'sharepoint',
+      SHAREPOINT_TENANT_ID: T,
+      SHAREPOINT_CLIENT_ID: C,
+      SHAREPOINT_CLIENT_SECRET: 'x',
+      SHAREPOINT_SITE_ID: SITE,
+    });
+    expect(own.SHAREPOINT_ROOT_FOLDER).toBe('HR-Recruitment-Documents');
+    expect(() =>
+      loadEnv({
+        DATABASE_URL,
+        STORAGE_PROVIDER: 'sharepoint',
+        ENTRA_TENANT_ID: T,
+        GRAPH_CLIENT_ID: C,
+        GRAPH_CLIENT_SECRET: 'x',
+        SHAREPOINT_SITE_ID: SITE,
+      }),
+    ).not.toThrow();
+  });
+
+  it('says exactly what is missing', () => {
+    expect(() =>
+      loadEnv({ DATABASE_URL, STORAGE_PROVIDER: 'sharepoint', SHAREPOINT_SITE_ID: SITE }),
+    ).toThrow(/SHAREPOINT_CLIENT_SECRET \(or GRAPH_CLIENT_SECRET\) is required/);
+  });
+
+  it.each([
+    ['SHAREPOINT_SITE_ID', 'https://company.sharepoint.com/sites/apps'],
+    ['SHAREPOINT_ROOT_FOLDER', '../outside'],
+    ['SHAREPOINT_CLIENT_ID', 'not-a-guid'],
+  ])('rejects %s=%s', (key, value) => {
     expect(() => loadEnv({ DATABASE_URL, [key]: value })).toThrow(new RegExp(key));
   });
 });

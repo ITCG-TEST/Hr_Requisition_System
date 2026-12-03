@@ -436,6 +436,16 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - **Repeats inside a file:** grouped by phone or email; only groups nobody outside the file matches can be marked in one step; HR's own row decisions are never overridden; in verification each repeat is linked to the candidate made from the first row (HR's earlier "same person" choice).
 - **Clear what cannot be read:** one column at a time, never the name; a correction to empty, kept in each row's history.
 
+## D-034 — Documents in SharePoint (S1)
+
+**Date:** 2026-12-02 · **Status:** Approved by owner 2026-12-03
+
+- **Where:** site itcgapps, library Documents, folder `HR-Recruitment-Documents` (owner's choice), separate from the claims app's folder. Sub-folders as before (`Referrals/REF-…`, `Imports/…`).
+- **Who:** a separate app registration for the HR system with `Sites.Selected` (write to this one site only), not the claims app's, and not `Sites.ReadWrite.All`.
+- **Settings:** SharePoint has its own tenant, client ID and secret settings, because it may be in another tenant than sign-in; empty = the general Microsoft settings. The secret is only in `.env`.
+- **Safety:** never overwrite; no SharePoint links (read through the API, audited as before); the server refuses to start if SharePoint is configured but not reachable; errors carry Microsoft's error code only.
+- **Switching:** existing files on this computer are moved once with `pnpm storage:move-to-sharepoint --go`, each checked against its upload fingerprint; local copies are kept.
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
