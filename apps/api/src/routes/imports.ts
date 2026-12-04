@@ -18,6 +18,8 @@
  * D5A (tidying a large old file):
  *   POST  /imports/:id/same-person    repeats inside the file are one person each
  *   POST  /imports/:id/clear-field    empty what cannot be read in one column
+ * D5B:
+ *   POST  /imports/:id/rows/decide    leave out / bring back chosen rows or a whole tab
  */
 import { Router, type Request } from 'express';
 import { z } from 'zod';
@@ -95,6 +97,9 @@ export function importsRouter(
   });
   router.patch('/:id/rows/:rowId', async (req, res) => {
     res.json({ data: await review.change(req, currentUser(req), id(req), rowId(req), req.body) });
+  });
+  router.post('/:id/rows/decide', async (req, res) => {
+    res.json({ data: await tidy.decideRows(req, currentUser(req), id(req), req.body) });
   });
   router.post('/:id/same-person', async (req, res) => {
     res.json({ data: await tidy.samePerson(req, currentUser(req), id(req), req.body) });

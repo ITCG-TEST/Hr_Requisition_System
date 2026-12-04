@@ -43,6 +43,7 @@ const batch = (extra: Partial<ImportBatch> = {}): ImportBatch => ({
   validRows: 0,
   errorRows: 0,
   duplicateRows: 0,
+  reviewRows: 0,
   skippedRows: 0,
   openDuplicates: 0,
   repeats: { people: 0, rows: 0, open: 0 },
@@ -593,5 +594,129 @@ describe('tidy up a large file (D5A)', () => {
     });
     expect(await screen.findByText('Same as row 7')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Tidy up this file' })).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('choose rows and leave them out together (D5B)', () => {
+  const ROW2 = '55555555-aaaa-4111-8111-111111111111';
+  const twoRows = (extra: Partial<ImportRowDetail> = {}) => [
+    row({ issues: [], ...extra }),
+    row({
+      id: ROW2,
+      rowNumber: 3,
+      version: 4,
+      mapped: { fullName: 'Second Person' } as ImportRowDetail['mapped'],
+      issues: [],
+      ...extra,
+    }),
+  ];
+
+  it('chosen rows are left out after asking; the tab counts include "Please look"', async () => {
+    const { user, sent } = open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () => ok(checked({ errorRows: 0, reviewRows: 5 })),
+      [`GET /imports/${ID}/rows`]: () => ok({ items: twoRows(), total: 2, page: 1, pageSize: 50 }),
+      [`POST /imports/${ID}/rows/decide`]: () =>
+        ok({
+          batch: checked({ errorRows: 0, version: 2, skippedRows: 2 }),
+          rows: 2,
+          sameAsCleared: 1,
+        }),
+    });
+    expect(await screen.findByRole('button', { name: 'Please look (5)' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('checkbox', { name: 'Choose row 2 (Made Up)' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Choose row 3 (Second Person)' }));
+    const bar = screen.getByRole('region', { name: 'Chosen rows' });
+    expect(within(bar).getByText('2 rows chosen')).toBeInTheDocument();
+    // Every row of the tab is on this page: no "choose all in the tab".
+    expect(within(bar).queryByRole('button', { name: /Choose all rows/ })).toBeNull();
+    await user.click(within(bar).getByRole('button', { name: 'Leave out chosen' }));
+    expect(sent('POST')).toEqual([]);
+    expect(within(bar).getByText(/Leave out 2 rows\? They are not imported/)).toBeInTheDocument();
+    await user.click(within(bar).getByRole('button', { name: 'Leave out 2 rows' }));
+    expect(
+      await within(bar).findByText(/2 rows left out\. 1 row marked “same as”/),
+    ).toBeInTheDocument();
+    expect(sent('POST')).toEqual([
+      {
+        path: `/imports/${ID}/rows/decide`,
+        body: {
+          action: 'SKIP',
+          rows: [
+            { id: ROW, version: 1 },
+            { id: ROW2, version: 4 },
+          ],
+        },
+      },
+    ]);
+  });
+
+  it('the whole tab: chosen from a full page, sent with the number HR saw', async () => {
+    const { user, sent } = open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () => ok(checked({ errorRows: 0, duplicateRows: 314 })),
+      [`GET /imports/${ID}/rows`]: () =>
+        ok({ items: twoRows(), total: 314, page: 1, pageSize: 50 }),
+      [`POST /imports/${ID}/rows/decide`]: () =>
+        fail(
+          409,
+          'CONFLICT',
+          'The rows in this tab changed since you chose them. Please reload and try again.',
+        ),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Possible duplicates (314)' }));
+    await user.click(
+      await screen.findByRole('checkbox', { name: 'Choose every row on this page' }),
+    );
+    const bar = screen.getByRole('region', { name: 'Chosen rows' });
+    await user.click(
+      within(bar).getByRole('button', { name: 'Choose all rows in “Possible duplicates”' }),
+    );
+    expect(
+      within(bar).getByText('All 314 rows in “Possible duplicates” chosen'),
+    ).toBeInTheDocument();
+    await user.click(within(bar).getByRole('button', { name: 'Leave out all' }));
+    expect(within(bar).getByText(/Tidy up → Same person/)).toBeInTheDocument();
+    await user.click(within(bar).getByRole('button', { name: 'Leave out 314 rows' }));
+    expect(await within(bar).findByText(/rows in this tab changed/)).toBeInTheDocument();
+    expect(sent('POST')).toEqual([
+      {
+        path: `/imports/${ID}/rows/decide`,
+        body: { action: 'SKIP', tab: { filter: 'duplicates', count: 314 } },
+      },
+    ]);
+  });
+
+  it('on "Left out" the chosen rows are brought back', async () => {
+    const { user, sent } = open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () => ok(checked({ errorRows: 0, skippedRows: 2 })),
+      [`GET /imports/${ID}/rows`]: () =>
+        ok({ items: twoRows({ action: 'SKIP' }), total: 2, page: 1, pageSize: 50 }),
+      [`POST /imports/${ID}/rows/decide`]: () =>
+        ok({ batch: checked({ errorRows: 0 }), rows: 1, sameAsCleared: 0 }),
+    });
+    await user.click(await screen.findByRole('button', { name: 'Left out (2)' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Choose row 3 (Second Person)' }));
+    const bar = screen.getByRole('region', { name: 'Chosen rows' });
+    await user.click(within(bar).getByRole('button', { name: 'Bring back chosen' }));
+    await user.click(within(bar).getByRole('button', { name: 'Bring back 1 row' }));
+    expect(await within(bar).findByText('1 row brought back.')).toBeInTheDocument();
+    expect(sent('POST')[0]!.body).toEqual({ action: 'CREATE', rows: [{ id: ROW2, version: 4 }] });
+  });
+
+  it('a confirmed import has no checkboxes', async () => {
+    open(`/imports/${ID}`, {
+      [`GET /imports/${ID}`]: () =>
+        ok(
+          checked({
+            status: 'IMPORTED',
+            errorRows: 0,
+            confirmedBy: 'Dev HR',
+            confirmedAt: '2026-12-01T05:00:00.000Z',
+          }),
+        ),
+      [`GET /imports/${ID}/rows`]: () => ok({ items: twoRows(), total: 2, page: 1, pageSize: 50 }),
+    });
+    expect(await screen.findByRole('button', { name: 'Open row 2' })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type {
   BulkResult,
   ImportBatch,
+  ImportBulkResult as BulkDecideResult,
   ImportColumns,
   ImportRow,
   ImportRowDetail,
@@ -300,5 +301,179 @@ describe('clear what cannot be read in one column', () => {
         expect(res.status, `${code} ${path}`).toBe(403);
       }
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('leave out or bring back many rows at once (D5B)', () => {
+  const decide = (id: string, body: object, code = HR) =>
+    call('post', `/imports/${id}/rows/decide`, body, code);
+  const pick = (...rows: ImportRow[]) => rows.map((r) => ({ id: r.id, version: r.version }));
+
+  it('chosen rows: left out together, kept in each row’s history, brought back undecided', async () => {
+    const p = phone();
+    const file = await checked([
+      { 'Candidate Name': 'Bulk Keep', Phone: phone() },
+      { 'Candidate Name': 'Bulk Out One', Phone: p },
+      { 'Candidate Name': 'Bulk Out Two', Phone: p },
+    ]);
+    const [one, two] = [file.byName('Bulk Out One'), file.byName('Bulk Out Two')];
+    expect(file.batch.openDuplicates).toBe(2);
+
+    const res = await decide(file.id, { action: 'SKIP', rows: pick(one, two) });
+    expect(res.status).toBe(200);
+    const done = res.body.data as BulkDecideResult;
+    expect(done).toMatchObject({ rows: 2, sameAsCleared: 0 });
+    expect(done.batch).toMatchObject({ skippedRows: 2, openDuplicates: 0, duplicateRows: 0 });
+    const after = await state(file.id);
+    expect(after.byName('Bulk Out One')).toMatchObject({ action: 'SKIP', decided: true });
+    expect(after.byName('Bulk Keep').action).toBe('CREATE');
+    const history = await prisma.importVerificationHistory.findFirstOrThrow({
+      where: { importRecordId: one.id },
+      orderBy: { decidedAt: 'desc' },
+    });
+    expect(history.changes).toEqual({ action: { from: 'CREATE', to: 'SKIP' }, bulk: true });
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: 'import.rows_left_out', entityId: file.id },
+    });
+    expect(audit.changes).toEqual({ rows: 2 });
+
+    // Already left out: nothing to do. An old version: nothing changes.
+    const again = await decide(file.id, {
+      action: 'SKIP',
+      rows: pick(after.byName('Bulk Out One')),
+    });
+    expect(again.status).toBe(422);
+    const stale = await decide(file.id, { action: 'CREATE', rows: pick(one, two) });
+    expect(stale.status).toBe(409);
+    expect((await state(file.id)).byName('Bulk Out One').action).toBe('SKIP');
+
+    // Back: a new person again, not decided, so the duplicate check applies again.
+    const back = await decide(file.id, {
+      action: 'CREATE',
+      rows: pick(after.byName('Bulk Out One'), after.byName('Bulk Out Two')),
+    });
+    expect(back.status).toBe(200);
+    expect((back.body.data as BulkDecideResult).batch.openDuplicates).toBe(2);
+    expect((await state(file.id)).byName('Bulk Out Two')).toMatchObject({
+      action: 'CREATE',
+      decided: false,
+    });
+    expect(
+      await prisma.auditLog.count({
+        where: { action: 'import.rows_brought_back', entityId: file.id },
+      }),
+    ).toBe(1);
+  });
+
+  it('a whole tab: only when it still has the rows HR saw', async () => {
+    const p = phone();
+    const file = await checked([
+      { 'Candidate Name': 'Tab Single', Phone: phone() },
+      { 'Candidate Name': 'Tab Dup A', Phone: p },
+      { 'Candidate Name': 'Tab Dup B', Phone: p },
+    ]);
+    expect(file.batch.duplicateRows).toBe(2);
+    const changed = await decide(file.id, {
+      action: 'SKIP',
+      tab: { filter: 'duplicates', count: 3 },
+    });
+    expect(changed.status).toBe(409);
+    expect((await state(file.id)).batch.skippedRows).toBe(0);
+
+    const res = await decide(file.id, { action: 'SKIP', tab: { filter: 'duplicates', count: 2 } });
+    expect(res.status).toBe(200);
+    expect((res.body.data as BulkDecideResult).batch).toMatchObject({
+      skippedRows: 2,
+      duplicateRows: 0,
+    });
+    expect((await state(file.id)).byName('Tab Single').action).toBe('CREATE');
+    const audit = await prisma.auditLog.findFirstOrThrow({
+      where: { action: 'import.rows_left_out', entityId: file.id },
+    });
+    expect(audit.changes).toEqual({ rows: 2, tab: 'duplicates' });
+
+    const back = await decide(file.id, { action: 'CREATE', tab: { filter: 'skipped', count: 2 } });
+    expect((back.body.data as BulkDecideResult).batch.skippedRows).toBe(0);
+  });
+
+  it('rows "same as" a row that is left out wait for HR again', async () => {
+    const p = phone();
+    const file = await checked([
+      { 'Candidate Name': 'Keeper Row', Phone: p },
+      { 'Candidate Name': 'Repeat Row B', Phone: p },
+      { 'Candidate Name': 'Repeat Row C', Phone: p },
+    ]);
+    await call('post', `/imports/${file.id}/same-person`, { version: file.batch.version });
+    const marked = await state(file.id);
+    const keeper = marked.byName('Keeper Row');
+    expect(marked.byName('Repeat Row C').sameAs?.rowNumber).toBe(keeper.rowNumber);
+
+    // B goes with its first row; only C is left waiting.
+    const res = await decide(file.id, {
+      action: 'SKIP',
+      rows: pick(keeper, marked.byName('Repeat Row B')),
+    });
+    const done = res.body.data as BulkDecideResult;
+    expect(done).toMatchObject({ rows: 2, sameAsCleared: 1 });
+    expect(done.batch.openDuplicates).toBe(0); // C has nobody left to repeat
+    const after = await state(file.id);
+    expect(after.byName('Repeat Row C')).toMatchObject({
+      action: 'CREATE',
+      sameAs: null,
+      decided: false,
+    });
+    expect(after.byName('Repeat Row B').sameAs).toBeNull();
+    const history = await prisma.importVerificationHistory.findFirstOrThrow({
+      where: { importRecordId: marked.byName('Repeat Row C').id },
+      orderBy: { decidedAt: 'desc' },
+    });
+    expect(history.changes).toEqual({
+      samePersonCleared: { row: keeper.rowNumber },
+      reason: 'that row was left out',
+    });
+  });
+
+  it('refuses wrong input, a confirmed import, and people without the right', async () => {
+    const file = await checked([
+      { 'Candidate Name': 'Rule Row One', Phone: phone() },
+      { 'Candidate Name': 'Rule Row Two', Phone: phone() },
+    ]);
+    const one = file.byName('Rule Row One');
+    for (const body of [
+      { action: 'SKIP' },
+      { action: 'SKIP', rows: pick(one), tab: { filter: 'all', count: 2 } },
+      { action: 'LINK', rows: pick(one) },
+      { action: 'SKIP', rows: [] },
+      {
+        action: 'SKIP',
+        rows: Array.from({ length: 201 }, () => ({ id: randomUUID(), version: 1 })),
+      },
+    ]) {
+      expect((await decide(file.id, body)).status, JSON.stringify(body).slice(0, 60)).toBe(400);
+    }
+    // A row of another import is not one of these rows.
+    const other = await checked([{ 'Candidate Name': 'Other File Row', Phone: phone() }]);
+    const foreign = await decide(file.id, {
+      action: 'SKIP',
+      rows: pick(other.byName('Other File Row')),
+    });
+    expect(foreign.status).toBe(409);
+    expect((await state(other.id)).byName('Other File Row').action).toBe('CREATE');
+
+    for (const code of ['DEV-0004', 'DEV-0001']) {
+      expect((await decide(file.id, { action: 'SKIP', rows: pick(one) }, code)).status).toBe(403);
+    }
+    expect(file.batch.reviewRows).toBe(
+      ((await call('get', `/imports/${file.id}/rows?filter=review`)).body.data as Page<ImportRow>)
+        .total,
+    );
+
+    await call('post', `/imports/${file.id}/confirm`, { version: file.batch.version });
+    const late = await decide(file.id, { action: 'SKIP', rows: pick(one) });
+    expect(late.status).toBe(422);
+    expect(late.body.error.message).toBe(
+      'Rows can be left out or brought back only while the import is being checked.',
+    );
   });
 });

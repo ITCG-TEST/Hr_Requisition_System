@@ -4,23 +4,24 @@ Process for every level: **Explain → Implement → Show → Verify → Wait fo
 A level is marked ✅ only after the project owner explicitly approves it.
 Every change is also recorded in [`Change_Audit_Log.docx`](Change_Audit_Log.docx) (source: `change-log/changes.json`).
 
-| Level | Scope                                                                      | Status                 |
-| ----- | -------------------------------------------------------------------------- | ---------------------- |
-| 0     | Project inspection & architecture                                          | ✅ Approved 2026-11-19 |
-| 1     | System structure (monorepo, configs, Docker Compose, docs)                 | ✅ Approved 2026-11-20 |
-| 2     | Database design (ER diagram, entities, constraints, indexes)               | ✅ Approved 2026-11-20 |
-| 3     | Database implementation (Prisma, migrations, seed)                         | ✅ Approved 2026-11-20 |
-| 4     | Backend foundation & API (Express, errors, health)                         | ✅ Approved 2026-11-21 |
-| 5     | Authentication (Entra + dev mode) & RBAC                                   | ✅ Approved 2026-11-23 |
-| 6     | Requisition APIs                                                           | ✅ Approved 2026-11-23 |
-| 7     | Employee interface                                                         | ✅ Approved 2026-11-23 |
-| 8     | Manager approval workflow                                                  | ✅ Approved 2026-11-23 |
-| 9     | HR approval workflow                                                       | ✅ Approved 2026-11-23 |
-| 9A    | Microsoft sign-in in the browser + real test users                         | ✅ Approved 2026-11-24 |
-| 10    | Recruiter assignment & vacancy tracking                                    | ✅ Approved 2026-11-24 |
-| 10A   | Requester cancels until the manager decides                                | ✅ Approved 2026-11-25 |
-| 11    | Email notifications (outbox + worker)                                      | ⏳                     |
-| 12+   | Candidates, Import, Referrals, Admin, Reports, Testing/Security/Deployment | ⏳                     |
+| Level | Scope                                                                     | Status                 |
+| ----- | ------------------------------------------------------------------------- | ---------------------- |
+| 0     | Project inspection & architecture                                         | ✅ Approved 2026-11-19 |
+| 1     | System structure (monorepo, configs, Docker Compose, docs)                | ✅ Approved 2026-11-20 |
+| 2     | Database design (ER diagram, entities, constraints, indexes)              | ✅ Approved 2026-11-20 |
+| 3     | Database implementation (Prisma, migrations, seed)                        | ✅ Approved 2026-11-20 |
+| 4     | Backend foundation & API (Express, errors, health)                        | ✅ Approved 2026-11-21 |
+| 5     | Authentication (Entra + dev mode) & RBAC                                  | ✅ Approved 2026-11-23 |
+| 6     | Requisition APIs                                                          | ✅ Approved 2026-11-23 |
+| 7     | Employee interface                                                        | ✅ Approved 2026-11-23 |
+| 8     | Manager approval workflow                                                 | ✅ Approved 2026-11-23 |
+| 9     | HR approval workflow                                                      | ✅ Approved 2026-11-23 |
+| 9A    | Microsoft sign-in in the browser + real test users                        | ✅ Approved 2026-11-24 |
+| 10    | Recruiter assignment & vacancy tracking                                   | ✅ Approved 2026-11-24 |
+| 10A   | Requester cancels until the manager decides                               | ✅ Approved 2026-11-25 |
+| 11    | Email notifications (outbox + worker)                                     | ⏳                     |
+| 12+   | Module 2 (D levels), Module 3 (R levels), S1: see Phase 2 below           | ⏳ in progress         |
+| later | Candidate processing, Admin screens, Reports, company sign-in, deployment | ⏳                     |
 
 ---
 
@@ -262,6 +263,8 @@ Requested by the owner on 2026-11-23. The levels are numbered **M1–M10** so th
 | M8    | Integration                                           | ⏳                     |
 | M9    | Testing and security                                  | ⏳                     |
 | M10   | Documentation and handover                            | ⏳                     |
+
+M2–M7 were done as the levels R1–R6 (Module 3) and D1–D7 (Module 2) below; M8–M10 are D9 and the final phase.
 
 ## M1 — Inspection findings (summary)
 
@@ -580,3 +583,20 @@ Checked against the current code and database. No code changed.
 **Still needed:** an app registration for the HR system with the Graph application permission `Sites.Selected`, write access to the itcgapps site only; its client ID and secret in `.env` (set by the owner, never in the repository). Then the live check, `STORAGE_PROVIDER=sharepoint`, and moving the test files.
 **Found:** the sign-in tenant in `.env` (POC accounts) is not the company tenant; real employees will need sign-in in the company tenant (a later step).
 **Approval:** approved by owner on 2026-12-03 ("i approved it"). Committed. **Live check 2026-12-03:** after the admin gave the app write on itcgapps: signed in, library "Documents", folder `HR-Recruitment-Documents` created, a test file uploaded, read back identical and deleted. `pnpm storage:move-to-sharepoint --go` moved 9 of 9 documents. `STORAGE_PROVIDER=sharepoint` in `.env`.
+
+## D5B — Choosing many import rows at once (Module 2) — ✅ Approved 2026-12-04
+
+**Why:** deciding the real file's rows one at a time was too slow (314 possible duplicates).
+
+**What was built:** checkboxes on the import rows list (a row, the page, or "all rows in this tab"); **Leave out** on every tab and **Bring back** on "Left out", after asking; a hint to use Tidy up for possible duplicates; a count on "Please look". API `POST /imports/:id/rows/decide`. No database change. **Decisions:** D-035.
+
+| Check                     | How                                     | Result                                                                            |
+| ------------------------- | --------------------------------------- | --------------------------------------------------------------------------------- |
+| Tests                     | `pnpm test`, then the slow file alone   | ✅ web 165 / 165; API 665 + the import tidy-up file 10 / 10 alone (see below)     |
+| Tests can fail            | 17 protections broken one at a time     | ✅ 17 caught                                                                      |
+| Real browser              | —                                       | ⏳ not done: the servers on this computer run from "Hr_Requisition_System - Copy" |
+| Typecheck / lint / format | `tsc`, `pnpm lint`, `pnpm format:check` | ✅                                                                                |
+
+**Found:** a second folder, `Hr_Requisition_System - Copy`, with uncommitted work from another session (word suggestions, Jobs, migration `20261203071347_job_postings`, already applied to the development database). The owner chose this folder as the real project; that work is to be brought here when the other session finishes. Until then: no `prisma migrate` from this folder. In the full test run 6 tests of one file timed out (low memory, test database shared with the other session); the file passes alone.
+**Approval:** approved by owner on 2026-12-04 ("Approved complete all phases as per your suggestion go ahead"). Committed.
+**Next:** words screen collapsed behind "Check the words in detail?" (after the merge), R7 referral timeline (approved), D8.

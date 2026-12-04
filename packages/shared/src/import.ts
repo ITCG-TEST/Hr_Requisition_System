@@ -202,6 +202,8 @@ export interface ImportBatch {
   validRows: number;
   errorRows: number;
   duplicateRows: number;
+  /** Rows without problems that HR should look at ("Please look"; 0 unless being checked). */
+  reviewRows: number;
   /** Left out by HR. */
   skippedRows: number;
   /** Possible duplicates that still need HR's choice; confirming needs none. */
@@ -335,6 +337,37 @@ export const importClearFieldSchema = z.object({
   version: z.number().int().positive(),
   field: z.enum(IMPORT_FIELDS, 'Choose a column'),
 });
+/** The most rows that can be chosen one by one (a whole tab is chosen with `tab`). */
+export const IMPORT_BULK_MAX = 200;
+/**
+ * POST /imports/:id/rows/decide — leave out, or bring back, many rows at once (D5B).
+ * Either the chosen rows (each at the version HR saw) or a whole tab (with the number
+ * of rows HR saw in it: if it changed, nothing is changed).
+ */
+export const importBulkDecideSchema = z
+  .object({
+    action: z.enum(['SKIP', 'CREATE'], 'Choose what to do'),
+    rows: z
+      .array(z.object({ id: z.uuid(), version: z.number().int().positive() }))
+      .min(1, 'Choose at least one row')
+      .max(IMPORT_BULK_MAX, `Choose at most ${IMPORT_BULK_MAX} rows, or the whole tab`)
+      .optional(),
+    tab: z
+      .object({ filter: z.enum(IMPORT_ROW_FILTERS), count: z.number().int().positive() })
+      .optional(),
+  })
+  .refine((v) => (v.rows === undefined) !== (v.tab === undefined), {
+    path: ['rows'],
+    message: 'Choose rows, or a whole tab',
+  });
+export type ImportBulkDecide = z.input<typeof importBulkDecideSchema>;
+/** What a bulk change did: the rows changed, and rows that lost "same as" (D5B). */
+export interface ImportBulkResult {
+  batch: ImportBatch;
+  rows: number;
+  sameAsCleared: number;
+}
+
 /** What a bulk tidy-up changed. */
 export interface ImportTidyResult {
   batch: ImportBatch;

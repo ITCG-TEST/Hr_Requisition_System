@@ -446,6 +446,16 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - **Safety:** never overwrite; no SharePoint links (read through the API, audited as before); the server refuses to start if SharePoint is configured but not reachable; errors carry Microsoft's error code only.
 - **Switching:** existing files on this computer are moved once with `pnpm storage:move-to-sharepoint --go`, each checked against its upload fingerprint; local copies are kept.
 
+## D-035 — Leaving out many import rows at once (D5B)
+
+**Date:** 2026-12-03 · **Status:** Approved by owner 2026-12-04
+
+- **What:** leave out, or bring back, chosen rows (at most 200, each at the version HR saw) or a whole tab (only if it still has the number of rows HR saw). Not "link": each row needs its own candidate.
+- **When:** only while the import is being checked; afterwards rows are decided in verification.
+- **"Same as":** rows marked "same as" a row that is left out lose the mark and wait for HR again (Tidy up can group them again), so nothing points at a row that is not imported.
+- **Bring back:** the row returns as a new person, not decided, so the duplicate check applies again.
+- **Kept:** each row's history and one audit entry per action.
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)

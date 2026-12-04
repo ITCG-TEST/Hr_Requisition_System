@@ -92,7 +92,7 @@ export const hasIssue = (severity: ImportIssue['severity']) =>
 export function createImportService(prisma: PrismaClient, storage: FileStorage) {
   async function toBatch(b: BatchRow): Promise<ImportBatch> {
     const validated = b.status === 'VALIDATED';
-    const [skippedRows, byStatus, cancel, open, repeats, errorFields] = await Promise.all([
+    const [skippedRows, byStatus, cancel, open, repeats, errorFields, review] = await Promise.all([
       prisma.importRecord.count({ where: { batchId: b.id, rowAction: 'SKIP' } }),
       prisma.importRecord.groupBy({
         by: ['verificationStatus'],
@@ -121,6 +121,11 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
                AND e->>'severity' = 'error'
              GROUP BY 1`
         : [],
+      validated
+        ? prisma.$queryRaw<{ n: number }[]>`
+            SELECT count(*)::int AS n FROM import_records r
+             WHERE r.batch_id = ${b.id}::uuid AND ${tabSql('review')}`
+        : [],
     ]);
     const count = (status: string) =>
       b.status === 'IMPORTED'
@@ -146,6 +151,7 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
       validRows: b.validRows,
       errorRows: b.errorRows,
       duplicateRows: b.duplicateRows,
+      reviewRows: review[0]?.n ?? 0,
       skippedRows,
       openDuplicates: open[0]?.n ?? 0,
       repeats,
@@ -582,15 +588,7 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
     pageSize: number,
   ): Promise<Page<ImportRow>> {
     await load(id);
-    const condition = {
-      all: Prisma.sql`TRUE`,
-      errors: Prisma.sql`${kept} AND ${hasIssue('error')}`,
-      valid: Prisma.sql`${kept} AND NOT (${hasIssue('error')})`,
-      review: Prisma.sql`${kept} AND NOT (${hasIssue('error')}) AND ${hasIssue('review')}`,
-      duplicates: Prisma.sql`${kept} AND ${duplicateSql}`,
-      skipped: Prisma.sql`NOT ${kept}`,
-    }[filter];
-    const where = Prisma.sql`r.batch_id = ${id}::uuid AND ${condition}`;
+    const where = Prisma.sql`r.batch_id = ${id}::uuid AND ${tabSql(filter)}`;
     // The page first; then only its rows are compared.
     const [found, [count]] = await Promise.all([
       prisma.$queryRaw<{ id: string; dup: boolean }[]>`
@@ -634,6 +632,17 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
 
 /** Rows HR has not left out. */
 const kept = Prisma.sql`r.row_action <> 'SKIP'`;
+
+/** Which rows each tab of the rows list shows (also used to change a whole tab, D5B). */
+export const tabSql = (filter: ImportRowFilter) =>
+  ({
+    all: Prisma.sql`TRUE`,
+    errors: Prisma.sql`${kept} AND ${hasIssue('error')}`,
+    valid: Prisma.sql`${kept} AND NOT (${hasIssue('error')})`,
+    review: Prisma.sql`${kept} AND NOT (${hasIssue('error')}) AND ${hasIssue('review')}`,
+    duplicates: Prisma.sql`${kept} AND ${duplicateSql}`,
+    skipped: Prisma.sql`NOT ${kept}`,
+  })[filter];
 
 /** The numbers on the import, after any change to its rows. */
 export async function recount(tx: Prisma.TransactionClient, id: string) {

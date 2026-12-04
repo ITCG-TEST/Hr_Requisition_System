@@ -2837,6 +2837,65 @@
       "reason": "Owner: uploads should go to itcgapps → Documents → HR-Recruitment-Documents.",
       "requestedBy": "Owner",
       "verification": "Live check passed; move reported 9 of 9."
+    },
+    {
+      "id": "CHG-0191",
+      "type": "Feature",
+      "summary": "Leave out or bring back many import rows at once (API).",
+      "details": "POST /imports/:id/rows/decide: chosen rows (each at its version, at most 200) or a whole tab (with the number of rows HR saw; refused if it changed). One transaction, only while the import is being checked; each row keeps a history entry; one audit entry (import.rows_left_out / import.rows_brought_back). Rows marked \"same as\" a row that is left out lose the mark and wait for HR again. Brought-back rows return as a new person, not decided. ImportBatch gains reviewRows (\"Please look\" count).",
+      "files": [
+        "packages/shared/src/import.ts",
+        "apps/api/src/imports/import-tidy.ts",
+        "apps/api/src/imports/import-service.ts",
+        "apps/api/src/routes/imports.ts"
+      ],
+      "reason": "Owner: 'it's difficult to check single so provide checkbox all leave out'.",
+      "verification": "API tests (imports-tidy): 10 / 10.",
+      "date": "2026-12-03",
+      "level": "D5B",
+      "requestedBy": "Owner"
+    },
+    {
+      "id": "CHG-0192",
+      "type": "Feature",
+      "summary": "Checkboxes on the import rows list.",
+      "details": "A box per row and for the page; \"Choose all rows in <tab>\" when the tab has more rows than the page; a bar with Leave out (Bring back on \"Left out\") that asks first and hints at Tidy up for possible duplicates. Only while the import is being checked. \"Please look\" shows its count.",
+      "files": [
+        "apps/web/src/components/imports/RowsStep.tsx",
+        "apps/web/src/pages/imports.test.tsx"
+      ],
+      "reason": "As CHG-0191.",
+      "verification": "Web tests: 165 / 165.",
+      "date": "2026-12-03",
+      "level": "D5B",
+      "requestedBy": "Owner"
+    },
+    {
+      "id": "CHG-0193",
+      "type": "Test",
+      "summary": "D5B checked: tests and break-it.",
+      "details": "API tests for chosen rows, whole tab, \"same as\" cleared, wrong input, confirmed import, rights. 17 protections broken one at a time: 17 caught (2 re-run after the shared test database was busy). Full run: 665 API tests passed, 6 timed out under low memory while another session used the test database; the same file passes alone (10 / 10). Browser check not done: the servers on this computer run from the folder \"Hr_Requisition_System - Copy\".",
+      "files": [
+        "apps/api/test/imports/imports-tidy.test.ts",
+        "apps/web/src/pages/imports.test.tsx"
+      ],
+      "reason": "Level verification.",
+      "verification": "As described.",
+      "date": "2026-12-03",
+      "level": "D5B",
+      "requestedBy": "Owner"
+    },
+    {
+      "id": "CHG-0194",
+      "date": "2026-12-04",
+      "level": "D5B",
+      "type": "Docs",
+      "summary": "D5B approved and committed; overview tables brought up to date.",
+      "details": "PROGRESS: D5B approved; the top table and the Phase 2 table now point to the R and D levels. D-035 approved.",
+      "files": ["docs/PROGRESS.md", "docs/DECISIONS.md"],
+      "reason": "Owner: 'Approved complete all phases as per your suggestion go ahead'.",
+      "requestedBy": "Owner",
+      "verification": "git commit created."
     }
   ]
 }
