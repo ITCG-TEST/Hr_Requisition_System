@@ -303,7 +303,7 @@ function BulkBar({
 
   if (done) {
     return (
-      <div className="border-t border-border p-4">
+      <div role="region" aria-label="Chosen rows" className="border-t border-border p-4">
         <Alert tone="info" title={done}>
           <Button size="sm" variant="outline" className="mt-3" onClick={onDone}>
             OK

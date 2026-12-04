@@ -5,7 +5,6 @@
  * Privacy: an employee sees only their own referrals, and is never told whether
  * a person already exists in the candidate database.
  */
-import { createHash } from 'node:crypto';
 import type { Request } from 'express';
 import {
   normalizeEmail,
@@ -34,6 +33,7 @@ import { nextNumber } from '../requisitions/request-number';
 import { fieldError } from '../requisitions/requisition-service';
 import { checkResume, formData } from '../storage/resume-upload';
 import { storedBaseName, type FileStorage } from '../storage/storage';
+import { documentFingerprint } from '../storage/office-files';
 
 /** The five conditions of an open opportunity; "position open" is checked with openPositions(). */
 const openWhere: Prisma.RequisitionWhereInput = {
@@ -279,7 +279,7 @@ export function createReferralService(prisma: PrismaClient, storage: FileStorage
               originalFileName: resume.originalName,
               mimeType: resume.mimeType,
               sizeBytes: resume.content.length,
-              sha256: createHash('sha256').update(resume.content).digest('hex'),
+              sha256: documentFingerprint(resume.content, stored.fileName),
               uploadedById: user.id,
             },
           });

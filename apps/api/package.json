@@ -18,7 +18,8 @@
     "db:reset": "prisma migrate reset",
     "db:studio": "prisma studio",
     "users:local": "tsx prisma/local-users.ts",
-    "storage:move-to-sharepoint": "tsx prisma/move-to-sharepoint.ts"
+    "storage:move-to-sharepoint": "tsx prisma/move-to-sharepoint.ts",
+    "storage:check-fingerprints": "tsx prisma/check-fingerprints.ts"
   },
   "dependencies": {
     "@hr/shared": "workspace:*",

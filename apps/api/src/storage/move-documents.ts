@@ -5,8 +5,8 @@
  * checked against the fingerprint saved at upload, copied, and its record updated; if
  * the record cannot be updated the copy is removed again. Local files are left in place.
  */
-import { createHash } from 'node:crypto';
 import type { PrismaClient } from '../db/client';
+import { documentFingerprint, sameDocument } from './office-files';
 import type { FileStorage } from './storage';
 
 export interface MoveReport {
@@ -33,7 +33,7 @@ export async function moveDocuments(
     const file = `${doc.storageFolder}/${doc.storedFileName}`;
     try {
       const content = await from.read(doc.storageItemId);
-      if (createHash('sha256').update(content).digest('hex') !== doc.sha256) {
+      if (!sameDocument(content, doc.storedFileName, doc.sha256)) {
         throw new Error('the file on this computer differs from the one uploaded');
       }
       const dot = doc.storedFileName.lastIndexOf('.');
@@ -51,6 +51,8 @@ export async function moveDocuments(
               storageProvider: 'SHAREPOINT',
               storageItemId: stored.itemId,
               storedFileName: stored.fileName,
+              // SharePoint adds its properties to Office files: keep the content fingerprint.
+              sha256: documentFingerprint(content, stored.fileName),
             },
           }),
           prisma.auditLog.create({

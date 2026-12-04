@@ -36,6 +36,7 @@ import { AppError, conflict, notFound } from '../lib/errors';
 import { loadCompanySettings, loadImportSettings } from '../lib/settings';
 import { fieldError } from '../requisitions/requisition-service';
 import type { FileStorage } from '../storage/storage';
+import { documentFingerprint, sameDocument } from '../storage/office-files';
 import { checkRow, type CheckedRow, type Lists } from './check-row';
 import {
   cellText,
@@ -231,7 +232,9 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
             originalFileName: file.originalName,
             mimeType: parsed.mimeType,
             sizeBytes: file.content.length,
-            sha256,
+            // The import keeps the whole-file fingerprint (same file twice?); the document
+            // the content fingerprint, which SharePoint's properties do not change (D-037).
+            sha256: documentFingerprint(file.content, `x.${parsed.extension}`),
             uploadedById: user.id,
           },
         });
@@ -261,7 +264,7 @@ export function createImportService(prisma: PrismaClient, storage: FileStorage) 
       req.log.error({ err, documentId: doc.id }, 'Import file could not be read');
       throw notFound('The file could not be found. Please contact IT support.');
     });
-    if (createHash('sha256').update(content).digest('hex') !== batch.fileSha256) {
+    if (!sameDocument(content, doc.storedFileName, doc.sha256)) {
       await req.audit({
         action: 'import.file_tampered',
         entityType: 'import_batch',
