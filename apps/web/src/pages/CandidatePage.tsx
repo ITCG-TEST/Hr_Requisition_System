@@ -4,11 +4,15 @@
  * rows and one timeline. Read only. Salaries and remarks only with
  * candidate.view_confidential (the API leaves them out otherwise).
  */
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import type { CandidateApplication, CandidateDetail } from '@hr/shared';
 import { useAuth } from '../auth/AuthProvider';
+import { ApplicationActions, useApplicationOptions } from '../components/ApplicationActions';
+import { Button } from '../components/ui/button';
 import { Alert, Badge, Card, Spinner } from '../components/ui/display';
+import { Field, Select } from '../components/ui/form-controls';
 import { api, ApiError } from '../lib/api';
 import {
   CANDIDATE_ORIGIN_LABEL,
@@ -129,8 +133,9 @@ export function CandidatePage() {
             {c.applications.length === 0 ? (
               <Card className="p-6 text-muted">Not considered for a position yet.</Card>
             ) : (
-              c.applications.map((a) => <ApplicationCard key={a.id} a={a} />)
+              c.applications.map((a) => <ApplicationCard key={a.id} a={a} candidateId={c.id} />)
             )}
+            <AddToRequisition candidate={c} />
           </section>
         </div>
 
@@ -210,7 +215,71 @@ export function CandidatePage() {
   );
 }
 
-function ApplicationCard({ a }: { a: CandidateApplication }) {
+/** Adds the candidate to a requisition that is recruiting (C2). */
+function AddToRequisition({ candidate: c }: { candidate: CandidateDetail }) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [requisitionId, setRequisitionId] = useState('');
+  const options = useApplicationOptions(open);
+  const taken = new Set(c.applications.flatMap((a) => (a.requisition ? [a.requisition.id] : [])));
+  const add = useMutation({
+    mutationFn: () =>
+      api<CandidateDetail>(`/candidates/${c.id}/applications`, {
+        method: 'POST',
+        body: { requisitionId },
+      }),
+    onSuccess: async (updated) => {
+      queryClient.setQueryData(['candidates', 'one', c.id], updated);
+      setOpen(false);
+      setRequisitionId('');
+      await queryClient.invalidateQueries({ queryKey: ['candidates'] });
+    },
+  });
+  if (!open) {
+    return (
+      <Button variant="outline" className="self-start" onClick={() => setOpen(true)}>
+        Add to a requisition
+      </Button>
+    );
+  }
+  const choices = options.data?.requisitions.filter((r) => !taken.has(r.id)) ?? [];
+  return (
+    <Card className="flex flex-col gap-3 p-6">
+      <h3 className="font-semibold">Add to a requisition</h3>
+      {options.data && choices.length === 0 ? (
+        <p className="text-sm text-muted">No other requisition is recruiting now.</p>
+      ) : (
+        <Field label="Requisition (approved and recruiting)">
+          {(id) => (
+            <Select
+              id={id}
+              value={requisitionId}
+              onChange={(e) => setRequisitionId(e.target.value)}
+            >
+              <option value="">Choose…</option>
+              {choices.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      )}
+      {add.isError ? <Alert tone="danger">{add.error.message}</Alert> : null}
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" disabled={!requisitionId || add.isPending} onClick={() => add.mutate()}>
+          {add.isPending ? 'Adding…' : 'Add'}
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => setOpen(false)}>
+          Close
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function ApplicationCard({ a, candidateId }: { a: CandidateApplication; candidateId: string }) {
   const facts: [string, string | null][] = [
     ['Request', a.requisition?.requestNo ?? a.legacyRequestRef],
     ['Recruiter', a.recruiter],
@@ -301,6 +370,7 @@ function ApplicationCard({ a }: { a: CandidateApplication }) {
           ]}
         />
       ) : null}
+      <ApplicationActions application={a} candidateId={candidateId} />
     </Card>
   );
 }

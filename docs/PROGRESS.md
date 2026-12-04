@@ -674,4 +674,19 @@ Real browser (Edge), a made-up file: tab counts including "Please look", every r
 | Tests can fail            | 12 protections broken one at a time   | ✅ 12 caught (after adding 3 tests) |
 | Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, format | ✅                                  |
 
-**Next:** C2, the screens for these steps (candidate page, "Add candidate").
+**Next:** C2, the screens for these steps (candidate page, "Add candidate"). Done below.
+
+## C2 — Candidate processing screens — ✅ 2026-12-04 (owner's go-ahead; defaults in D-038)
+
+**What was built:** **Add candidate** (Recruitment data → Add candidate): the person, salary (HR who may see salaries), source, received date, optionally straight onto a recruiting requisition; same phone or email warns, with "This is a different person" and a link to find the existing candidate; all problems shown together. On the **candidate page**, each open application has buttons for Screening, Schedule interview, Follow-up, Decision (only the decisions possible now) and Joining (only after the offer was accepted; "this fills one position"); each open interview round has Result, Reschedule and Cancel. **Add to a requisition** lists the requisitions that are recruiting. Every form is checked with the same rules as the server, sends the application's version, and shows the server's answer.
+
+| Check                     | How                                                                       | Result                                                         |
+| ------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| All tests                 | web and API suites                                                        | ✅ 883 / 883 (700 API + 183 web)                               |
+| Tests can fail            | 8 protections broken one at a time                                        | ✅ 8 caught (1 after adding a check)                           |
+| Real browser (Edge)       | add a made-up candidate onto HR-2026-0009, screening, interview, decision | ✅ all recorded; joining not recorded (no requisition changed) |
+| Accessibility and phones  | axe on Add candidate (with errors) and the candidate page; 1366 and 390   | ✅ no problems; nothing scrolls sideways                       |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`                        | ✅                                                             |
+
+**Found and fixed:** the name rule gave a general message when the name was empty; the phone-or-email rule only appeared once everything else was right (now shown together); a slow save could close a form opened meanwhile (the step buttons now wait); two fields were both labelled "Interviewer…" ("Who interviews" now).
+**Development database:** made-up candidate "Browser Check C2" on HR-2026-0009 (screening, interview round 1 on 10-Dec, decision Selected).

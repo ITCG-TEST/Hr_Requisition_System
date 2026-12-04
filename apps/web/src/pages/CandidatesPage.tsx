@@ -15,7 +15,7 @@ import {
   type Page,
 } from '@hr/shared';
 import { useAuth } from '../auth/AuthProvider';
-import { Button } from '../components/ui/button';
+import { Button, buttonVariants } from '../components/ui/button';
 import { Alert, Badge, Card, Spinner } from '../components/ui/display';
 import { Field, Input, Select } from '../components/ui/form-controls';
 import { api, download } from '../lib/api';
@@ -125,15 +125,20 @@ export function CandidatesPage() {
             Every candidate: added by HR, from referrals, and from old data once verified.
           </p>
         </div>
-        {can('candidate.export') ? (
-          <Button
-            variant="outline"
-            disabled={exported.isPending || !list.data?.total}
-            onClick={() => exported.mutate()}
-          >
-            {exported.isPending ? 'Preparing…' : 'Export to Excel'}
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <Link to="/candidates/new" className={buttonVariants({ variant: 'primary' })}>
+            Add candidate
+          </Link>
+          {can('candidate.export') ? (
+            <Button
+              variant="outline"
+              disabled={exported.isPending || !list.data?.total}
+              onClick={() => exported.mutate()}
+            >
+              {exported.isPending ? 'Preparing…' : 'Export to Excel'}
+            </Button>
+          ) : null}
+        </div>
       </header>
       {exported.isError ? (
         <Alert tone="danger">Could not export. {exported.error.message}</Alert>

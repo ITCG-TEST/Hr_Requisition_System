@@ -70,7 +70,11 @@ export const isOpenDecision = (d: FinalDecision) =>
 /** POST /candidates — a candidate HR adds by hand. */
 export const candidateCreateSchema = z
   .object({
-    fullName: z.string().trim().min(2, 'Write the full name').max(150, 'This is too long'),
+    fullName: z
+      .string({ error: 'Write the full name' })
+      .trim()
+      .min(2, 'Write the full name')
+      .max(150, 'This is too long'),
     phone: text(30),
     email: z
       .union([z.literal(''), z.email('Not an email address').max(254)])

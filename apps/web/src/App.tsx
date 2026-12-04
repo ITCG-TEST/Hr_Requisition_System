@@ -32,6 +32,7 @@ import { HrReferralDetailPage } from './pages/HrReferralDetailPage';
 import { HrReferralsPage } from './pages/HrReferralsPage';
 import { CandidatePage } from './pages/CandidatePage';
 import { CandidatesPage } from './pages/CandidatesPage';
+import { NewCandidatePage } from './pages/NewCandidatePage';
 import { ReferralTimelinePage } from './pages/ReferralTimelinePage';
 import { ImportPage } from './pages/ImportPage';
 import { ImportsPage } from './pages/ImportsPage';
@@ -127,6 +128,14 @@ export const routes: RouteObject[] = [
             element: (
               <RequirePermission permission="candidate.manage">
                 <CandidatesPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'candidates/new',
+            element: (
+              <RequirePermission permission="candidate.manage">
+                <NewCandidatePage />
               </RequirePermission>
             ),
           },

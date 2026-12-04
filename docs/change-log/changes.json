@@ -3095,6 +3095,37 @@
       "reason": "Owner: 'continue' (go-ahead for all phases); defaults D-038.",
       "requestedBy": "Owner",
       "verification": "As described."
+    },
+    {
+      "id": "CHG-0207",
+      "date": "2026-12-04",
+      "level": "C2",
+      "type": "Feature",
+      "summary": "Candidate processing screens (C2).",
+      "details": "Add candidate page with duplicate warning; step forms on the candidate page (screening, interviews with result/reschedule/cancel, follow-up, decision, joining); add to a requisition. Name rule message fixed in the shared schema.",
+      "files": [
+        "apps/web/src/pages/NewCandidatePage.tsx",
+        "apps/web/src/components/ApplicationActions.tsx",
+        "apps/web/src/pages/CandidatePage.tsx",
+        "apps/web/src/pages/CandidatesPage.tsx",
+        "apps/web/src/App.tsx",
+        "packages/shared/src/application.ts"
+      ],
+      "reason": "Owner: 'continue' (go-ahead for all phases); defaults D-038.",
+      "requestedBy": "Owner",
+      "verification": "Tests 883 / 883."
+    },
+    {
+      "id": "CHG-0208",
+      "date": "2026-12-04",
+      "level": "C2",
+      "type": "Test",
+      "summary": "C2 checked.",
+      "details": "6 screen tests; 8 protections broken: 8 caught. Browser (Edge) on development data with a made-up candidate (no joining); axe at 1366 and 390: no problems.",
+      "files": ["apps/web/src/pages/candidate-steps.test.tsx"],
+      "reason": "Owner: 'continue' (go-ahead for all phases); defaults D-038.",
+      "requestedBy": "Owner",
+      "verification": "As described."
     }
   ]
 }
