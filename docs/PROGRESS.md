@@ -650,3 +650,16 @@ Real browser (Edge), a made-up file: tab counts including "Please look", every r
 | Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | ✅                                                         |
 
 **Note:** only 3 candidates exist so far: the real file's 1,569 rows become candidates when HR verifies them (Verification).
+
+## D9 — Module 2 final check — ✅ 2026-12-04 (owner's go-ahead for all phases)
+
+**What was done:** an end-to-end test of Module 2 on the test database: an old file (made-up people) is uploaded, checked with the suggested columns, the repeats marked as one person, a test row left out (D5B), confirmed, all waiting rows verified at once; then the two people appear in Recruitment data (the repeat as a second application of the first person, the left-out row never), the tiles go up by two, the candidate page has both applications, both rows of the file, the screening and the timeline, the import shows where every row went, and the export contains them. One access table for Modules 2 and 3: Admin, manager and employee are refused everywhere except the read-only referral timeline (Admin). `System_Workflow.docx` updated to version 1.2 (referral timeline, choosing many rows, Recruitment data, Office files in SharePoint). No new screens or database change.
+
+| Check             | How                                      | Result                                 |
+| ----------------- | ---------------------------------------- | -------------------------------------- |
+| End to end        | `test/integration/module2-flow.test.ts`  | ✅ 1 flow + 9 access checks            |
+| All API tests     | `pnpm --filter @hr/api test`             | ✅ 693 / 693 (web 177 / 177 unchanged) |
+| Workflow document | rebuilt; opened in Word, exported to PDF | ✅ 13 pages, new sections checked      |
+| Lint / format     | `pnpm lint`, `pnpm format:check`         | ✅                                     |
+
+**Module 2 is complete** (D1–D9, D1A, D5A, D5B). What remains is HR's own work on the real file: 1,569 rows wait in Verification.

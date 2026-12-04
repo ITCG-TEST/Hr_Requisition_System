@@ -3036,6 +3036,30 @@
       "reason": "Owner: 'Approved complete all phases as per your suggestion go ahead'.",
       "requestedBy": "Owner",
       "verification": "As described."
+    },
+    {
+      "id": "CHG-0203",
+      "date": "2026-12-04",
+      "level": "D9",
+      "type": "Test",
+      "summary": "Module 2 end-to-end test and access table.",
+      "details": "Upload → check → same person → leave out → confirm → bulk verify → Recruitment data, candidate page, import result, export; access table for Modules 2 and 3 endpoints.",
+      "files": ["apps/api/test/integration/module2-flow.test.ts"],
+      "reason": "Owner: 'Approved complete all phases as per your suggestion go ahead'.",
+      "requestedBy": "Owner",
+      "verification": "API tests 693 / 693."
+    },
+    {
+      "id": "CHG-0204",
+      "date": "2026-12-04",
+      "level": "D9",
+      "type": "Docs",
+      "summary": "System workflow document 1.2.",
+      "details": "Referral timeline (4.3), choosing many rows (5.1), Recruitment data (5.3), Office files in SharePoint and status (10), Not built yet (8) updated.",
+      "files": ["scripts/build-workflow-doc.mjs", "docs/System_Workflow.docx"],
+      "reason": "Owner: 'Approved complete all phases as per your suggestion go ahead'.",
+      "requestedBy": "Owner",
+      "verification": "Rebuilt; Word export to PDF: 13 pages."
     }
   ]
 }

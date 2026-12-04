@@ -37,8 +37,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LOGO = resolve(root, 'docs/assets/itcg-logo.png');
 const OUTPUT = resolve(root, 'docs/System_Workflow.docx');
 
-const VERSION = '1.1';
-const AS_OF = '03-Dec-2026';
+const VERSION = '1.2';
+const AS_OF = '04-Dec-2026';
 const BUILT_UP_TO =
   'Module 1 (Levels 1–10A), Module 3 (R1–R6), Module 2 steps D1–D7 and D5A, SharePoint storage (S1)';
 
@@ -418,6 +418,13 @@ const referrals = [
     'When the referral is under review or later and linked to such a requisition, HR can **add the person to recruitment**: this creates a candidate (CAN number) on that requisition, keeping the referrer on record. If a candidate with the same phone or email exists, HR uses that candidate or confirms it is someone else.',
   ]),
   note('An HR user cannot handle a referral they submitted themselves; another HR user must.'),
+  h2('4.3 Referral timeline (HR and Admin)'),
+  p(
+    '**Referral timeline** shows, for every referral, the date it was **applied** (submitted), the date it reached each stage (HR review, Shortlisted, Interview, Selected), the date it **closed** with the result (**Hired**, Not selected or Withdrawn) and how many days it took, or how long it has been open. Filters: open or closed, result, closed between two dates. The same dates are shown at the top of each referral’s page.',
+  ),
+  p(
+    'HR can export the list to Excel (recorded). **Admin** sees the timeline read-only: no phone, email, resume or notes, no links to the referral and no export.',
+  ),
 ];
 
 const imports = [
@@ -432,6 +439,7 @@ const imports = [
     '**Choose the columns:** which sheet, which row has the headings, whether salaries are **per month** or per year, and what each column means. The system suggests from the headings; HR decides.',
     '**Words that are in no list:** where the file says, for example, “Job fair” as a source, HR picks the matching option (such as Walk-in) or leaves it empty. The choice is remembered for the next file.',
     '**Check the rows:** rows are grouped as Must be fixed, Possible duplicates, Please look, Ready and Left out. HR opens a row to **correct** values (the original row is kept as it was) and to decide: **new person**, **link** to an existing candidate, or **leave out**.',
+    '**Choose many rows at once:** tick rows, the whole page, or “all rows in this tab”, then **Leave out** (or, on Left out, **Bring back**). The system asks first. Rows marked “same as” a row that is left out wait for HR again.',
     '**Confirm** the import, or cancel it. Confirming is held, with the reason shown, while a row must still be fixed or a possible duplicate has no decision. After confirming, the rows wait for verification; still no candidate is created.',
   ]),
   p(
@@ -469,7 +477,11 @@ const imports = [
   note(
     'Old data never fills a vacancy: an old “joined” is history only. Missing facts stay missing: an unknown date stays unknown and an empty decision reads “Not recorded (old data)”.',
   ),
-  h2('5.3 Lists managed by HR and Admin'),
+  h2('5.3 Recruitment data (Recruitment data → Recruitment data)'),
+  p(
+    'Six numbers at the top (all candidates, new records, from old data, waiting for verification, verified, linked as duplicates), then every candidate with search (name, candidate ID, email, phone), filters (came from, source, domain, experience, decision, received between) and an Excel export for HR with the export right (no salaries). Opening a candidate shows the details, the salary (only for HR with access to salaries), every application with its screening, interviews, follow-ups, decisions and joining, the referrals, the rows of old files it came from, and one timeline.',
+  ),
+  h2('5.4 Lists managed by HR and Admin'),
   p(
     'Sources (for example LinkedIn, WhatsApp, Indeed, Facebook, Walk-in), Domains (Sales, Engineering, Finance, Human Resources, Operations) and Designations (Executive, Senior Executive, Manager, Senior Manager, Director) are dropdown lists. HR and Admin can add, rename, hide and reorder options (Settings → Lists). Hidden options stay on old records.',
   ),
@@ -538,10 +550,7 @@ const next = [
   h1('8. Not built yet'),
   p('The following parts are planned and will be described here when they are built:'),
   bullet(
-    '**Candidate screens** (Module 2 steps D8–D9): the server part is built (search, one candidate’s history, six summary tiles, an HR-only Excel export without salaries); the pages to use it come next.',
-  ),
-  bullet(
-    '**Documents in SharePoint** (section 10): built; waiting for the SharePoint permission before it is switched on.',
+    '**Recording new recruitment steps:** adding candidates by hand, and recording screening, interviews, feedback, follow-ups, the final decision and joining for new applications (today these come from referrals and old files only).',
   ),
   bullet(
     '**Sign-in for real employees** (section 9): sign-in works, but is still set to the test tenant; it moves to the company tenant.',
@@ -657,7 +666,8 @@ const sharepoint = [
     'The server signs in to Microsoft **as its own app** with the tenant ID, client ID and secret (Microsoft’s client-credentials sign-in at login.microsoftonline.com, scope https://graph.microsoft.com/.default). The pass lasts about an hour and is reused.',
     'It saves the file through **Microsoft Graph** into HR-Recruitment-Documents/<folder>/<name>. A name is never overwritten (a second file gets _2). Files above 4 MB go in pieces; when SharePoint is busy, the server waits and tries again.',
     'The document’s record (where it is, its name, size and fingerprint) is saved in the HR database in the same step as the referral or import. If that fails, the file is removed from SharePoint again.',
-    'Opening a document always goes through the HR system, which checks the permission, reads the file from SharePoint and records the download. Nobody gets a SharePoint link.',
+    'Opening a document always goes through the HR system, which checks the permission, reads the file from SharePoint, compares it with the fingerprint saved at upload and records the download. Nobody gets a SharePoint link.',
+    'SharePoint writes its own properties into Office files (Excel, Word) when they are saved. So for those files the fingerprint covers the content only (sheets, text), not the properties: any change to the content is still found. PDF and CSV files: the whole file.',
     'When the server starts, it signs in, opens the library and creates the folder if needed. If SharePoint cannot be reached, the server does not start, so a file can never end up in the wrong place.',
   ]),
   h2('10.2 Permissions in Microsoft (once, by an administrator)'),
@@ -723,7 +733,7 @@ const sharepoint = [
   gap(),
   h2('10.5 Status'),
   note(
-    'Built and tested against a fake Microsoft server. With the company tenant, the server’s sign-in to Microsoft works, but SharePoint still answers “access denied”: the app needs **write** on the itcgapps site (10.2, step 3). Until then documents stay on this computer (STORAGE_PROVIDER=local). Then: a live test (upload, read back, delete a test file), the switch to SharePoint, and moving the files kept so far.',
+    '**Switched on since 03-Dec-2026** (STORAGE_PROVIDER=sharepoint): the live test passed and the files kept on this computer were moved (10 documents). On 04-Dec the fingerprints of the Office files moved earlier were checked and repaired with `pnpm storage:check-fingerprints --go` (only where the copy kept at the move proved the content unchanged).',
   ),
 ];
 
