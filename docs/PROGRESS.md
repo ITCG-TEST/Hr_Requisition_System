@@ -663,3 +663,15 @@ Real browser (Edge), a made-up file: tab counts including "Please look", every r
 | Lint / format     | `pnpm lint`, `pnpm format:check`         | ✅                                     |
 
 **Module 2 is complete** (D1–D9, D1A, D5A, D5B). What remains is HR's own work on the real file: 1,569 rows wait in Verification.
+
+## C1 — Candidate processing API — ✅ 2026-12-04 (owner's go-ahead; defaults in D-038)
+
+**What was built:** `POST /candidates` (add by hand, optionally straight onto a requisition), `POST /candidates/:id/applications`, and on an application: screening, interviews (schedule round 1, 2 …; result, reschedule, cancel), follow-ups, decisions in order, joining or not joining. Joining fills a position of the requisition (Partially filled / Completed). `GET /applications/options` for the forms. The candidate record now says for each application what may be recorded (`canRecord`, `nextDecisions`, `canRecordJoining`). No database change. **Decisions:** D-038.
+
+| Check                     | How                                   | Result                              |
+| ------------------------- | ------------------------------------- | ----------------------------------- |
+| All tests                 | web and API suites                    | ✅ 877 / 877 (700 API + 177 web)    |
+| Tests can fail            | 12 protections broken one at a time   | ✅ 12 caught (after adding 3 tests) |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, format | ✅                                  |
+
+**Next:** C2, the screens for these steps (candidate page, "Add candidate").

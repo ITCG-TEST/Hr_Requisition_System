@@ -93,6 +93,14 @@ export interface CandidateSummary {
 
 export interface CandidateApplication {
   id: string;
+  /** Send it back with every step (C1). */
+  version: number;
+  /** Steps may be recorded: not old data, decision still open, requisition still recruiting. */
+  canRecord: boolean;
+  /** Decisions HR may record now (C1). */
+  nextDecisions: FinalDecision[];
+  /** Joining (or not) may be recorded: the offer was accepted. */
+  canRecordJoining: boolean;
   requisition: { id: string; requestNo: string; jobRole: string } | null;
   isLegacy: boolean;
   /** The requisition's job role, or the old file's. */
@@ -111,6 +119,7 @@ export interface CandidateApplication {
     remarks: string | null;
   }[];
   interviews: {
+    id: string;
     round: number;
     at: string | null;
     timeUnknown: boolean;

@@ -11,6 +11,8 @@ import {
   CANDIDATE_EXPORT_LIMIT,
   candidateFilterSchema,
   candidateQuerySchema,
+  isOpenDecision,
+  nextDecisions,
   normalizeEmail,
   type CandidateDetail,
   type CandidateFilterOptions,
@@ -55,6 +57,30 @@ const VERIFIED_LABEL = {
   DUPLICATE_LINKED: 'linked',
   REJECTED: 'rejected',
 };
+
+/** Requisition states in which candidates may be worked on, and in which they may join (C1). */
+export const WORKABLE = ['APPROVED_FOR_RECRUITMENT', 'IN_PROGRESS', 'PARTIALLY_FILLED', 'ON_HOLD'];
+export const JOINABLE = ['IN_PROGRESS', 'PARTIALLY_FILLED'];
+
+/** What may be recorded on an application now (C1). Old data is history only. */
+export function stepsAllowed(a: {
+  isLegacy: boolean;
+  finalDecision: FinalDecision;
+  requisition: { recruitmentStatus: string } | null;
+}) {
+  const canRecord =
+    !a.isLegacy &&
+    isOpenDecision(a.finalDecision) &&
+    WORKABLE.includes(a.requisition?.recruitmentStatus ?? '');
+  return {
+    canRecord,
+    nextDecisions: canRecord ? nextDecisions(a.finalDecision) : [],
+    canRecordJoining:
+      canRecord &&
+      a.finalDecision === 'OFFER_ACCEPTED' &&
+      JOINABLE.includes(a.requisition!.recruitmentStatus),
+  };
+}
 
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 const num = (d: Prisma.Decimal | null) => (d === null ? null : d.toNumber());
@@ -209,7 +235,14 @@ export function createCandidateService(
     applications: {
       orderBy: { createdAt: 'asc' },
       include: {
-        requisition: { select: { id: true, requestNo: true, jobRole: { select: { name: true } } } },
+        requisition: {
+          select: {
+            id: true,
+            requestNo: true,
+            recruitmentStatus: true,
+            jobRole: { select: { name: true } },
+          },
+        },
         recruiter: name,
         source: { select: { name: true } },
         referral: { select: { referralNo: true } },
@@ -247,6 +280,8 @@ export function createCandidateService(
 
     const applications = c.applications.map((a) => ({
       id: a.id,
+      version: a.version,
+      ...stepsAllowed(a),
       requisition: a.requisition
         ? {
             id: a.requisition.id,
@@ -276,6 +311,7 @@ export function createCandidateService(
         remarks: secret(s.remarks),
       })),
       interviews: a.interviews.map((i) => ({
+        id: i.id,
         round: i.roundNumber,
         at: i.scheduledAt?.toISOString() ?? null,
         timeUnknown: i.timeUnknown,

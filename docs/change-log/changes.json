@@ -3060,6 +3060,41 @@
       "reason": "Owner: 'Approved complete all phases as per your suggestion go ahead'.",
       "requestedBy": "Owner",
       "verification": "Rebuilt; Word export to PDF: 13 pages."
+    },
+    {
+      "id": "CHG-0205",
+      "date": "2026-12-04",
+      "level": "C1",
+      "type": "Feature",
+      "summary": "Candidate processing API (C1).",
+      "details": "Add candidates by hand and to requisitions; screening, interviews, follow-ups, decisions in order, joining (fills a position; Partially filled / Completed); options for the forms; candidate record says what may be recorded. Defaults D-038.",
+      "files": [
+        "packages/shared/src/application.ts",
+        "packages/shared/src/candidate.ts",
+        "apps/api/src/candidates/application-service.ts",
+        "apps/api/src/candidates/candidate-service.ts",
+        "apps/api/src/routes/applications.ts",
+        "apps/api/src/routes/candidates.ts",
+        "apps/api/src/app.ts"
+      ],
+      "reason": "Owner: 'continue' (go-ahead for all phases); defaults D-038.",
+      "requestedBy": "Owner",
+      "verification": "Tests 877 / 877."
+    },
+    {
+      "id": "CHG-0206",
+      "date": "2026-12-04",
+      "level": "C1",
+      "type": "Test",
+      "summary": "C1 checked.",
+      "details": "7 API tests (whole path to joining, last position, not joining, old data, rights); 12 protections broken: 12 caught.",
+      "files": [
+        "apps/api/test/candidates/applications.test.ts",
+        "apps/web/src/pages/candidates.test.tsx"
+      ],
+      "reason": "Owner: 'continue' (go-ahead for all phases); defaults D-038.",
+      "requestedBy": "Owner",
+      "verification": "As described."
     }
   ]
 }

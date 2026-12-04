@@ -75,6 +75,10 @@ const detail: CandidateDetail = {
   applications: [
     {
       id: '44444444-cccc-4111-8111-111111111111',
+      version: 1,
+      canRecord: false,
+      nextDecisions: [],
+      canRecordJoining: false,
       requisition: null,
       isLegacy: true,
       jobRole: 'QA Engineer',
@@ -92,6 +96,7 @@ const detail: CandidateDetail = {
       screenings: [{ status: 'SELECTED', screenedOn: '2024-11-26', by: null, remarks: 'Good' }],
       interviews: [
         {
+          id: '88888888-cccc-4111-8111-111111111111',
           round: 1,
           at: '2024-11-28',
           timeUnknown: true,

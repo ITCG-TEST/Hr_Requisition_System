@@ -475,6 +475,20 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - **Old records:** a whole-file fingerprint is still accepted. `pnpm storage:check-fingerprints` checks every SharePoint document; with `--go` it replaces a fingerprint only when the copy kept on this computer at the move still matches the original fingerprint and has the same content as the SharePoint copy (recorded as `document.fingerprint_updated`).
 - **No database change.**
 
+## D-038 — Candidate processing (C1–C2)
+
+**Date:** 2026-12-04 · **Status:** Defaults chosen by Claude after the owner said "continue" without answering; the owner may change them
+
+- **Who records:** HR (`candidate.manage`) records every step. Interviewers entering their own feedback is a later, separate step (C3), not built yet.
+- **Offer:** tracked as decisions with dates (Offer released → Offer accepted / Offer declined); no offer letters.
+- **Decisions, one step at a time:** In progress → Selected / On hold / Rejected / Withdrawn; On hold → In progress / Rejected / Withdrawn; Selected → Offer released / On hold / Rejected / Withdrawn; Offer released → Offer accepted / Offer declined / Withdrawn; Offer accepted → Withdrawn, or joining. Rejected, Offer declined, Withdrawn and On hold need a reason (HR only). Joined / Not joined only through the joining step.
+- **Joining:** only after the offer was accepted and while the requisition is In progress or Partially filled; the joining day may not be in the future. It fills one position: the requisition becomes Partially filled, or **Completed** when it was the last open position (recorded in its history as POSITION_FILLED). **Closing** the requisition stays HR's own step (Level 10). Not joining needs a reason from the list and remarks.
+- **Steps allowed** while the decision is open and the requisition is approved for recruitment, in progress, partially filled or on hold. Old-data applications are history only.
+- **Interviews:** rounds numbered 1, 2, …; an interviewer who is a user, or the name of someone outside the company; a result only after the interview time; reschedule or cancel until a result is recorded.
+- **Adding by hand:** phone or email required; same phone or email warns (HR confirms "different person"); salaries only by HR who may see them, with per month or per year.
+- **Referrals are not changed by these steps** (BR-014: HR moves the referral itself).
+- **No database change;** no emails yet (Level 11).
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)
