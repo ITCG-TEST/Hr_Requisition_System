@@ -9,6 +9,7 @@
  *   /opportunities         open vacancies to recommend someone for
  *   /referrals             my referrals; /referrals/new, /referrals/:id
  *   /referrals/manage      HR: all referrals; /referrals/manage/:id
+ *   /referrals/timeline    HR and Admin: dates of each referral (R7)
  *   /imports               HR: old Excel/CSV files; /imports/:id one import
  *   /verification          HR: imported rows become candidates (or are linked or rejected)
  *   /lists                 HR and Admin: dropdown lists
@@ -28,6 +29,7 @@ import { EditRequisitionPage } from './pages/EditRequisitionPage';
 import { HrQueuePage } from './pages/HrQueuePage';
 import { HrReferralDetailPage } from './pages/HrReferralDetailPage';
 import { HrReferralsPage } from './pages/HrReferralsPage';
+import { ReferralTimelinePage } from './pages/ReferralTimelinePage';
 import { ImportPage } from './pages/ImportPage';
 import { ImportsPage } from './pages/ImportsPage';
 import { VerificationPage } from './pages/VerificationPage';
@@ -114,6 +116,14 @@ export const routes: RouteObject[] = [
             element: (
               <RequirePermission permission="referral.manage">
                 <HrReferralsPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'referrals/timeline',
+            element: (
+              <RequirePermission permission="referral.view_timeline">
+                <ReferralTimelinePage />
               </RequirePermission>
             ),
           },

@@ -24,6 +24,7 @@ export const PERMISSIONS = [
   'candidate.export',
   'import.manage',
   'referral.manage',
+  'referral.view_timeline',
   'report.view',
   'report.export',
   'admin.users',

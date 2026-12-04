@@ -2896,6 +2896,110 @@
       "reason": "Owner: 'Approved complete all phases as per your suggestion go ahead'.",
       "requestedBy": "Owner",
       "verification": "git commit created."
+    },
+    {
+      "id": "CHG-0195",
+      "date": "2026-12-04",
+      "level": "R7",
+      "type": "Feature",
+      "summary": "Referral timeline API and permission.",
+      "details": "GET /referrals/timeline (referral.view_timeline: HR, Admin, Super Admin) with stage dates, closed date and result, days in company time; filters search, open/closed, result, closed between; GET /referrals/timeline/export (HR, Excel, recorded referral.timeline_exported). The HR referral detail carries the timeline. Seed: new permission; Admin and Super Admin get only this one beyond admin/audit (D-036).",
+      "files": [
+        "packages/shared/src/referral-timeline.ts",
+        "packages/shared/src/auth.ts",
+        "packages/shared/src/hr-referral.ts",
+        "apps/api/src/referrals/referral-timeline.ts",
+        "apps/api/src/routes/referral-timeline.ts",
+        "apps/api/src/referrals/hr-referral-service.ts",
+        "apps/api/src/app.ts",
+        "apps/api/prisma/seed.ts"
+      ],
+      "reason": "Owner: 'approved both' (2026-12-03) and 'go ahead' (2026-12-04).",
+      "requestedBy": "Owner",
+      "verification": "API tests 682 / 682."
+    },
+    {
+      "id": "CHG-0196",
+      "date": "2026-12-04",
+      "level": "R7",
+      "type": "Feature",
+      "summary": "Referral timeline screens.",
+      "details": "Page Referral timeline (menu, filters in the address, Excel export for HR, read-only for Admin); \"Timeline view\" button on Manage referrals; stage strip on the HR referral page.",
+      "files": [
+        "apps/web/src/pages/ReferralTimelinePage.tsx",
+        "apps/web/src/components/ReferralStages.tsx",
+        "apps/web/src/pages/HrReferralsPage.tsx",
+        "apps/web/src/pages/HrReferralDetailPage.tsx",
+        "apps/web/src/components/AppLayout.tsx",
+        "apps/web/src/App.tsx",
+        "apps/web/src/lib/format.ts"
+      ],
+      "reason": "Owner: 'approved both' (2026-12-03) and 'go ahead' (2026-12-04).",
+      "requestedBy": "Owner",
+      "verification": "Web tests 170 / 170."
+    },
+    {
+      "id": "CHG-0197",
+      "date": "2026-12-04",
+      "level": "R7",
+      "type": "Test",
+      "summary": "R7 checked.",
+      "details": "16 protections broken one at a time: 16 caught. Browser (Edge): HR list, filters, referral page, Admin view, axe at 1366 and 390. Fixed: keyboard scrolling of the table for Admin; days moved under the closed date so the table fits at 1366. Development database seeded (permission added).",
+      "files": [
+        "apps/api/test/referrals/referral-timeline.test.ts",
+        "apps/web/src/pages/referral-timeline.test.tsx",
+        "apps/api/test/db/seed.test.ts"
+      ],
+      "reason": "Owner: 'approved both' (2026-12-03) and 'go ahead' (2026-12-04).",
+      "requestedBy": "Owner",
+      "verification": "As described."
+    },
+    {
+      "id": "CHG-0198",
+      "date": "2026-12-04",
+      "level": "S1A",
+      "type": "Fix",
+      "summary": "Office files in SharePoint keep a content fingerprint.",
+      "details": "SharePoint writes properties into .xlsx/.docx/.pptx on upload, so stored Excel imports could not be read (\"changed after it was uploaded\"). Office files now get a fingerprint of their content parts (D-037); old whole-file fingerprints still accepted. pnpm storage:check-fingerprints [--go] repairs old records only when the copy kept at the move proves the content unchanged.",
+      "files": [
+        "apps/api/src/storage/office-files.ts",
+        "apps/api/src/storage/check-fingerprints.ts",
+        "apps/api/prisma/check-fingerprints.ts",
+        "apps/api/src/imports/import-service.ts",
+        "apps/api/src/referrals/referral-service.ts",
+        "apps/api/src/referrals/hr-referral-service.ts",
+        "apps/api/src/storage/move-documents.ts",
+        "package.json",
+        "apps/api/package.json",
+        "apps/api/test/storage/office-files.test.ts"
+      ],
+      "reason": "Found in the browser check: an uploaded Excel file could not be read back from SharePoint.",
+      "requestedBy": "Owner",
+      "verification": "Tests; 10 protections broken: 10 caught."
+    },
+    {
+      "id": "CHG-0199",
+      "date": "2026-12-04",
+      "level": "S1A",
+      "type": "Config",
+      "summary": "Real SharePoint documents checked and repaired; last local document moved.",
+      "details": "storage:check-fingerprints --go: 12 documents, 6 unchanged, 4 repaired (incl. the Compiled Candidate Database file), 2 made-up test imports cannot be proven. storage:move-to-sharepoint --go: moved 1 of 1 (a referral resume from 03-Dec). Two made-up browser-check imports cancelled.",
+      "files": ["(development database and SharePoint only)"],
+      "reason": "Repair after D-037.",
+      "requestedBy": "Owner",
+      "verification": "Command output as described."
+    },
+    {
+      "id": "CHG-0200",
+      "date": "2026-12-04",
+      "level": "D5B",
+      "type": "Fix",
+      "summary": "Import rows: the finished message keeps its \"Chosen rows\" label.",
+      "details": "Found in the browser check; D5B browser check recorded in PROGRESS.",
+      "files": ["apps/web/src/components/imports/RowsStep.tsx", "docs/PROGRESS.md"],
+      "reason": "Accessibility (screen readers).",
+      "requestedBy": "Owner",
+      "verification": "Browser check passed."
     }
   ]
 }

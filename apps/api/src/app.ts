@@ -29,6 +29,7 @@ import type { Logger } from './lib/logger';
 import { authConfigRouter, devUsersRouter, meRouter } from './routes/auth';
 import { healthRouter, type DatabaseCheck } from './routes/health';
 import { createHrReferralService } from './referrals/hr-referral-service';
+import { createReferralTimelineService } from './referrals/referral-timeline';
 import { createReferralService } from './referrals/referral-service';
 import { importsRouter } from './routes/imports';
 import { verificationRouter } from './routes/verification';
@@ -36,6 +37,7 @@ import { candidatesRouter } from './routes/candidates';
 import { createCandidateService } from './candidates/candidate-service';
 import { listsRouter } from './routes/lists';
 import { hrReferralsRouter } from './routes/hr-referrals';
+import { referralTimelineRouter } from './routes/referral-timeline';
 import { opportunitiesRouter, referralsRouter } from './routes/referrals';
 import { requisitionsRouter } from './routes/requisitions';
 import { receiveResume } from './storage/resume-upload';
@@ -100,6 +102,10 @@ export function createApp(deps: AppDeps) {
   app.use(
     `${API_PREFIX}/referrals/manage`,
     hrReferralsRouter(createHrReferralService(prisma, deps.storage)),
+  );
+  app.use(
+    `${API_PREFIX}/referrals/timeline`,
+    referralTimelineRouter(createReferralTimelineService(prisma)),
   );
   app.use(`${API_PREFIX}/referrals`, referralsRouter(referrals, receiveResume(prisma)));
   app.use(`${API_PREFIX}/lists`, listsRouter(createListService(prisma)));

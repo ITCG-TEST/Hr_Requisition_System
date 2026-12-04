@@ -10,6 +10,8 @@ import type {
   MatchedOn,
   RecruitmentStatus,
   ReferralCategory,
+  ReferralResult,
+  ReferralStage,
   ReferralStatus,
   RequisitionSummary,
 } from '@hr/shared';
@@ -170,4 +172,31 @@ export function formatMoney(amount: string | null, currency: string) {
 
 export function formatExperience(min: number, max: number) {
   return min === max ? `${min} years` : `${min}–${max} years`;
+}
+
+/** The stages of a referral, as the timeline names them (R7). */
+export const REFERRAL_STAGE_LABEL: Record<ReferralStage, string> = {
+  SUBMITTED: 'Applied',
+  HR_REVIEW: 'HR review',
+  SHORTLISTED: 'Shortlisted',
+  INTERVIEW: 'Interview',
+  SELECTED: 'Selected',
+};
+
+export const REFERRAL_RESULT_LABEL: Record<ReferralResult, string> = {
+  HIRED: 'Hired',
+  REJECTED: 'Not selected',
+  WITHDRAWN: 'Withdrawn',
+};
+
+export const REFERRAL_RESULT_TONE: Record<ReferralResult, Tone> = {
+  HIRED: 'success',
+  REJECTED: 'danger',
+  WITHDRAWN: 'neutral',
+};
+
+/** "took 12 days" / "open 3 days" (calendar days, company time). */
+export function formatDays(days: number, open: boolean) {
+  const n = `${days} day${days === 1 ? '' : 's'}`;
+  return open ? `open ${n}` : `took ${n}`;
 }

@@ -456,6 +456,25 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - **Bring back:** the row returns as a new person, not decided, so the duplicate check applies again.
 - **Kept:** each row's history and one audit entry per action.
 
+## D-036 — Referral timeline, and what Admin may see (R7)
+
+**Date:** 2026-12-04 · **Status:** Approved by owner (plan approved 2026-12-03, "approved both")
+
+- **Dates:** submitted = when the employee submitted; each stage = the first time HR moved the referral to it (from the status history, which cannot be changed); closed = Joined (shown as **Hired**), Not selected or Withdrawn, with the stage it was at. Notes do not count as a stage.
+- **Days:** calendar days in company time (D-007) from submitted to closed, or to today while open.
+- **New permission `referral.view_timeline`:** HR, Admin and Super Admin. **This relaxes SEC-004 for this one read-only view:** Admin sees referral ID, candidate name, position, referrer, status and dates, but never phone, email, resume, salary or HR's notes, cannot open a referral or change anything, and cannot export. Search: referral ID, candidate or referrer only (not phone or email).
+- **Export:** HR only (`referral.manage`), filtered list, at most 5,000 rows, recorded (`referral.timeline_exported`).
+- **Later (D8):** the interview rounds' own dates, once interviews are recorded for applications.
+
+## D-037 — Office files in SharePoint keep a content fingerprint (S1A)
+
+**Date:** 2026-12-04 · **Status:** Fix found in the R7 browser check; done under the owner's go-ahead of 2026-12-04
+
+- **Found:** SharePoint writes its own properties into Office files (.xlsx, .docx, .pptx) on upload: `customXml/…`, `docProps/custom.xml`, `[trash]/…`, and matching relationships and content types. Sheets and text are untouched. The whole-file fingerprint then said "changed", so imported Excel files could no longer be read (and Word resumes would not open).
+- **Rule:** for Office files the saved fingerprint covers the content parts only: properties parts are left out, as are relationships and content types that point at them. Any change to the content (a cell, a sheet, a relationship to anything else, a content type of a content part) is still refused. Other files (PDF, CSV): the whole file, as before. An import also keeps the whole-file fingerprint of the upload, to spot the same file uploaded twice.
+- **Old records:** a whole-file fingerprint is still accepted. `pnpm storage:check-fingerprints` checks every SharePoint document; with `--go` it replaces a fingerprint only when the copy kept on this computer at the move still matches the original fingerprint and has the same content as the SharePoint copy (recorded as `document.fingerprint_updated`).
+- **No database change.**
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)

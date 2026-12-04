@@ -7,6 +7,7 @@
  */
 import {
   Briefcase,
+  CalendarClock,
   ClipboardCheck,
   FilePlus2,
   FileSpreadsheet,
@@ -121,6 +122,12 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
         icon: Users,
         permission: 'referral.manage',
         badge: 'newReferrals',
+      },
+      {
+        to: '/referrals/timeline',
+        label: 'Referral timeline',
+        icon: CalendarClock,
+        permission: 'referral.view_timeline',
       },
     ],
   },

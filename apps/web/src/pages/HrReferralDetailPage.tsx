@@ -5,6 +5,7 @@ import { Link, useLocation, useParams } from 'react-router';
 import type { HrReferralDetail } from '@hr/shared';
 import { HrReferralPanel } from '../components/HrReferralPanel';
 import { ReferralRecruitmentPanel } from '../components/ReferralRecruitmentPanel';
+import { ReferralStages } from '../components/ReferralStages';
 import { Button } from '../components/ui/button';
 import { Alert, Badge, Card, Spinner } from '../components/ui/display';
 import { api, ApiError, download } from '../lib/api';
@@ -77,6 +78,8 @@ export function HrReferralDetailPage() {
         </div>
         <Badge tone={REFERRAL_STATUS_TONE[r.status]}>{REFERRAL_STATUS_LABEL[r.status]}</Badge>
       </header>
+
+      <ReferralStages timeline={r.timeline} />
 
       {r.isOwn ? (
         <Alert tone="info" title="You submitted this referral">

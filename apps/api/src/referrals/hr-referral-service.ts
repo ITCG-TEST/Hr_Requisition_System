@@ -6,7 +6,6 @@
  * What the employee submitted, and who referred, is never changed here.
  * Nobody handles a referral they submitted themselves (D-021): another HR user must.
  */
-import { createHash } from 'node:crypto';
 import type { Request } from 'express';
 import {
   hrReferralNoteSchema,
@@ -26,9 +25,12 @@ import { contactWhere, matchedOn, type Contact } from '../candidates/candidate-i
 import type { PrismaClient } from '../db/client';
 import type { Prisma } from '../generated/prisma/client';
 import { businessRule, conflict, forbidden, notFound } from '../lib/errors';
+import { loadCompanySettings } from '../lib/settings';
 import { queueEmail } from '../notifications/outbox';
 import { fieldError } from '../requisitions/requisition-service';
+import { sameDocument } from '../storage/office-files';
 import type { FileStorage } from '../storage/storage';
+import { timelineOf } from './referral-timeline';
 import {
   createReferralProcessing,
   linkableWhere,
@@ -261,6 +263,12 @@ export function createHrReferralService(prisma: PrismaClient, storage: FileStora
           : null,
       canProcess: seesCandidates && changeable,
       processBlocked: seesCandidates && changeable ? await processBlocked(prisma, r) : null,
+      timeline: timelineOf(
+        r.createdAt,
+        r.statusHistory,
+        new Date(),
+        (await loadCompanySettings(prisma)).timeZone,
+      ),
       // A referrer never sees HR's notes and remarks, even when they work in HR.
       history: r.statusHistory
         .filter((h) => !isOwn || h.visibleToReferrer)
@@ -464,7 +472,7 @@ export function createHrReferralService(prisma: PrismaClient, storage: FileStora
       req.log.error({ err, documentId: doc.id }, 'Resume could not be read');
       throw notFound('The resume file could not be found. Please contact IT support.');
     });
-    if (createHash('sha256').update(content).digest('hex') !== doc.sha256) {
+    if (!sameDocument(content, doc.storedFileName, doc.sha256)) {
       req.log.error({ documentId: doc.id }, 'Stored resume differs from what was submitted');
       await req.audit({
         action: 'referral.resume_tampered',

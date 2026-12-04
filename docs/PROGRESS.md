@@ -600,3 +600,39 @@ Checked against the current code and database. No code changed.
 **Found:** a second folder, `Hr_Requisition_System - Copy`, with uncommitted work from another session (word suggestions, Jobs, migration `20261203071347_job_postings`, already applied to the development database). The owner chose this folder as the real project; that work is to be brought here when the other session finishes. Until then: no `prisma migrate` from this folder. In the full test run 6 tests of one file timed out (low memory, test database shared with the other session); the file passes alone.
 **Approval:** approved by owner on 2026-12-04 ("Approved complete all phases as per your suggestion go ahead"). Committed.
 **Next:** words screen collapsed behind "Check the words in detail?" (after the merge), R7 referral timeline (approved), D8.
+
+## R7 — Referral timeline (Module 3) — ✅ Approved 2026-12-04 (plan approved 2026-12-03)
+
+**Why:** HR and Admin want to see when each referral was submitted, when it moved to each stage, and when it closed (hired, not selected, withdrawn).
+
+**What was built:** a **Referral timeline** page (menu: HR → Referral timeline; HR's "Manage referrals" has a "Timeline view" button): referral ID and status, candidate, position, referrer, the date of each stage (Applied, HR review, Shortlisted, Interview, Selected), the closed date with Hired / Not selected / Withdrawn, and the days taken (or open for). Filters: search, open or closed, result, closed between two dates, order; kept in the address. HR exports the filtered list to Excel (recorded). The HR referral page shows the same timeline at the top. Admin and Super Admin see the page read-only, without contact details, links, export or referral management (new permission `referral.view_timeline`, D-036). API `GET /referrals/timeline`, `GET /referrals/timeline/export`. No database change (the seed adds the permission; run `pnpm db:seed`, done on the development database).
+
+| Check                     | How                                                        | Result                                                                     |
+| ------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------- |
+| All tests                 | `pnpm --filter @hr/web test`, `pnpm --filter @hr/api test` | ✅ 852 / 852 (682 API + 170 web)                                           |
+| Tests can fail            | 16 protections broken one at a time                        | ✅ 16 caught                                                               |
+| Real browser (Edge)       | HR list, filters, referral page; Admin's view              | ✅ dates right for the 6 development referrals; Admin: no links, no export |
+| Accessibility and phones  | axe; widths 1366 and 390                                   | ✅ no problems after two fixes (see below); nothing scrolls sideways       |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`         | ✅                                                                         |
+
+**Found by looking, and fixed:** Admin's table could not be scrolled with the keyboard (no links in it): the scroll area is now focusable; the "Days" column was cut off at 1366 px: the days are now under the closed date.
+
+## S1A — Office files in SharePoint (fix) — ✅ 2026-12-04
+
+**Found:** in the browser check for D5B, an uploaded Excel file could not be read back: "This file was changed after it was uploaded". SharePoint writes its own properties into Office files on upload (checked on all 12 stored documents: every .xlsx changed, every PDF identical; the sheets themselves unchanged).
+
+**What was built:** Office files get a fingerprint of their content parts, which SharePoint's properties do not change; any change to the content is still refused (D-037). `pnpm storage:check-fingerprints [--go]` checks every SharePoint document and repairs old fingerprints only where the copy kept on this computer proves the content is unchanged. No database change.
+
+| Check           | How                                                | Result                                                                                                                                                              |
+| --------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests           | new `test/storage/office-files.test.ts`, all tests | ✅ (in the totals above)                                                                                                                                            |
+| Tests can fail  | 10 protections broken one at a time                | ✅ 10 caught (1 after adding a test)                                                                                                                                |
+| Real SharePoint | `pnpm storage:check-fingerprints --go`             | ✅ 12 documents: 6 unchanged, 4 repaired (incl. the real Compiled Candidate Database file), 2 made-up test files cannot be proven (uploaded straight to SharePoint) |
+| Real browser    | upload, check rows, leave out, bring back          | ✅ works; the made-up imports were cancelled                                                                                                                        |
+
+**Also done:** the last document still on this computer (a referral resume uploaded on 03-Dec) was moved to SharePoint (`Moved 1 of 1`).
+**Still open:** the made-up import `import_20261126_oldrecruitmentdatamadeup.xlsx` uploaded on 03-Dec 13:06 (from the other folder's session) cannot be read: cancel it or upload it again.
+
+## D5B — browser check (added 2026-12-04)
+
+Real browser (Edge), a made-up file: tab counts including "Please look", every row on the page chosen, the question with the Tidy-up hint, 4 rows left out, 1 brought back; axe at 1366 and 390: no problems, nothing scrolls sideways. Found and fixed: the finished message lost its "Chosen rows" label (screen readers).

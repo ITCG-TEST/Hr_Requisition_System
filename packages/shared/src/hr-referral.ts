@@ -6,6 +6,7 @@ import {
   type ReferralCategory,
   type ReferralStatus,
 } from './referral';
+import type { ReferralTimeline } from './referral-timeline';
 import type { NamedRef } from './requisition';
 
 const FORWARD: Partial<Record<ReferralStatus, ReferralStatus>> = {
@@ -137,6 +138,8 @@ export interface HrReferralDetail extends HrReferral {
   canProcess: boolean;
   /** Why it cannot be added to recruitment yet. */
   processBlocked: string | null;
+  /** Submitted, each stage and closed, with the days taken (R7). */
+  timeline: ReferralTimeline;
   history: {
     status: ReferralStatus;
     isNote: boolean;

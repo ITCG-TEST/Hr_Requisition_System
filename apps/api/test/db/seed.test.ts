@@ -22,7 +22,7 @@ describe('seeded system data', () => {
   });
 
   it.each(['ADMIN', 'SUPER_ADMIN'])(
-    'SEC-004: %s has no approval, recruitment, candidate or referral-management permission',
+    'SEC-004: %s has no approval, recruitment, candidate or referral-management permission (only the referral timeline, D-036)',
     async (role) => {
       const adminPermissions = await column(
         `SELECT p.code v FROM role_permissions rp
@@ -32,7 +32,7 @@ describe('seeded system data', () => {
       );
       expect(adminPermissions.length).toBeGreaterThan(0);
       for (const code of adminPermissions) {
-        expect(code).toMatch(/^(admin\.|audit\.)/);
+        expect(code).toMatch(/^(admin\.|audit\.|referral\.view_timeline$)/);
       }
     },
   );

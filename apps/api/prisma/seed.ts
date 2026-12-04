@@ -69,6 +69,8 @@ const PERMISSIONS: Record<Permission, string> = {
   'candidate.export': 'Export candidate lists (recorded; without salaries)',
   'import.manage': 'Upload historical spreadsheets and verify imported records',
   'referral.manage': 'Review all referrals, link duplicates, update status',
+  'referral.view_timeline':
+    'See when each referral was submitted, moved stage and closed (no contact details)',
   'report.view': 'View recruitment reports and dashboards',
   'report.export': 'Export reports to Excel',
   'admin.users': 'Manage users, departments, roles and reporting hierarchy',
@@ -99,6 +101,7 @@ const ROLE_PERMISSIONS: Record<(typeof ROLES)[number]['code'], Permission[]> = {
     'candidate.export',
     'import.manage',
     'referral.manage',
+    'referral.view_timeline',
     'report.view',
     'report.export',
     // Asked for by the owner (D1A): HR and Admin manage these three lists.
@@ -112,6 +115,8 @@ const ROLE_PERMISSIONS: Record<(typeof ROLES)[number]['code'], Permission[]> = {
     'admin.settings',
     'admin.templates',
     'audit.view',
+    // Dates and outcomes only, no contact details (D-036).
+    'referral.view_timeline',
   ],
   // Same limits as ADMIN (SEC-004): "super" means managing admins, NOT approving (D-017).
   SUPER_ADMIN: [
@@ -122,6 +127,7 @@ const ROLE_PERMISSIONS: Record<(typeof ROLES)[number]['code'], Permission[]> = {
     'admin.templates',
     'admin.manage_admins',
     'audit.view',
+    'referral.view_timeline',
   ],
 };
 

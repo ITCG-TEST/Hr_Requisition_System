@@ -19,6 +19,7 @@ export * from './recruitment';
 export * from './contact';
 export * from './referral';
 export * from './hr-referral';
+export * from './referral-timeline';
 export * from './lists';
 export * from './import';
 export * from './verification';

@@ -51,6 +51,17 @@ const referral: HrReferralDetail = {
   application: null,
   canProcess: false,
   processBlocked: null,
+  timeline: {
+    stages: {
+      SUBMITTED: '2026-11-24T06:00:00.000Z',
+      HR_REVIEW: null,
+      SHORTLISTED: null,
+      INTERVIEW: null,
+      SELECTED: null,
+    },
+    closed: null,
+    days: 3,
+  },
   history: [
     {
       status: 'SUBMITTED',
@@ -609,5 +620,39 @@ describe('resume', () => {
     await user.click(await screen.findByRole('button', { name: 'Download resume' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('changed after it was submitted');
     expect(saved).toEqual([]);
+  });
+});
+
+describe('timeline on the referral page (R7)', () => {
+  it('shows the date of each stage reached, how it ended and the days taken', async () => {
+    openDetail({
+      ...referral,
+      status: 'REJECTED',
+      nextStatuses: [],
+      timeline: {
+        stages: {
+          SUBMITTED: '2026-11-24T06:00:00.000Z',
+          HR_REVIEW: '2026-11-25T06:00:00.000Z',
+          SHORTLISTED: null,
+          INTERVIEW: null,
+          SELECTED: null,
+        },
+        closed: { at: '2026-11-28T06:00:00.000Z', result: 'REJECTED', atStage: 'HR_REVIEW' },
+        days: 4,
+      },
+    });
+    const stages = await screen.findByRole('list', { name: 'Stages' });
+    const items = within(stages)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+    expect(items).toEqual([
+      'Applied24 Nov 2026',
+      'HR review25 Nov 2026',
+      'Shortlisted–',
+      'Interview–',
+      'Selected–',
+      'Closed28 Nov 2026',
+    ]);
+    expect(screen.getByText('took 4 days')).toBeInTheDocument();
   });
 });
