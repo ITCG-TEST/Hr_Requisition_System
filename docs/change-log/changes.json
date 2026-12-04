@@ -3000,6 +3000,42 @@
       "reason": "Accessibility (screen readers).",
       "requestedBy": "Owner",
       "verification": "Browser check passed."
+    },
+    {
+      "id": "CHG-0201",
+      "date": "2026-12-04",
+      "level": "D8",
+      "type": "Feature",
+      "summary": "Recruitment data screens and candidate page.",
+      "details": "List with six tiles, search, filters in the address, order, pages, export (candidate.export); candidate page with details, salary or hidden note, applications and their steps, referrals, old-data rows, timeline. Menu item Recruitment data. API GET /candidates/options for the filters.",
+      "files": [
+        "apps/web/src/pages/CandidatesPage.tsx",
+        "apps/web/src/pages/CandidatePage.tsx",
+        "apps/web/src/App.tsx",
+        "apps/web/src/components/AppLayout.tsx",
+        "apps/web/src/lib/format.ts",
+        "packages/shared/src/candidate.ts",
+        "apps/api/src/candidates/candidate-service.ts",
+        "apps/api/src/routes/candidates.ts"
+      ],
+      "reason": "Owner: 'Approved complete all phases as per your suggestion go ahead'.",
+      "requestedBy": "Owner",
+      "verification": "Tests 860 / 860."
+    },
+    {
+      "id": "CHG-0202",
+      "date": "2026-12-04",
+      "level": "D8",
+      "type": "Test",
+      "summary": "D8 checked.",
+      "details": "7 protections broken: 7 caught. Browser (Edge) on development data, axe at 1366 and 390: no problems.",
+      "files": [
+        "apps/web/src/pages/candidates.test.tsx",
+        "apps/api/test/candidates/candidates.test.ts"
+      ],
+      "reason": "Owner: 'Approved complete all phases as per your suggestion go ahead'.",
+      "requestedBy": "Owner",
+      "verification": "As described."
     }
   ]
 }

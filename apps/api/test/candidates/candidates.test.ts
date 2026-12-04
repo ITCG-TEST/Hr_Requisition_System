@@ -482,3 +482,30 @@ describe('export', () => {
     expect(two.status).toBe(200);
   });
 });
+
+describe('filter options (D8)', () => {
+  it('sources, domains and bands in list order, hidden ones marked; HR only', async () => {
+    const hidden = await prisma.candidateSource.create({
+      data: {
+        code: `HID_${randomUUID().slice(0, 6)}`,
+        name: `Hidden ${randomUUID().slice(0, 6)}`,
+        isActive: false,
+        sortOrder: 9999,
+      },
+    });
+    const res = await call('get', '/candidates/options');
+    expect(res.status).toBe(200);
+    const data = res.body.data as {
+      sources: { id: string; name: string; hidden: boolean }[];
+      domains: unknown[];
+      experienceBands: { name: string }[];
+    };
+    expect(data.sources.find((s) => s.id === hidden.id)).toMatchObject({ hidden: true });
+    expect(data.sources[0]).toMatchObject({ name: 'LinkedIn', hidden: false });
+    expect(data.domains.length).toBeGreaterThan(0);
+    expect(data.experienceBands.length).toBeGreaterThan(0);
+    for (const code of ['DEV-0004', 'DEV-0001']) {
+      expect((await call('get', '/candidates/options', undefined, code)).status).toBe(403);
+    }
+  });
+});

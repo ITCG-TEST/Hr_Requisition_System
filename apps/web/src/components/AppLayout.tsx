@@ -9,6 +9,7 @@ import {
   Briefcase,
   CalendarClock,
   ClipboardCheck,
+  Database,
   FilePlus2,
   FileSpreadsheet,
   LayoutDashboard,
@@ -134,6 +135,12 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Recruitment data',
     items: [
+      {
+        to: '/candidates',
+        label: 'Recruitment data',
+        icon: Database,
+        permission: 'candidate.manage',
+      },
       {
         to: '/imports',
         label: 'Imports',

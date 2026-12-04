@@ -636,3 +636,17 @@ Checked against the current code and database. No code changed.
 ## D5B — browser check (added 2026-12-04)
 
 Real browser (Edge), a made-up file: tab counts including "Please look", every row on the page chosen, the question with the Tidy-up hint, 4 rows left out, 1 brought back; axe at 1366 and 390: no problems, nothing scrolls sideways. Found and fixed: the finished message lost its "Chosen rows" label (screen readers).
+
+## D8 — Recruitment data screens (Module 2) — ✅ 2026-12-04 (owner's go-ahead for all phases)
+
+**What was built:** menu **Recruitment data → Recruitment data** (HR, `candidate.manage`): the six tiles (all candidates, new records, from old data, waiting for verification, verified, linked as duplicates); every candidate with search (name, candidate ID, email, phone), filters (came from, source, domain, experience, decision, received between), order and pages, all kept in the address; Excel export for HR with `candidate.export`. The **candidate page**: details, salary (or "recorded; only HR with access to salaries sees it"), every application with screening, interviews (old records without a made-up time), follow-ups, decisions and joining, referrals (link for HR), old-data rows (link to the import), and the timeline. API: `GET /candidates/options` for the filters (hidden list entries marked). No database change.
+
+| Check                     | How                                                | Result                                                     |
+| ------------------------- | -------------------------------------------------- | ---------------------------------------------------------- |
+| All tests                 | web and API suites                                 | ✅ 860 / 860 (683 API + 177 web)                           |
+| Tests can fail            | 7 protections broken one at a time                 | ✅ 7 caught                                                |
+| Real browser (Edge)       | development data: tiles, list, filter, a candidate | ✅ 3 candidates, 1,569 rows waiting; Back keeps the filter |
+| Accessibility and phones  | axe; widths 1366 and 390                           | ✅ no problems; nothing scrolls sideways                   |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | ✅                                                         |
+
+**Note:** only 3 candidates exist so far: the real file's 1,569 rows become candidates when HR verifies them (Verification).

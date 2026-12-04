@@ -3,6 +3,7 @@
  *
  *   GET /candidates          search, filters, sorting, pages
  *   GET /candidates/summary  the six tiles
+ *   GET /candidates/options  sources, domains and experience bands for the filters
  *   GET /candidates/export   Excel of the filtered list (no salaries; recorded)
  *   GET /candidates/:id      one candidate with applications, history and timeline
  */
@@ -18,6 +19,9 @@ export function candidatesRouter(service: CandidateService): Router {
 
   router.get('/', async (req, res) => {
     res.json({ data: await service.list(req.query) });
+  });
+  router.get('/options', async (_req, res) => {
+    res.json({ data: await service.filterOptions() });
   });
   router.get('/summary', async (_req, res) => {
     res.json({ data: await service.summary() });

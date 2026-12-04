@@ -69,6 +69,13 @@ export interface CandidateListItem {
   latest: { job: string; decision: FinalDecision } | null;
 }
 
+/** GET /api/v1/candidates/options — for the filters; hidden list entries too (old records use them). */
+export interface CandidateFilterOptions {
+  sources: { id: string; name: string; hidden: boolean }[];
+  domains: { id: string; name: string; hidden: boolean }[];
+  experienceBands: { id: string; name: string; hidden: boolean }[];
+}
+
 /** GET /api/v1/candidates/summary — the six tiles. */
 export interface CandidateSummary {
   total: number;

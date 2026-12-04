@@ -10,6 +10,7 @@
  *   /referrals             my referrals; /referrals/new, /referrals/:id
  *   /referrals/manage      HR: all referrals; /referrals/manage/:id
  *   /referrals/timeline    HR and Admin: dates of each referral (R7)
+ *   /candidates            HR: recruitment data; /candidates/:id one candidate (D8)
  *   /imports               HR: old Excel/CSV files; /imports/:id one import
  *   /verification          HR: imported rows become candidates (or are linked or rejected)
  *   /lists                 HR and Admin: dropdown lists
@@ -29,6 +30,8 @@ import { EditRequisitionPage } from './pages/EditRequisitionPage';
 import { HrQueuePage } from './pages/HrQueuePage';
 import { HrReferralDetailPage } from './pages/HrReferralDetailPage';
 import { HrReferralsPage } from './pages/HrReferralsPage';
+import { CandidatePage } from './pages/CandidatePage';
+import { CandidatesPage } from './pages/CandidatesPage';
 import { ReferralTimelinePage } from './pages/ReferralTimelinePage';
 import { ImportPage } from './pages/ImportPage';
 import { ImportsPage } from './pages/ImportsPage';
@@ -116,6 +119,22 @@ export const routes: RouteObject[] = [
             element: (
               <RequirePermission permission="referral.manage">
                 <HrReferralsPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'candidates',
+            element: (
+              <RequirePermission permission="candidate.manage">
+                <CandidatesPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'candidates/:id',
+            element: (
+              <RequirePermission permission="candidate.manage">
+                <CandidatePage />
               </RequirePermission>
             ),
           },

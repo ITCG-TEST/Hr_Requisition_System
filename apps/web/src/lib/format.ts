@@ -3,6 +3,8 @@
  * the employee ("Waiting for manager"), not the database ("PENDING").
  */
 import type {
+  CandidateOrigin,
+  FinalDecision,
   HiringPriority,
   HiringType,
   HrStatus,
@@ -200,3 +202,52 @@ export function formatDays(days: number, open: boolean) {
   const n = `${days} day${days === 1 ? '' : 's'}`;
   return open ? `open ${n}` : `took ${n}`;
 }
+
+// ---- Candidates (D8) -----------------------------------------------------------
+export const CANDIDATE_ORIGIN_LABEL: Record<CandidateOrigin, string> = {
+  DIRECT: 'Added by HR',
+  REFERRAL: 'Referral',
+  IMPORT: 'Old data',
+};
+
+export const FINAL_DECISION_LABEL: Record<FinalDecision, string> = {
+  IN_PROGRESS: 'In progress',
+  ON_HOLD: 'On hold',
+  SELECTED: 'Selected',
+  REJECTED: 'Rejected',
+  OFFER_RELEASED: 'Offer released',
+  OFFER_ACCEPTED: 'Offer accepted',
+  OFFER_DECLINED: 'Offer declined',
+  JOINED: 'Joined',
+  NOT_JOINED: 'Not joined',
+  WITHDRAWN: 'Withdrawn',
+  NOT_RECORDED: 'Not recorded',
+};
+
+export const FINAL_DECISION_TONE: Record<FinalDecision, Tone> = {
+  IN_PROGRESS: 'info',
+  ON_HOLD: 'warning',
+  SELECTED: 'success',
+  REJECTED: 'danger',
+  OFFER_RELEASED: 'info',
+  OFFER_ACCEPTED: 'success',
+  OFFER_DECLINED: 'danger',
+  JOINED: 'success',
+  NOT_JOINED: 'danger',
+  WITHDRAWN: 'neutral',
+  NOT_RECORDED: 'neutral',
+};
+
+export const SCREENING_LABEL = {
+  PENDING: 'Pending',
+  SELECTED: 'Selected',
+  REJECTED: 'Rejected',
+  ON_HOLD: 'On hold',
+} as const;
+
+export const INTERVIEW_RESULT_LABEL = {
+  SELECTED: 'Selected',
+  REJECTED: 'Rejected',
+  ON_HOLD: 'On hold',
+  PENDING_FEEDBACK: 'Waiting for feedback',
+} as const;

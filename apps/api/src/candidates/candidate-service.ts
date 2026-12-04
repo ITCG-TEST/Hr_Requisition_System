@@ -13,6 +13,7 @@ import {
   candidateQuerySchema,
   normalizeEmail,
   type CandidateDetail,
+  type CandidateFilterOptions,
   type CandidateFilter,
   type CandidateListItem,
   type CandidateQuery,
@@ -537,6 +538,19 @@ export function createCandidateService(
     };
   }
 
-  return { list, summary, detail, exportFile };
+  async function filterOptions(): Promise<CandidateFilterOptions> {
+    const select = { id: true, name: true, isActive: true } as const;
+    const orderBy = [{ sortOrder: 'asc' as const }, { name: 'asc' as const }];
+    const [sources, domains, bands] = await Promise.all([
+      prisma.candidateSource.findMany({ select, orderBy }),
+      prisma.domain.findMany({ select, orderBy }),
+      prisma.experienceBand.findMany({ select, orderBy }),
+    ]);
+    const map = (rows: { id: string; name: string; isActive: boolean }[]) =>
+      rows.map((r) => ({ id: r.id, name: r.name, hidden: !r.isActive }));
+    return { sources: map(sources), domains: map(domains), experienceBands: map(bands) };
+  }
+
+  return { list, summary, filterOptions, detail, exportFile };
 }
 export type CandidateService = ReturnType<typeof createCandidateService>;
