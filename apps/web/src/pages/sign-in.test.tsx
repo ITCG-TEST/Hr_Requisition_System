@@ -1,5 +1,5 @@
 /** Level 7 — signing in, being sent to sign-in, and signing out. */
-import { screen, waitFor } from '@testing-library/react';
+import { screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { DevUserOption, Role } from '@hr/shared';
@@ -60,7 +60,7 @@ describe('sign-in', () => {
     vi.unstubAllEnvs();
   });
 
-  it('shows the five main logins in role order; other test users are tucked away', async () => {
+  it('shows only the five main logins, in role order', async () => {
     const user = (employeeCode: string, fullName: string, role?: Role): DevUserOption => ({
       employeeCode,
       fullName,
@@ -86,9 +86,9 @@ describe('sign-in', () => {
     expect(
       names.slice(0, 5).map((n) => n?.match(/(Super Admin|Admin|HR|Manager|Employee)$/)?.[0]),
     ).toEqual(['Employee', 'Manager', 'HR', 'Admin', 'Super Admin']);
-    const more = screen.getByText('More test users (1)').closest('details')!;
-    expect(more).not.toHaveAttribute('open');
-    expect(more).toHaveTextContent('Dev Other Manager');
+    // Everyone else signs in with Microsoft: not listed (owner, 2026-12-05).
+    expect(screen.queryByText(/Dev Other Manager/)).toBeNull();
+    expect(screen.queryByText(/More test users/)).toBeNull();
   });
 
   it('lists the test users with their roles', async () => {
@@ -151,3 +151,30 @@ function vi_fetchFailsCompletely() {
     vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
   );
 }
+
+describe('the brand side', () => {
+  it('shows the requisition workflow and the advantages', async () => {
+    fakeApi(baseHandlers(null));
+    renderApp('/sign-in');
+    const steps = await screen.findByRole('heading', { name: 'How a requisition moves' });
+    expect(
+      within(steps.parentElement!)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual([
+      '1RaiseEmployee',
+      '2ApproveManager',
+      '3ApproveHR',
+      '4RecruitScreen & interview',
+      '5JoinPosition filled',
+    ]);
+    for (const title of [
+      'Clear approvals',
+      'Employee referrals',
+      'One candidate record',
+      'Secure by design',
+    ]) {
+      expect(screen.getByText(title)).toBeInTheDocument();
+    }
+  });
+});

@@ -1,10 +1,19 @@
 /**
- * Sign-in page (prototype screen 1).
+ * Sign-in page (prototype screen 1; redesigned 2026-12-05: workflow and advantages on the
+ * left, only the five role logins in development, fits one screen on a computer).
  * Development: pick a test user. Microsoft (Level 9A): "Sign in with Microsoft",
  * shown once the Entra settings exist (docs/auth/ENTRA_SETUP.md).
  */
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import {
+  ChevronRight,
+  ClipboardCheck,
+  FileSearch,
+  Lock,
+  ShieldCheck,
+  UserPlus,
+  type LucideIcon,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { APP_NAME, COMPANY_NAME, MAIN_DEV_LOGINS, type DevUserOption } from '@hr/shared';
@@ -49,11 +58,10 @@ export function SignInPage() {
     enabled: isDev,
   });
 
-  // The five main logins (one per role) first; everyone else under "More test users".
+  // Only the five main logins (one per role): the real employees sign in with Microsoft.
   const mainUsers = MAIN_DEV_LOGINS.flatMap(
     (code) => devUsers.data?.find((u) => u.employeeCode === code) ?? [],
   );
-  const otherUsers = devUsers.data?.filter((u) => !mainUsers.includes(u)) ?? [];
 
   if (state.status === 'signedIn') return <Navigate to={returnTo} replace />;
 
@@ -71,44 +79,21 @@ export function SignInPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-wrap">
-      <section className="flex flex-[1_1_480px] flex-col justify-between gap-12 bg-brand-dark px-8 py-12 text-white sm:px-14 sm:py-16">
-        <div className="flex max-w-xl flex-col gap-3">
-          <p className="text-sm font-semibold tracking-widest text-[#9fe3dd] uppercase">
-            {COMPANY_NAME}
-          </p>
-          <h1 className="text-4xl leading-tight font-bold sm:text-[44px]">{APP_NAME}</h1>
-          <p className="text-lg leading-relaxed text-[#d5efec]">
-            Raise hiring requests, get them approved, and track every candidate from screening to
-            joining, all in one place.
-          </p>
-        </div>
-        <ol className="grid max-w-xl grid-cols-1 gap-4 sm:grid-cols-3">
-          {[
-            ['1. Request', 'An employee raises a requisition'],
-            ['2. Approve', 'The manager approves, then HR'],
-            ['3. Hire', 'HR runs candidates to joining'],
-          ].map(([title, text]) => (
-            <li key={title} className="flex flex-col gap-1.5 border-t-2 border-[#3fc1b5] pt-3">
-              <span className="font-semibold">{title}</span>
-              <span className="text-sm leading-relaxed text-[#d5efec]">{text}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
+    <div className="flex min-h-screen flex-col lg:h-screen lg:flex-row lg:overflow-hidden">
+      <BrandPanel />
 
-      <section className="flex flex-[1_1_480px] items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_12px_32px_-12px_rgba(11,79,85,0.25)]">
+      <section className="flex flex-1 items-center justify-center bg-background px-4 py-8 lg:py-4">
+        <div className="w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_16px_40px_-16px_rgba(11,79,85,0.35)]">
           {/* Teal strip across the top of the card (ITCG brand colours). */}
           <div
             aria-hidden="true"
             className="h-1.5 bg-gradient-to-r from-[#1a9fa3] via-[#3fb8b3] to-[#a8dedb]"
           />
-          <div className="flex flex-col gap-6 p-8 sm:p-10">
-            <img src="/itcg-logo.png" alt="ITCG Delivering Technology" className="h-auto w-36" />
-            <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-5 p-7 sm:p-9">
+            <img src="/itcg-logo.png" alt="ITCG Delivering Technology" className="h-auto w-32" />
+            <div className="flex flex-col gap-1">
               <h2 className="text-2xl font-bold">Welcome Back</h2>
-              <p className="text-[15px] text-muted">Sign in to access your account.</p>
+              <p className="text-[15px] text-muted">Sign in with your ITCG Microsoft account.</p>
             </div>
 
             {state.status === 'loading' ? <Spinner label="Connecting…" /> : null}
@@ -138,7 +123,7 @@ export function SignInPage() {
                       setBusy(null);
                     }
                   }}
-                  className="group flex min-h-14 w-full items-center gap-3 rounded-xl border border-border bg-background px-5 text-left text-[17px] font-semibold text-foreground transition-colors hover:border-primary hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:border-border disabled:hover:bg-background"
+                  className="group flex min-h-13 w-full items-center gap-3 rounded-xl bg-[#0b2f3a] px-5 text-left text-[16px] font-semibold text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-[#0b2f3a]"
                 >
                   <svg
                     width="20"
@@ -157,7 +142,7 @@ export function SignInPage() {
                   </span>
                   <ChevronRight
                     aria-hidden
-                    className="size-5 shrink-0 text-muted transition-transform group-enabled:group-hover:translate-x-0.5"
+                    className="size-5 shrink-0 transition-transform group-enabled:group-hover:translate-x-0.5"
                   />
                 </button>
                 {!microsoftAvailable ? (
@@ -170,7 +155,24 @@ export function SignInPage() {
               </div>
             ) : null}
 
-            <p className="text-center text-[15px] text-muted">
+            {isDev ? (
+              <div className="flex flex-col gap-2.5 border-t border-border pt-4">
+                <p className="text-[12px] font-semibold tracking-wide text-muted uppercase">
+                  Development mode · pick a test user
+                </p>
+                {devUsers.isPending ? <Spinner label="Loading test users…" /> : null}
+                {devUsers.isError ? (
+                  <Alert tone="danger">Could not load the test users.</Alert>
+                ) : null}
+                <DevUserList users={mainUsers} busy={busy} onPick={pick} />
+                <p className="text-[12px] leading-relaxed text-muted">
+                  This list only exists in development. In production you sign in with Microsoft.
+                </p>
+              </div>
+            ) : null}
+
+            <p className="flex items-center justify-center gap-1.5 text-center text-[14px] text-muted">
+              <ShieldCheck aria-hidden className="size-4 text-primary" />
               Need help?{' '}
               {SUPPORT_EMAIL ? (
                 <a
@@ -183,38 +185,101 @@ export function SignInPage() {
                 <span className="font-semibold text-foreground">Contact IT Support</span>
               )}
             </p>
-
-            {isDev ? (
-              <div className="flex flex-col gap-2.5 border-t border-border pt-5">
-                <p className="text-[13px] font-semibold tracking-wide text-muted uppercase">
-                  Development mode · pick a test user
-                </p>
-                {devUsers.isPending ? <Spinner label="Loading test users…" /> : null}
-                {devUsers.isError ? (
-                  <Alert tone="danger">Could not load the test users.</Alert>
-                ) : null}
-                <DevUserList users={mainUsers} busy={busy} onPick={pick} />
-                {otherUsers.length > 0 ? (
-                  <details className="group">
-                    <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary">
-                      More test users ({otherUsers.length})
-                      <ChevronDown
-                        aria-hidden
-                        className="ml-1 size-4 transition-transform group-open:rotate-180"
-                      />
-                    </summary>
-                    <DevUserList users={otherUsers} busy={busy} onPick={pick} />
-                  </details>
-                ) : null}
-                <p className="text-[13px] leading-relaxed text-muted">
-                  This list only exists in development. In production you sign in with Microsoft.
-                </p>
-              </div>
-            ) : null}
           </div>
         </div>
       </section>
     </div>
+  );
+}
+
+/** The workflow, in five steps. */
+const STEPS: [title: string, who: string][] = [
+  ['Raise', 'Employee'],
+  ['Approve', 'Manager'],
+  ['Approve', 'HR'],
+  ['Recruit', 'Screen & interview'],
+  ['Join', 'Position filled'],
+];
+
+const ADVANTAGES: [icon: LucideIcon, title: string, text: string][] = [
+  [ClipboardCheck, 'Clear approvals', 'Manager, then HR. Every decision is recorded.'],
+  [UserPlus, 'Employee referrals', 'Recommend people and follow their progress.'],
+  [FileSearch, 'One candidate record', 'From old Excel data to screening and joining.'],
+  [Lock, 'Secure by design', 'Microsoft sign-in. Documents kept in SharePoint.'],
+];
+
+/** The left side: what the system is for, how a requisition moves, and why it helps. */
+function BrandPanel() {
+  return (
+    <section
+      aria-label={`${COMPANY_NAME}, ${APP_NAME}`}
+      className="relative flex flex-col justify-center gap-6 overflow-hidden bg-gradient-to-br from-[#0b4f55] via-[#0b3d47] to-[#0a2732] px-6 py-10 text-white sm:px-12 lg:w-[54%] lg:px-14 lg:py-8"
+    >
+      {/* Soft brand circles in the background. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-[#3fc1b5]/10"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-32 -left-20 size-80 rounded-full bg-[#3fc1b5]/5"
+      />
+
+      <div className="relative flex max-w-2xl flex-col gap-3">
+        <p className="flex items-center gap-3 text-[13px] font-semibold tracking-[0.18em] text-[#8fe3da] uppercase">
+          <span aria-hidden="true" className="h-0.5 w-8 bg-[#3fc1b5]" />
+          {COMPANY_NAME} · Delivering Technology
+        </p>
+        <h1 className="text-[32px] leading-tight font-bold sm:text-[40px]">
+          Hire the right people,
+          <span className="block text-[#8fe3da]">with every step on record.</span>
+        </h1>
+      </div>
+
+      <div className="relative max-w-2xl rounded-2xl bg-white p-5 text-foreground shadow-[0_18px_40px_-18px_rgba(0,0,0,0.5)]">
+        <h2 className="text-[15px] font-semibold">How a requisition moves</h2>
+        <ol className="mt-4 grid grid-cols-5 gap-1">
+          {STEPS.map(([title, who], i) => (
+            <li key={`${title}-${who}`} className="relative flex flex-col items-center text-center">
+              {i > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-4 right-1/2 h-0.5 w-full -translate-x-4 bg-[#bfe5e1]"
+                />
+              ) : null}
+              <span className="relative z-10 flex size-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-white ring-4 ring-white">
+                {i + 1}
+              </span>
+              <span className="mt-2 text-[13px] font-semibold">{title}</span>
+              <span className="text-[12px] leading-snug text-muted">{who}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <ul className="relative grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2">
+        {ADVANTAGES.map(([Icon, title, text]) => (
+          <li
+            key={title}
+            className="flex items-start gap-3 rounded-xl border border-white/15 bg-white/[0.07] p-4 backdrop-blur-sm"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#3fc1b5]/20 text-[#8fe3da]">
+              <Icon aria-hidden className="size-5" />
+            </span>
+            <span className="flex flex-col gap-0.5">
+              <span className="text-[15px] font-semibold">{title}</span>
+              <span className="text-[13px] leading-snug text-[#cdeae7]">{text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <p className="relative flex max-w-2xl flex-wrap gap-x-5 gap-y-1 border-t border-white/15 pt-4 text-[13px] text-[#cdeae7]">
+        <span>✓ Every step audited</span>
+        <span>✓ Private by default</span>
+        <span>✓ Built for ITCG teams</span>
+      </p>
+    </section>
   );
 }
 
@@ -228,20 +293,18 @@ function DevUserList({
   onPick: (employeeCode: string) => void;
 }) {
   return (
-    <ul className="flex flex-col gap-2.5">
+    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {users.map((u) => (
-        <li key={u.employeeCode}>
+        // The last one alone in its row takes the whole row.
+        <li key={u.employeeCode} className="sm:[&:last-child:nth-child(odd)]:col-span-2">
           <button
             type="button"
             disabled={busy !== null}
             onClick={() => onPick(u.employeeCode)}
-            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-border px-4 py-2 text-left hover:border-primary hover:bg-primary-soft disabled:opacity-60"
+            className="flex min-h-11 w-full flex-col items-start justify-center rounded-lg border border-border px-3 py-1.5 text-left hover:border-primary hover:bg-primary-soft disabled:opacity-60"
           >
-            <span className="flex flex-col">
-              <span className="font-medium">{u.fullName}</span>
-              <span className="text-[13px] text-muted">{u.designation ?? u.employeeCode}</span>
-            </span>
-            <span className="text-[13px] text-muted">
+            <span className="text-[14px] font-medium">{u.fullName}</span>
+            <span className="text-[12px] text-muted">
               {busy === u.employeeCode
                 ? 'Signing in…'
                 : u.roles
