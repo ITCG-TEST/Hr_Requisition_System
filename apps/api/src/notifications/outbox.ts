@@ -22,7 +22,8 @@ export type RequisitionTemplate =
   | 'RECRUITER_ASSIGNED'
   | 'REQ_CANCELLED'
   | 'REQ_POSITIONS_CANCELLED'
-  | 'REQ_COMPLETED';
+  | 'REQ_COMPLETED'
+  | 'CANDIDATE_JOINED';
 
 export async function queueRequisitionEmail(
   tx: Prisma.TransactionClient,
@@ -33,6 +34,8 @@ export async function queueRequisitionEmail(
     round: string;
     recipientIds: string[];
     remarks?: string | null;
+    /** More values for the template (e.g. the candidate who joined). */
+    extra?: Prisma.InputJsonObject;
   },
 ) {
   const r = await tx.requisition.findUniqueOrThrow({
@@ -71,6 +74,7 @@ export async function queueRequisitionEmail(
           recipientName: recipient.fullName,
           remarks: options.remarks ?? null,
           path: `/requisitions/${r.id}`,
+          ...options.extra,
         },
       },
     });
@@ -81,7 +85,7 @@ export async function queueRequisitionEmail(
 export async function queueEmail(
   tx: Prisma.TransactionClient,
   options: {
-    template: 'REFERRAL_SUBMITTED' | 'REFERRAL_STATUS_UPDATED';
+    template: 'REFERRAL_SUBMITTED' | 'REFERRAL_STATUS_UPDATED' | 'INTERVIEW_SCHEDULED';
     entityType: string;
     entityId: string;
     /** Part of the de-duplication key, as for requisitions. */

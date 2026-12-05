@@ -12,6 +12,11 @@
  * Every write is an upsert keyed on a stable code, so the seed can be re-run safely.
  */
 import { config } from 'dotenv';
+import {
+  placeholderBody,
+  placeholderSubject,
+  TEMPLATE_TEXTS,
+} from '../src/notifications/templates';
 import type { Permission } from '@hr/shared';
 import { createPrismaClient } from '../src/db/client';
 
@@ -253,7 +258,7 @@ const TEMPLATES: [code: string, name: string][] = [
   ['REQ_CANCELLED', 'Requisition cancelled by the requester (to manager)'],
   ['REQ_POSITIONS_CANCELLED', 'Positions cancelled (to requester and manager)'],
   ['RECRUITER_ASSIGNED', 'Recruiter assigned (to recruiter)'],
-  ['INTERVIEW_SCHEDULED', 'Interview scheduled (to candidate and interviewer)'],
+  ['INTERVIEW_SCHEDULED', 'Interview scheduled (to interviewer)'],
   ['INTERVIEW_FEEDBACK_SUBMITTED', 'Interview feedback submitted (to HR)'],
   ['REFERRAL_SUBMITTED', 'Referral submitted (to HR)'],
   ['REFERRAL_STATUS_UPDATED', 'Referral status updated (to referrer)'],
@@ -341,16 +346,24 @@ async function seedSystemData() {
   }
 
   for (const [code, name] of TEMPLATES) {
-    await prisma.notificationTemplate.upsert({
-      where: { code },
-      update: {},
-      create: {
-        code,
-        name,
-        subjectTemplate: `[HR Recruitment] ${name}`,
-        bodyHtmlTemplate: `<p>${name}.</p><p><a href="{{portalUrl}}">Open the HR Recruitment portal</a></p>`,
-      },
-    });
+    const text = TEMPLATE_TEXTS[code];
+    const subject = text?.subject ?? placeholderSubject(name);
+    const body = text?.body ?? placeholderBody(name);
+    const existing = await prisma.notificationTemplate.findUnique({ where: { code } });
+    if (!existing) {
+      await prisma.notificationTemplate.create({
+        data: { code, name: text?.name ?? name, subjectTemplate: subject, bodyHtmlTemplate: body },
+      });
+    } else if (
+      // Level 11: the first placeholder text is replaced; an edited template never is.
+      existing.bodyHtmlTemplate === placeholderBody(existing.name) &&
+      existing.subjectTemplate === placeholderSubject(existing.name)
+    ) {
+      await prisma.notificationTemplate.update({
+        where: { code },
+        data: { name: text?.name ?? name, subjectTemplate: subject, bodyHtmlTemplate: body },
+      });
+    }
   }
 }
 

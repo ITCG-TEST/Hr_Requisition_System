@@ -263,6 +263,17 @@ describe('an application from start to joining', () => {
 
     const after = await prisma.requisition.findUniqueOrThrow({ where: { id: req.id } });
     expect(after).toMatchObject({ positionsFilled: 1, recruitmentStatus: 'PARTIALLY_FILLED' });
+    // Emails (Level 11): requester and manager told; the company interviewer told, nobody outside.
+    const joined = await prisma.notificationOutbox.findMany({
+      where: { templateCode: 'CANDIDATE_JOINED', relatedEntityId: req.id },
+    });
+    expect(joined.map((e) => e.recipientUserId).sort()).toEqual([ids.employee, ids.manager].sort());
+    expect(joined[0]!.payload).toMatchObject({ joiningDate: '2026-12-03', filled: 1 });
+    const invites = await prisma.notificationOutbox.findMany({
+      where: { templateCode: 'INTERVIEW_SCHEDULED', relatedEntityId: a.id },
+    });
+    expect(invites.map((e) => e.recipientUserId)).toEqual([ids.manager]);
+    expect(invites[0]!.payload).toMatchObject({ round: 1, candidateName: expect.any(String) });
     const history = await prisma.requisitionHistory.findFirstOrThrow({
       where: { requisitionId: req.id, eventType: 'POSITION_FILLED' },
     });
@@ -294,6 +305,11 @@ describe('an application from start to joining', () => {
     expect(
       (await prisma.requisition.findUniqueOrThrow({ where: { id: req.id } })).recruitmentStatus,
     ).toBe('COMPLETED');
+    expect(
+      await prisma.notificationOutbox.count({
+        where: { templateCode: 'REQ_COMPLETED', relatedEntityId: req.id },
+      }),
+    ).toBe(2);
     // COMPLETED no longer recruits: the second application is closed for steps.
     const late = await run(second, '/joining', { status: 'JOINED', joiningDate: '2026-12-03' });
     expect(late.status).toBe(422);

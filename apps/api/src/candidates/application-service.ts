@@ -34,6 +34,7 @@ import type { Prisma } from '../generated/prisma/client';
 import { companyDate, companyYear } from '../lib/company-time';
 import { AppError, businessRule, conflict, forbidden, notFound } from '../lib/errors';
 import { loadCompanySettings } from '../lib/settings';
+import { queueEmail, queueRequisitionEmail } from '../notifications/outbox';
 import { nextNumber } from '../requisitions/request-number';
 import { fieldError } from '../requisitions/requisition-service';
 import { contactWhere, lockIdentity } from './candidate-identity';
@@ -78,7 +79,7 @@ export function createApplicationService(prisma: PrismaClient, candidates: Candi
       where: { id },
       include: {
         requisition: { select: { id: true, requestNo: true, recruitmentStatus: true } },
-        candidate: { select: { candidateNo: true } },
+        candidate: { select: { candidateNo: true, fullName: true } },
       },
     });
     if (!a) throw notFound('Application not found');
@@ -388,6 +389,42 @@ export function createApplicationService(prisma: PrismaClient, candidates: Candi
           createdById: user.id,
         },
       });
+      // The interviewer, if they are a user, is told (Level 11). Nobody outside is emailed.
+      if (input.interviewerId) {
+        const { timeZone } = await loadCompanySettings(tx as unknown as PrismaClient);
+        const [details, type] = await Promise.all([
+          tx.candidateRequisition.findUniqueOrThrow({
+            where: { id },
+            select: {
+              candidate: { select: { fullName: true } },
+              requisition: { select: { requestNo: true, jobRole: { select: { name: true } } } },
+            },
+          }),
+          input.interviewTypeId
+            ? tx.interviewType.findUnique({ where: { id: input.interviewTypeId } })
+            : null,
+        ]);
+        await queueEmail(tx, {
+          template: 'INTERVIEW_SCHEDULED',
+          entityType: 'application',
+          entityId: id,
+          round: `R${round}`,
+          recipientIds: [input.interviewerId],
+          payload: {
+            candidateName: details.candidate.fullName,
+            round,
+            when: new Intl.DateTimeFormat('en-GB', {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+              timeZone,
+            }).format(new Date(input.scheduledAt)),
+            interviewType: type?.name ?? null,
+            requestNo: details.requisition?.requestNo ?? '',
+            jobRole: details.requisition?.jobRole.name ?? '',
+            path: '/',
+          },
+        });
+      }
       return { round };
     });
   }
@@ -567,6 +604,31 @@ export function createApplicationService(prisma: PrismaClient, candidates: Candi
             },
           });
           Object.assign(changes, { requisition: a.requisition!.requestNo, filled, status });
+          // The requester and the manager are told (Level 11).
+          const people = await tx.requisition.findUniqueOrThrow({
+            where: { id: requisitionId },
+            select: { requesterId: true, managerId: true },
+          });
+          const to = [...new Set([people.requesterId, people.managerId])];
+          await queueRequisitionEmail(tx, {
+            template: 'CANDIDATE_JOINED',
+            requisitionId,
+            round: `J${filled}`,
+            recipientIds: to,
+            extra: {
+              candidateName: a.candidate.fullName,
+              joiningDate: input.joiningDate,
+              filled,
+            },
+          });
+          if (status === 'COMPLETED') {
+            await queueRequisitionEmail(tx, {
+              template: 'REQ_COMPLETED',
+              requisitionId,
+              round: `C${filled}`,
+              recipientIds: to,
+            });
+          }
         } else {
           await exists(tx, 'nonJoiningReason', input.nonJoiningReasonId, 'nonJoiningReasonId');
           await tx.candidateJoining.create({

@@ -690,3 +690,20 @@ Real browser (Edge), a made-up file: tab counts including "Please look", every r
 
 **Found and fixed:** the name rule gave a general message when the name was empty; the phone-or-email rule only appeared once everything else was right (now shown together); a slow save could close a form opened meanwhile (the step buttons now wait); two fields were both labelled "Interviewer…" ("Who interviews" now).
 **Development database:** made-up candidate "Browser Check C2" on HR-2026-0009 (screening, interview round 1 on 10-Dec, decision Selected).
+
+## Level 11 — Sending emails — ✅ Built 2026-12-05 (owner's go-ahead; sending account still to choose)
+
+**What was built:** the email worker inside the API (every 15 s; several servers never send twice; stuck emails picked up after 10 minutes; tried again after 1, 5, 30 and 120 minutes; never older than 72 hours), sending by SMTP (Mailpit in development) or from a Microsoft 365 mailbox through Graph; real wording for all 19 templates (escaped values, links only into the portal); new emails when a candidate joins, a requisition completes, and an interview is scheduled (to the interviewer). Settings `EMAIL_PROVIDER` (`off` by default), `SMTP_*`, `EMAIL_FROM`, `GRAPH_SENDER_MAILBOX`, `EMAIL_MAX_AGE_HOURS`, `EMAIL_POLL_SECONDS`. No database change. **Decisions:** D-039.
+
+| Check                     | How                                                | Result                                                                                                                              |
+| ------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Tests                     | new `test/notifications/emails.test.ts`, all tests | ✅ see the commit (all suites)                                                                                                      |
+| Tests can fail            | 14 protections broken one at a time                | ✅ 13 caught; 1 not testable (SKIP LOCKED only avoids waiting; row locks prevent double sending)                                    |
+| Live (Mailpit)            | the development outbox                             | ✅ 17 recent emails delivered with the new wording; 67 older than 72 h not sent; 40 left half-done by restarts were picked up again |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | ✅                                                                                                                                  |
+
+**To send real emails:** choose the account (a Microsoft 365 mailbox such as hr-noreply@itcgindia.com with Mail.Send for the App Biz registration, or the company SMTP server), then set `EMAIL_PROVIDER` and its settings in `.env`.
+
+## Sign-in page redesign — ✅ 2026-12-05 (owner's request)
+
+Left: the headline, the requisition workflow in five steps and four advantage cards (the subtitle sentence removed at the owner's request); right: Sign in with Microsoft and, in development, only the five role logins (the 99 other users are real employees who sign in with Microsoft). Fits one screen at 1920×920 and 1366×768; stacks on a phone. axe: no problems at 1920, 1366 and 390. **Decisions:** D-040.

@@ -15,7 +15,42 @@ describe('loadEnv', () => {
       AUTH_MODE: 'dev',
       STORAGE_PROVIDER: 'local',
       SHAREPOINT_ROOT_FOLDER: 'HR-Recruitment-Documents',
+      // Emails are off unless switched on (Level 11).
+      EMAIL_PROVIDER: 'off',
+      SMTP_HOST: 'localhost',
+      SMTP_PORT: 1025,
+      SMTP_SECURE: false,
+      EMAIL_FROM_NAME: 'ITCG HR Recruitment',
+      EMAIL_MAX_AGE_HOURS: 72,
+      EMAIL_POLL_SECONDS: 15,
     });
+  });
+
+  it('emails: Mailpit never in production; smtp needs a sender; graph needs a mailbox and the app', () => {
+    expect(() =>
+      loadEnv({
+        DATABASE_URL,
+        NODE_ENV: 'production',
+        AUTH_MODE: 'entra',
+        ENTRA_TENANT_ID: '11111111-1111-4111-8111-111111111111',
+        ENTRA_API_CLIENT_ID: '22222222-2222-4222-8222-222222222222',
+        EMAIL_PROVIDER: 'smtp-dev',
+      }),
+    ).toThrow(/development only/);
+    expect(() => loadEnv({ DATABASE_URL, EMAIL_PROVIDER: 'smtp' })).toThrow(/EMAIL_FROM/);
+    expect(() => loadEnv({ DATABASE_URL, EMAIL_PROVIDER: 'graph' })).toThrow(
+      /GRAPH_SENDER_MAILBOX/,
+    );
+    const graph = loadEnv({
+      DATABASE_URL,
+      EMAIL_PROVIDER: 'graph',
+      GRAPH_SENDER_MAILBOX: 'hr-noreply@example.com',
+      SHAREPOINT_TENANT_ID: '33333333-3333-4333-8333-333333333333',
+      SHAREPOINT_CLIENT_ID: '44444444-4444-4444-8444-444444444444',
+      SHAREPOINT_CLIENT_SECRET: 'x',
+    });
+    expect(graph.EMAIL_PROVIDER).toBe('graph');
+    expect(loadEnv({ DATABASE_URL, SMTP_SECURE: 'true' }).SMTP_SECURE).toBe(true);
   });
 
   it('converts API_PORT text to a number', () => {

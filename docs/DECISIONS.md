@@ -489,6 +489,25 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - **Referrals are not changed by these steps** (BR-014: HR moves the referral itself).
 - **No database change;** no emails yet (Level 11).
 
+## D-039 — Sending emails (Level 11)
+
+**Date:** 2026-12-05 · **Status:** Built; the sending account for real emails is the owner's choice (open)
+
+- **How:** emails are queued in the outbox in the same step as the action (since Level 6); a worker inside the API sends them every 15 seconds. Several servers never send the same email (row locks); an email left half-done by a stopped server is picked up again after 10 minutes.
+- **Ways to send:** `off` (default: nothing is sent, emails stay queued), `smtp-dev` (local Mailpit, development only), `smtp` (a mail server), `graph` (a Microsoft 365 mailbox, `GRAPH_SENDER_MAILBOX`, through the SharePoint app registration, which then needs the Graph application permission **Mail.Send**, ideally limited to that one mailbox).
+- **Never a backlog:** an email queued more than 72 hours ago (`EMAIL_MAX_AGE_HOURS`) is not sent. On 2026-12-05, 67 old development emails were marked "not sent" this way.
+- **Failures:** tried again after 1, 5, 30 and 120 minutes, then given up; an address refused for good is given up at once; a missing Mail.Send counts as "try again" (it can be fixed). Every attempt is in `notification_logs`; errors never contain passwords, secrets or tokens.
+- **Wording:** real text for all 19 templates; names and remarks are HTML-escaped; links only into the portal. The seed replaces only templates still holding the first placeholder text, never an edited one.
+- **New emails:** a candidate joined and the requisition completed (to the requester and the manager); an interview scheduled (to the interviewer when they are a user; nobody outside the company is emailed). Reminders (pending approval, pending verification) need a schedule: not built yet.
+
+## D-040 — Sign-in page (2026-12-05)
+
+**Status:** Asked for by the owner
+
+- Left: what the system is for, the requisition workflow in five steps (Raise → Manager → HR → Recruit → Join) and four advantages. No invented numbers.
+- Right: Sign in with Microsoft; in development only the five role logins (Employee, Manager, HR, Admin, Super Admin). Other users (the real employees) are no longer listed: they sign in with Microsoft.
+- Fits one screen on a computer (1366×768 and larger); on a phone it stacks and scrolls.
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)

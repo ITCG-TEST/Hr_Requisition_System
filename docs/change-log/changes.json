@@ -3126,6 +3126,84 @@
       "reason": "Owner: 'continue' (go-ahead for all phases); defaults D-038.",
       "requestedBy": "Owner",
       "verification": "As described."
+    },
+    {
+      "id": "CHG-0209",
+      "date": "2026-12-05",
+      "level": "L11",
+      "type": "Feature",
+      "summary": "Email worker and senders (SMTP / Mailpit, Microsoft Graph).",
+      "details": "Worker in the API: claims due emails with row locks, retries 1/5/30/120 min, gives up after 5 or when refused, never sends emails older than 72 h, picks up stuck ones after 10 min, logs every attempt. Settings EMAIL_PROVIDER (off by default), SMTP_*, EMAIL_FROM, GRAPH_SENDER_MAILBOX, EMAIL_MAX_AGE_HOURS, EMAIL_POLL_SECONDS. nodemailer 7.0.10 added.",
+      "files": [
+        "apps/api/src/notifications/worker.ts",
+        "apps/api/src/notifications/mailer.ts",
+        "apps/api/src/index.ts",
+        "apps/api/src/config/env.ts",
+        ".env.example",
+        "apps/api/package.json",
+        "pnpm-lock.yaml"
+      ],
+      "reason": "Owner: 'continue' (go-ahead for all phases).",
+      "requestedBy": "Owner",
+      "verification": "Tests; 13 of 14 protections caught (1 not testable)."
+    },
+    {
+      "id": "CHG-0210",
+      "date": "2026-12-05",
+      "level": "L11",
+      "type": "Feature",
+      "summary": "Email wording and new emails.",
+      "details": "Real subject and text for all 19 templates (seed replaces only untouched placeholders); escaping, links only into the portal; CANDIDATE_JOINED and REQ_COMPLETED on joining, INTERVIEW_SCHEDULED to the interviewer.",
+      "files": [
+        "apps/api/src/notifications/templates.ts",
+        "apps/api/src/notifications/render.ts",
+        "apps/api/src/notifications/outbox.ts",
+        "apps/api/src/candidates/application-service.ts",
+        "apps/api/prisma/seed.ts"
+      ],
+      "reason": "Owner: 'continue'.",
+      "requestedBy": "Owner",
+      "verification": "Tests; seed run on the development database (19 templates updated)."
+    },
+    {
+      "id": "CHG-0211",
+      "date": "2026-12-05",
+      "level": "L11",
+      "type": "Config",
+      "summary": "Development outbox processed through Mailpit.",
+      "details": "17 recent emails delivered to Mailpit; 67 queued more than 72 hours ago marked not sent; 40 left half-done by API restarts were picked up after 10 minutes as designed.",
+      "files": ["(development database and Mailpit only)"],
+      "reason": "Live check.",
+      "requestedBy": "Owner",
+      "verification": "Outbox counts checked."
+    },
+    {
+      "id": "CHG-0212",
+      "date": "2026-12-05",
+      "level": "L11",
+      "type": "Test",
+      "summary": "Email tests.",
+      "details": "Wording (escaping, sections, words, portal links), worker (once only, retries, give up, too old, switched off, stuck), Graph sender (one sign-in, permission, busy, refused, no secret); joining and interview emails queued; settings rules.",
+      "files": [
+        "apps/api/test/notifications/emails.test.ts",
+        "apps/api/test/candidates/applications.test.ts",
+        "apps/api/test/config/env.test.ts"
+      ],
+      "reason": "Level verification.",
+      "requestedBy": "Owner",
+      "verification": "As described."
+    },
+    {
+      "id": "CHG-0213",
+      "date": "2026-12-05",
+      "level": "UI",
+      "type": "Feature",
+      "summary": "Sign-in page redesign.",
+      "details": "Workflow in five steps and four advantage cards on the left; only the five role logins in development (the other users are real employees who sign in with Microsoft); fits one screen on a computer.",
+      "files": ["apps/web/src/pages/SignInPage.tsx", "apps/web/src/pages/sign-in.test.tsx"],
+      "reason": "Owner: workflow and advantages on the login page; do not list the 99 Microsoft users; no scrolling.",
+      "requestedBy": "Owner",
+      "verification": "Sign-in tests 11 / 11; browser at 1920, 1366 and 390: no accessibility problems, no scrolling on a computer."
     }
   ]
 }

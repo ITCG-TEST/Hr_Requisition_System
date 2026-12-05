@@ -9,6 +9,8 @@ import { createEntraVerifier } from './auth/entra';
 import { EnvError, loadEnv, type Env } from './config/env';
 import { createPrismaClient } from './db/client';
 import { createLogger } from './lib/logger';
+import { mailerFromEnv } from './notifications/mailer';
+import { createEmailWorker } from './notifications/worker';
 import { SharePointStorage } from './storage/sharepoint';
 import { LocalStorage, localStorageRoot, type FileStorage } from './storage/storage';
 
@@ -104,10 +106,30 @@ const server = app.listen(env.API_PORT, (err?: Error) => {
   logger.info(`API listening on http://localhost:${env.API_PORT}/api/v1 (${env.NODE_ENV})`);
 });
 
+// Emails (Level 11): sent from the outbox in the background; off = they stay queued.
+const mailer = mailerFromEnv(env);
+const emailWorker = mailer
+  ? createEmailWorker(
+      prisma,
+      mailer,
+      { webOrigin: env.WEB_ORIGIN, maxAgeHours: env.EMAIL_MAX_AGE_HOURS },
+      logger,
+    )
+  : null;
+if (emailWorker) {
+  emailWorker.start(env.EMAIL_POLL_SECONDS);
+  logger.info(
+    `Emails: ${mailer!.kind}${env.EMAIL_PROVIDER === 'smtp-dev' ? ' (Mailpit, http://localhost:8025)' : ''}, from ${mailer!.from}`,
+  );
+} else {
+  logger.warn('Emails: off (EMAIL_PROVIDER=off); they stay queued');
+}
+
 let shuttingDown = false;
 function shutdown(signal: string) {
   if (shuttingDown) return;
   shuttingDown = true;
+  emailWorker?.stop();
   logger.info(`${signal} received, shutting down`);
   const forceExit = setTimeout(() => process.exit(1), 10_000);
   forceExit.unref();

@@ -59,8 +59,69 @@ const envSchema = z
         'SHAREPOINT_ROOT_FOLDER: letters, digits, spaces, "-" and "_" only',
       )
       .default('HR-Recruitment-Documents'),
+
+    // ---- Email (Level 11) ----
+    /** off = nothing is sent (emails stay queued); smtp-dev = local Mailpit; smtp; graph. */
+    EMAIL_PROVIDER: z.enum(['off', 'smtp-dev', 'smtp', 'graph']).default('off'),
+    SMTP_HOST: z.string().min(1).default('localhost'),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+    /** true = TLS from the start (port 465); false = STARTTLS when offered. */
+    SMTP_SECURE: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
+    SMTP_USER: z.string().min(1).optional(),
+    SMTP_PASSWORD: z.string().min(1).optional(),
+    /** The sender address (smtp). With graph: GRAPH_SENDER_MAILBOX. */
+    EMAIL_FROM: z.email('EMAIL_FROM must be an email address').optional(),
+    EMAIL_FROM_NAME: z.string().min(1).max(100).default('ITCG HR Recruitment'),
+    /** The mailbox Graph sends from (needs Mail.Send for the SharePoint app). */
+    GRAPH_SENDER_MAILBOX: z.email('GRAPH_SENDER_MAILBOX must be an email address').optional(),
+    /** Emails queued longer ago than this are never sent (a backlog stays quiet). */
+    EMAIL_MAX_AGE_HOURS: z.coerce.number().int().min(1).max(720).default(72),
+    EMAIL_POLL_SECONDS: z.coerce.number().int().min(2).max(3600).default(15),
   })
   .superRefine((env, ctx) => {
+    if (env.EMAIL_PROVIDER === 'smtp-dev' && env.NODE_ENV === 'production') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['EMAIL_PROVIDER'],
+        message: 'smtp-dev (Mailpit) is for development only',
+      });
+    }
+    if (env.EMAIL_PROVIDER === 'smtp' && !env.EMAIL_FROM) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['EMAIL_FROM'],
+        message: 'Required when EMAIL_PROVIDER=smtp',
+      });
+    }
+    if (env.EMAIL_PROVIDER === 'graph') {
+      const need: [string, unknown][] = [
+        ['GRAPH_SENDER_MAILBOX', env.GRAPH_SENDER_MAILBOX],
+        [
+          'SHAREPOINT_TENANT_ID (or ENTRA_TENANT_ID)',
+          env.SHAREPOINT_TENANT_ID ?? env.ENTRA_TENANT_ID,
+        ],
+        [
+          'SHAREPOINT_CLIENT_ID (or GRAPH_CLIENT_ID)',
+          env.SHAREPOINT_CLIENT_ID ?? env.GRAPH_CLIENT_ID,
+        ],
+        [
+          'SHAREPOINT_CLIENT_SECRET (or GRAPH_CLIENT_SECRET)',
+          env.SHAREPOINT_CLIENT_SECRET ?? env.GRAPH_CLIENT_SECRET,
+        ],
+      ];
+      for (const [name, value] of need) {
+        if (!value) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [name.split(' ')[0]!],
+            message: `${name} is required when EMAIL_PROVIDER=graph`,
+          });
+        }
+      }
+    }
     if (env.STORAGE_PROVIDER === 'sharepoint') {
       const need: [string, unknown][] = [
         [
