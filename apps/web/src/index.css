@@ -23,9 +23,10 @@
   --color-brand-dark: #0f5f3b;
 
   /* The menu on the left: dark green, white text, mint for the current page. */
-  --color-sidebar: #0f6b42;
-  --color-sidebar-deep: #0a4a2e;
-  --color-sidebar-muted: #cdeedb; /* 9:1 on the sidebar */
+  --color-sidebar: #178352; /* lighter green; white text 4.8:1 */
+  --color-sidebar-deep: #137547;
+  --color-sidebar-muted: #ffffff; /* small text on the menu stays white (contrast) */
+  --color-sidebar-card: #0f6640; /* name card and hover, a little darker */
   --color-sidebar-active: #c9f1da;
   --color-sidebar-active-ink: #0a3d25;
 

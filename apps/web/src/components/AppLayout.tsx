@@ -281,7 +281,7 @@ export function AppLayout() {
                   'flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] transition-colors',
                   item.to === currentItem
                     ? 'bg-sidebar-active font-semibold text-sidebar-active-ink shadow-sm'
-                    : 'text-white hover:bg-white/10',
+                    : 'text-white hover:bg-sidebar-card',
                 )}
               >
                 <item.icon className="size-[18px]" aria-hidden />
@@ -305,7 +305,7 @@ export function AppLayout() {
         ))}
 
         <div className="mt-auto flex flex-col gap-2">
-          <div className="flex items-center gap-3 rounded-xl bg-white/10 p-3">
+          <div className="flex items-center gap-3 rounded-xl bg-sidebar-card p-3">
             <span
               aria-hidden="true"
               className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-sidebar-active-ink"
@@ -322,7 +322,7 @@ export function AppLayout() {
           <button
             type="button"
             onClick={() => signOut()}
-            className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-white hover:bg-white/10"
+            className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-white hover:bg-sidebar-card"
           >
             <LogOut aria-hidden className="size-4" />
             {isDev ? 'Sign out · switch test user' : 'Sign out'}

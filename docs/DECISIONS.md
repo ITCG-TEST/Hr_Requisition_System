@@ -525,6 +525,7 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 **Status:** Asked for by the owner (reference picture)
 
 - Colours by purpose in one place (`index.css`): primary #137547 (5.8:1 with white text), page #e9f5ee, menu #0f6b42 → #0a4a2e with white text, mint #c9f1da for the current page.
+- **Lighter (owner, same day):** menu #178352 → #137547 and the sign-in panel in the same greens — the lightest green on which white text still reads at 4.5:1. Small text on these greens is white; the name card and hover use #0f6640.
 - Dashboard tiles: icon circles in green, orange, blue and purple (each icon 4.5:1 or more on its circle). Only real numbers; no invented trends or charts. Charts come with the Reports level, from real data.
 
 ---

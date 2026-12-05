@@ -213,7 +213,7 @@ function BrandPanel() {
   return (
     <section
       aria-label={`${COMPANY_NAME}, ${APP_NAME}`}
-      className="relative flex flex-col justify-center gap-6 overflow-hidden bg-gradient-to-br from-[#0f6b42] via-[#0c5534] to-[#083a24] px-6 py-10 text-white sm:px-12 lg:w-[54%] lg:px-14 lg:py-8"
+      className="relative flex flex-col justify-center gap-6 overflow-hidden bg-gradient-to-br from-[#178352] via-[#137547] to-[#0f6640] px-6 py-10 text-white sm:px-12 lg:w-[54%] lg:px-14 lg:py-8"
     >
       {/* Soft brand circles in the background. */}
       <div
@@ -226,7 +226,7 @@ function BrandPanel() {
       />
 
       <div className="relative flex max-w-2xl flex-col gap-3">
-        <p className="flex items-center gap-3 text-[13px] font-semibold tracking-[0.18em] text-[#a7f0c6] uppercase">
+        <p className="flex items-center gap-3 text-[13px] font-semibold tracking-[0.18em] text-white uppercase">
           <span aria-hidden="true" className="h-0.5 w-8 bg-[#4fd18b]" />
           {COMPANY_NAME} · Delivering Technology
         </p>
@@ -261,20 +261,20 @@ function BrandPanel() {
         {ADVANTAGES.map(([Icon, title, text]) => (
           <li
             key={title}
-            className="flex items-start gap-3 rounded-xl border border-white/15 bg-white/[0.07] p-4 backdrop-blur-sm"
+            className="flex items-start gap-3 rounded-xl border border-white/20 bg-[#0f6640]/70 p-4 backdrop-blur-sm"
           >
             <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#4fd18b]/20 text-[#a7f0c6]">
               <Icon aria-hidden className="size-5" />
             </span>
             <span className="flex flex-col gap-0.5">
               <span className="text-[15px] font-semibold">{title}</span>
-              <span className="text-[13px] leading-snug text-[#cdeedb]">{text}</span>
+              <span className="text-[13px] leading-snug text-white">{text}</span>
             </span>
           </li>
         ))}
       </ul>
 
-      <p className="relative flex max-w-2xl flex-wrap gap-x-5 gap-y-1 border-t border-white/15 pt-4 text-[13px] text-[#cdeedb]">
+      <p className="relative flex max-w-2xl flex-wrap gap-x-5 gap-y-1 border-t border-white/15 pt-4 text-[13px] text-white">
         <span>✓ Every step audited</span>
         <span>✓ Private by default</span>
         <span>✓ Built for ITCG teams</span>

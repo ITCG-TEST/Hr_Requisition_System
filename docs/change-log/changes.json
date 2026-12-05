@@ -3270,6 +3270,22 @@
       "reason": "Owner: 'i want this theme and color combination' (reference picture).",
       "requestedBy": "Owner",
       "verification": "Web tests 189 / 189; axe on 4 pages at 1440 and 390: no problems."
+    },
+    {
+      "id": "CHG-0218",
+      "date": "2026-12-05",
+      "level": "UI",
+      "type": "Change",
+      "summary": "Lighter green for the menu and the sign-in panel.",
+      "details": "Menu #178352 → #137547; sign-in panel #178352 → #0f6640; small text on green made white; name card and hover #0f6640 (all white text at least 4.5:1).",
+      "files": [
+        "apps/web/src/index.css",
+        "apps/web/src/components/AppLayout.tsx",
+        "apps/web/src/pages/SignInPage.tsx"
+      ],
+      "reason": "Owner: 'it looks dark make it little bit light in login page and side bar'.",
+      "requestedBy": "Owner",
+      "verification": "axe at 1440 and 390 on 4 pages: no contrast problems; web tests pass."
     }
   ]
 }
