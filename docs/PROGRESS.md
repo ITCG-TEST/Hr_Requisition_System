@@ -707,3 +707,18 @@ Real browser (Edge), a made-up file: tab counts including "Please look", every r
 ## Sign-in page redesign — ✅ 2026-12-05 (owner's request)
 
 Left: the headline, the requisition workflow in five steps and four advantage cards (the subtitle sentence removed at the owner's request); right: Sign in with Microsoft and, in development, only the five role logins (the 99 other users are real employees who sign in with Microsoft). Fits one screen at 1920×920 and 1366×768; stacks on a phone. axe: no problems at 1920, 1366 and 390. **Decisions:** D-040.
+
+## A1 — Admin → Users — ✅ 2026-12-05 (owner's go-ahead)
+
+**What was built:** **Settings → Users** for Admin and Super Admin: everyone who may sign in, with search (name, employee code, email) and filters (role, department, active / deactivated) in the address; **Add user** and the user page (details, department, designation, location, reporting manager with a reason kept in the manager history, roles, may sign in). API `/admin/users` (list, options, one, add, change). No database change. **Decisions:** D-041.
+
+| Check                     | How                                                             | Result                                                              |
+| ------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------- |
+| All tests                 | web and API suites                                              | ✅ 907 / 907 (718 API + 189 web)                                    |
+| Tests can fail            | 13 API and 7 screen protections broken one at a time            | ✅ 20 caught (1 after making a test check the exact message)        |
+| Real browser (Edge)       | as Dev Admin: list (104 users), filter, a user, new user errors | ✅ Admin and Super Admin boxes locked for an Admin; no data changed |
+| Accessibility and phones  | axe; widths 1366 and 390                                        | ✅ no problems; nothing scrolls sideways                            |
+| Typecheck / lint / format | `pnpm typecheck`, `pnpm lint`, `pnpm format:check`              | ✅                                                                  |
+
+**Found and fixed:** a circular import in the shared package (the user rules loaded the package index while it loaded them); the form showed the last problem of a field instead of the first; the user page said "not signed in yet" next to a last sign-in (now: "Microsoft account not linked yet").
+**Next:** A2 — other lists (departments, locations, employment types, interview types, contact methods, non-joining reasons, experience bands).

@@ -3204,6 +3204,53 @@
       "reason": "Owner: workflow and advantages on the login page; do not list the 99 Microsoft users; no scrolling.",
       "requestedBy": "Owner",
       "verification": "Sign-in tests 11 / 11; browser at 1920, 1366 and 390: no accessibility problems, no scrolling on a computer."
+    },
+    {
+      "id": "CHG-0214",
+      "date": "2026-12-05",
+      "level": "A1",
+      "type": "Feature",
+      "summary": "Admin → Users API.",
+      "details": "/admin/users: list (search, role, department, status), options, one user with manager history, add, change (details, manager with reason, roles, active). Rules: Admin/Super Admin roles only by Super Admin; no self lock-out; always one active Super Admin; manager never self or below; no deactivation while approvals wait; linked email fixed; updatedAt check; audited.",
+      "files": [
+        "packages/shared/src/admin-users.ts",
+        "packages/shared/src/index.ts",
+        "apps/api/src/admin/user-admin.ts",
+        "apps/api/src/routes/admin-users.ts",
+        "apps/api/src/app.ts"
+      ],
+      "reason": "Owner: 'continue' (Admin screens next).",
+      "requestedBy": "Owner",
+      "verification": "API tests; 13 protections broken: 13 caught."
+    },
+    {
+      "id": "CHG-0215",
+      "date": "2026-12-05",
+      "level": "A1",
+      "type": "Feature",
+      "summary": "Settings → Users screens.",
+      "details": "Users list with filters in the address; add and edit form (roles locked by the rules, manager change reason, may sign in); menu item Users.",
+      "files": [
+        "apps/web/src/pages/AdminUsersPage.tsx",
+        "apps/web/src/pages/AdminUserPage.tsx",
+        "apps/web/src/App.tsx",
+        "apps/web/src/components/AppLayout.tsx"
+      ],
+      "reason": "Owner: 'continue' (Admin screens next).",
+      "requestedBy": "Owner",
+      "verification": "Screen tests; 7 protections broken: 7 caught; browser at 1366 and 390: no problems."
+    },
+    {
+      "id": "CHG-0216",
+      "date": "2026-12-05",
+      "level": "A1",
+      "type": "Test",
+      "summary": "A1 checked.",
+      "details": "7 API tests, 5 screen tests; all suites 907 / 907. Fixed: circular import in the shared package, first problem per field shown, sign-in wording on the user page.",
+      "files": ["apps/api/test/admin/users.test.ts", "apps/web/src/pages/admin-users.test.tsx"],
+      "reason": "Owner: 'continue' (Admin screens next).",
+      "requestedBy": "Owner",
+      "verification": "As described."
     }
   ]
 }

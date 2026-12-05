@@ -508,6 +508,18 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - Right: Sign in with Microsoft; in development only the five role logins (Employee, Manager, HR, Admin, Super Admin). Other users (the real employees) are no longer listed: they sign in with Microsoft.
 - Fits one screen on a computer (1366×768 and larger); on a phone it stacks and scrolls.
 
+## D-041 — Admin → Users (A1)
+
+**Date:** 2026-12-05 · **Status:** Built under the owner's go-ahead
+
+- **Who:** `admin.users` (Admin, Super Admin). HR does not manage users.
+- **Sign-in:** a person signs in with Microsoft only when an account with their email exists; the first sign-in links the two. An account already linked keeps its email.
+- **Roles:** everyone is an Employee; Manager and HR are given by any admin; **Admin and Super Admin only by a Super Admin** (D-017). Nobody removes their own admin role; there is always at least one active Super Admin.
+- **Manager:** an active user, never the person or anyone below them; each change is kept in the manager history with an optional reason.
+- **Deactivating:** never yourself; not while requisitions wait for that person's approval (they must be decided first — reassigning them is a later step).
+- **Safety:** each save carries the `updatedAt` the admin saw (someone else's change is refused); every change is audited (`user.created`, `user.updated`, `user.deactivated`).
+- **Note:** `pnpm users:local` (the employee list from `local-users.json`) still writes users and roles; after editing users on this screen, do not run it again without checking, or it may undo the edits.
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)

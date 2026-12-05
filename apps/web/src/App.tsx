@@ -10,6 +10,7 @@
  *   /referrals             my referrals; /referrals/new, /referrals/:id
  *   /referrals/manage      HR: all referrals; /referrals/manage/:id
  *   /referrals/timeline    HR and Admin: dates of each referral (R7)
+ *   /admin/users           Admin: users, roles, managers (A1)
  *   /candidates            HR: recruitment data; /candidates/:id one candidate (D8)
  *   /imports               HR: old Excel/CSV files; /imports/:id one import
  *   /verification          HR: imported rows become candidates (or are linked or rejected)
@@ -30,6 +31,8 @@ import { EditRequisitionPage } from './pages/EditRequisitionPage';
 import { HrQueuePage } from './pages/HrQueuePage';
 import { HrReferralDetailPage } from './pages/HrReferralDetailPage';
 import { HrReferralsPage } from './pages/HrReferralsPage';
+import { AdminUserPage } from './pages/AdminUserPage';
+import { AdminUsersPage } from './pages/AdminUsersPage';
 import { CandidatePage } from './pages/CandidatePage';
 import { CandidatesPage } from './pages/CandidatesPage';
 import { NewCandidatePage } from './pages/NewCandidatePage';
@@ -120,6 +123,30 @@ export const routes: RouteObject[] = [
             element: (
               <RequirePermission permission="referral.manage">
                 <HrReferralsPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'admin/users',
+            element: (
+              <RequirePermission permission="admin.users">
+                <AdminUsersPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'admin/users/new',
+            element: (
+              <RequirePermission permission="admin.users">
+                <AdminUserPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'admin/users/:id',
+            element: (
+              <RequirePermission permission="admin.users">
+                <AdminUserPage />
               </RequirePermission>
             ),
           },

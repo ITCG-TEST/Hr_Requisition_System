@@ -19,6 +19,7 @@ import {
   Menu,
   ShieldCheck,
   UserCheck,
+  UserCog,
   UserPlus,
   Users,
   X,
@@ -160,6 +161,12 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Settings',
     items: [
+      {
+        to: '/admin/users',
+        label: 'Users',
+        icon: UserCog,
+        permission: 'admin.users',
+      },
       {
         to: '/lists',
         label: 'Lists',
