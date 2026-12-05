@@ -722,3 +722,7 @@ Left: the headline, the requisition workflow in five steps and four advantage ca
 
 **Found and fixed:** a circular import in the shared package (the user rules loaded the package index while it loaded them); the form showed the last problem of a field instead of the first; the user page said "not signed in yet" next to a last sign-in (now: "Microsoft account not linked yet").
 **Next:** A2 — other lists (departments, locations, employment types, interview types, contact methods, non-joining reasons, experience bands).
+
+## Green theme — ✅ 2026-12-05 (owner's request, with a reference picture)
+
+The whole app now uses a green palette (colours defined once in `apps/web/src/index.css`): a dark green menu with a mint pill for the current page and the person's initials at the bottom, a mint page background, rounded white cards with a soft shadow, and on the dashboard a greeting ("Welcome back, …!") and coloured icon circles on the five tiles. The sign-in page uses the same greens. Only real numbers are shown (the picture's made-up trends and income charts were not copied). Checked: all web tests 189 / 189; axe at 1440 and 390 on the dashboard, Manage referrals, Recruitment data and sign-in: no contrast or other problems.

@@ -83,11 +83,11 @@ export function SignInPage() {
       <BrandPanel />
 
       <section className="flex flex-1 items-center justify-center bg-background px-4 py-8 lg:py-4">
-        <div className="w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_16px_40px_-16px_rgba(11,79,85,0.35)]">
+        <div className="w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_16px_40px_-16px_rgba(13,82,50,0.35)]">
           {/* Teal strip across the top of the card (ITCG brand colours). */}
           <div
             aria-hidden="true"
-            className="h-1.5 bg-gradient-to-r from-[#1a9fa3] via-[#3fb8b3] to-[#a8dedb]"
+            className="h-1.5 bg-gradient-to-r from-[#1f9d5c] via-[#3fbf7a] to-[#a7e5c0]"
           />
           <div className="flex flex-col gap-5 p-7 sm:p-9">
             <img src="/itcg-logo.png" alt="ITCG Delivering Technology" className="h-auto w-32" />
@@ -123,7 +123,7 @@ export function SignInPage() {
                       setBusy(null);
                     }
                   }}
-                  className="group flex min-h-13 w-full items-center gap-3 rounded-xl bg-[#0b2f3a] px-5 text-left text-[16px] font-semibold text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-[#0b2f3a]"
+                  className="group flex min-h-13 w-full items-center gap-3 rounded-xl bg-[#0b3d25] px-5 text-left text-[16px] font-semibold text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:bg-[#0b3d25]"
                 >
                   <svg
                     width="20"
@@ -213,26 +213,26 @@ function BrandPanel() {
   return (
     <section
       aria-label={`${COMPANY_NAME}, ${APP_NAME}`}
-      className="relative flex flex-col justify-center gap-6 overflow-hidden bg-gradient-to-br from-[#0b4f55] via-[#0b3d47] to-[#0a2732] px-6 py-10 text-white sm:px-12 lg:w-[54%] lg:px-14 lg:py-8"
+      className="relative flex flex-col justify-center gap-6 overflow-hidden bg-gradient-to-br from-[#0f6b42] via-[#0c5534] to-[#083a24] px-6 py-10 text-white sm:px-12 lg:w-[54%] lg:px-14 lg:py-8"
     >
       {/* Soft brand circles in the background. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-[#3fc1b5]/10"
+        className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-[#4fd18b]/10"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-32 -left-20 size-80 rounded-full bg-[#3fc1b5]/5"
+        className="pointer-events-none absolute -bottom-32 -left-20 size-80 rounded-full bg-[#4fd18b]/5"
       />
 
       <div className="relative flex max-w-2xl flex-col gap-3">
-        <p className="flex items-center gap-3 text-[13px] font-semibold tracking-[0.18em] text-[#8fe3da] uppercase">
-          <span aria-hidden="true" className="h-0.5 w-8 bg-[#3fc1b5]" />
+        <p className="flex items-center gap-3 text-[13px] font-semibold tracking-[0.18em] text-[#a7f0c6] uppercase">
+          <span aria-hidden="true" className="h-0.5 w-8 bg-[#4fd18b]" />
           {COMPANY_NAME} · Delivering Technology
         </p>
         <h1 className="text-[32px] leading-tight font-bold sm:text-[40px]">
           Hire the right people,
-          <span className="block text-[#8fe3da]">with every step on record.</span>
+          <span className="block text-[#a7f0c6]">with every step on record.</span>
         </h1>
       </div>
 
@@ -244,7 +244,7 @@ function BrandPanel() {
               {i > 0 ? (
                 <span
                   aria-hidden="true"
-                  className="absolute top-4 right-1/2 h-0.5 w-full -translate-x-4 bg-[#bfe5e1]"
+                  className="absolute top-4 right-1/2 h-0.5 w-full -translate-x-4 bg-[#bfe8cf]"
                 />
               ) : null}
               <span className="relative z-10 flex size-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-white ring-4 ring-white">
@@ -263,18 +263,18 @@ function BrandPanel() {
             key={title}
             className="flex items-start gap-3 rounded-xl border border-white/15 bg-white/[0.07] p-4 backdrop-blur-sm"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#3fc1b5]/20 text-[#8fe3da]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#4fd18b]/20 text-[#a7f0c6]">
               <Icon aria-hidden className="size-5" />
             </span>
             <span className="flex flex-col gap-0.5">
               <span className="text-[15px] font-semibold">{title}</span>
-              <span className="text-[13px] leading-snug text-[#cdeae7]">{text}</span>
+              <span className="text-[13px] leading-snug text-[#cdeedb]">{text}</span>
             </span>
           </li>
         ))}
       </ul>
 
-      <p className="relative flex max-w-2xl flex-wrap gap-x-5 gap-y-1 border-t border-white/15 pt-4 text-[13px] text-[#cdeae7]">
+      <p className="relative flex max-w-2xl flex-wrap gap-x-5 gap-y-1 border-t border-white/15 pt-4 text-[13px] text-[#cdeedb]">
         <span>✓ Every step audited</span>
         <span>✓ Private by default</span>
         <span>✓ Built for ITCG teams</span>

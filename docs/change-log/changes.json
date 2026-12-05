@@ -3251,6 +3251,25 @@
       "reason": "Owner: 'continue' (Admin screens next).",
       "requestedBy": "Owner",
       "verification": "As described."
+    },
+    {
+      "id": "CHG-0217",
+      "date": "2026-12-05",
+      "level": "UI",
+      "type": "Feature",
+      "summary": "Green theme across the app.",
+      "details": "Green colour tokens; dark green menu with mint current item and initials card; rounded cards with soft shadow; dashboard greeting and coloured tile icons; sign-in page in the same greens.",
+      "files": [
+        "apps/web/src/index.css",
+        "apps/web/src/components/ui/display.tsx",
+        "apps/web/src/components/AppLayout.tsx",
+        "apps/web/src/pages/DashboardPage.tsx",
+        "apps/web/src/pages/SignInPage.tsx",
+        "apps/web/src/pages/dashboard.test.tsx"
+      ],
+      "reason": "Owner: 'i want this theme and color combination' (reference picture).",
+      "requestedBy": "Owner",
+      "verification": "Web tests 189 / 189; axe on 4 pages at 1440 and 390: no problems."
     }
   ]
 }

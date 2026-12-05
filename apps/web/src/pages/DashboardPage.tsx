@@ -4,7 +4,17 @@
  * browser Back button and shared links work as expected.
  */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import {
+  BellRing,
+  Briefcase,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Plus,
+  TrendingUp,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import {
   MY_REQUISITION_FILTERS,
@@ -57,24 +67,61 @@ export function DashboardPage() {
     setParams({ ...(filter !== 'all' ? { filter } : {}), ...(p > 1 ? { page: String(p) } : {}) });
   const totalPages = list.data ? Math.max(1, Math.ceil(list.data.total / PAGE_SIZE)) : 1;
 
-  const tiles: { label: string; value: number | undefined; highlight?: boolean }[] = [
-    { label: 'My requisitions', value: counts.data?.total },
-    { label: 'Need your action', value: counts.data?.needsYourAction, highlight: true },
-    { label: 'Waiting for manager', value: counts.data?.waitingForManager },
-    { label: 'Waiting for HR', value: counts.data?.waitingForHr },
-    { label: 'In recruitment', value: counts.data?.inRecruitment },
+  const tiles: {
+    label: string;
+    value: number | undefined;
+    icon: LucideIcon;
+    /** Icon circle colours (each 4.5:1 or more on its circle). */
+    tone: string;
+    highlight?: boolean;
+  }[] = [
+    {
+      label: 'My requisitions',
+      value: counts.data?.total,
+      icon: FileText,
+      tone: 'bg-[#d9f2e4] text-[#0d5232]',
+    },
+    {
+      label: 'Need your action',
+      value: counts.data?.needsYourAction,
+      icon: BellRing,
+      tone: 'bg-[#ffe7d6] text-[#9a3b0c]',
+      highlight: true,
+    },
+    {
+      label: 'Waiting for manager',
+      value: counts.data?.waitingForManager,
+      icon: Users,
+      tone: 'bg-[#dbeafe] text-[#1e40af]',
+    },
+    {
+      label: 'Waiting for HR',
+      value: counts.data?.waitingForHr,
+      icon: Briefcase,
+      tone: 'bg-[#ede4fb] text-[#5b21b6]',
+    },
+    {
+      label: 'In recruitment',
+      value: counts.data?.inRecruitment,
+      icon: TrendingUp,
+      tone: 'bg-[#d9f2e4] text-[#0d5232]',
+    },
   ];
+  const firstName = user.fullName.trim().split(/\s+/)[0] ?? user.fullName;
 
   return (
     <div className="flex flex-col gap-7">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <p className="text-sm text-muted">
-            {user.fullName}
-            {user.designation ? ` · ${user.designation}` : ''}
-            {user.department ? ` · ${user.department}` : ''}
+          <p className="text-sm font-semibold tracking-wide text-primary-ink uppercase">
+            My dashboard
           </p>
-          <h1 className="text-[28px] font-bold">My dashboard</h1>
+          <h1 className="text-[28px] font-bold">
+            Welcome back, {firstName}! <span aria-hidden="true">👋</span>
+          </h1>
+          <p className="text-[15px] text-muted">
+            Here’s what’s happening with your requisitions today.
+          </p>
         </div>
         {can('requisition.create') ? (
           <Link to="/requisitions/new" className={buttonVariants()}>
@@ -92,12 +139,23 @@ export function DashboardPage() {
           <Card
             key={t.label}
             className={cn(
-              'flex flex-col gap-1.5 p-5',
-              t.highlight && (t.value ?? 0) > 0 && 'border-info-ink/40 bg-info-soft',
+              'flex items-start gap-3 p-5',
+              t.highlight && (t.value ?? 0) > 0 && 'border-[#f5b98f] bg-[#fff6ef]',
             )}
           >
-            <span className="text-sm text-muted">{t.label}</span>
-            <span className="text-3xl font-bold tabular-nums">{t.value ?? '–'}</span>
+            <span
+              aria-hidden="true"
+              className={cn(
+                'flex size-11 shrink-0 items-center justify-center rounded-full',
+                t.tone,
+              )}
+            >
+              <t.icon className="size-5" />
+            </span>
+            <span className="flex min-w-0 flex-col gap-1">
+              <span className="text-sm font-semibold text-foreground">{t.label}</span>
+              <span className="text-3xl font-bold tabular-nums">{t.value ?? '–'}</span>
+            </span>
           </Card>
         ))}
       </section>

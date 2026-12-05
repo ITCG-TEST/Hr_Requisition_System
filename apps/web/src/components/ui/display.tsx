@@ -4,7 +4,15 @@ import { cn } from '../../lib/utils';
 import type { Tone } from '../../lib/format';
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-xl border border-border bg-surface', className)} {...props} />;
+  return (
+    <div
+      className={cn(
+        'rounded-2xl border border-border/80 bg-surface shadow-[0_6px_20px_-12px_rgba(13,82,50,0.25)]',
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 const toneClass: Record<Tone, string> = {

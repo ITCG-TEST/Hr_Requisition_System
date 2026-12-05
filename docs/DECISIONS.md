@@ -520,6 +520,13 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - **Safety:** each save carries the `updatedAt` the admin saw (someone else's change is refused); every change is audited (`user.created`, `user.updated`, `user.deactivated`).
 - **Note:** `pnpm users:local` (the employee list from `local-users.json`) still writes users and roles; after editing users on this screen, do not run it again without checking, or it may undo the edits.
 
+## D-042 — Green theme (2026-12-05)
+
+**Status:** Asked for by the owner (reference picture)
+
+- Colours by purpose in one place (`index.css`): primary #137547 (5.8:1 with white text), page #e9f5ee, menu #0f6b42 → #0a4a2e with white text, mint #c9f1da for the current page.
+- Dashboard tiles: icon circles in green, orange, blue and purple (each icon 4.5:1 or more on its circle). Only real numbers; no invented trends or charts. Charts come with the Reports level, from real data.
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)

@@ -40,7 +40,8 @@ describe('employee dashboard', () => {
     });
     renderApp('/', { signedInAs: 'DEV-0004' });
 
-    expect(await screen.findByRole('heading', { name: 'My dashboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Welcome back, Dev!/ })).toBeInTheDocument();
+    expect(screen.getByText('My dashboard', { selector: 'p' })).toBeInTheDocument();
     const tiles = screen.getByRole('region', { name: 'Summary' });
     await waitFor(() =>
       expect(within(tiles).getByText('Need your action').nextSibling).toHaveTextContent('1'),

@@ -258,18 +258,17 @@ export function AppLayout() {
         id="main-menu"
         aria-label="Main menu"
         className={cn(
-          'flex-col gap-6 border-r border-border bg-surface px-4 py-6 md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto md:w-64 md:shrink-0',
+          'flex-col gap-6 bg-gradient-to-b from-sidebar to-sidebar-deep px-4 py-6 text-white md:sticky md:top-0 md:flex md:h-screen md:w-68 md:shrink-0 md:overflow-y-auto',
           menuOpen ? 'flex' : 'hidden',
         )}
       >
-        <img
-          src="/itcg-logo.png"
-          alt="ITCG Delivering Technology"
-          className="mx-2 hidden h-9 w-auto self-start md:block"
-        />
+        {/* The logo has dark text: it sits on a white tile on the green menu. */}
+        <span className="mx-1 hidden self-start rounded-xl bg-white px-3 py-2 shadow-sm md:block">
+          <img src="/itcg-logo.png" alt="ITCG Delivering Technology" className="h-8 w-auto" />
+        </span>
         {sections.map((section) => (
           <div key={section.title} className="flex flex-col gap-1">
-            <p className="mx-2 mb-1 text-xs font-semibold tracking-wider text-muted uppercase">
+            <p className="mx-2 mb-1 text-xs font-semibold tracking-wider text-sidebar-muted uppercase">
               {section.title}
             </p>
             {section.items.map((item) => (
@@ -279,16 +278,23 @@ export function AppLayout() {
                 aria-current={item.to === currentItem ? 'page' : undefined}
                 onClick={() => setMenuOpen(false)}
                 className={cn(
-                  'flex min-h-10 items-center gap-3 rounded-lg px-3 text-[15px]',
+                  'flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] transition-colors',
                   item.to === currentItem
-                    ? 'bg-primary-soft font-semibold text-primary-ink'
-                    : 'hover:bg-subtle',
+                    ? 'bg-sidebar-active font-semibold text-sidebar-active-ink shadow-sm'
+                    : 'text-white hover:bg-white/10',
                 )}
               >
-                <item.icon className="size-4" aria-hidden />
+                <item.icon className="size-[18px]" aria-hidden />
                 <span className="flex-1">{item.label}</span>
                 {item.badge && badges[item.badge] > 0 ? (
-                  <span className="min-w-6 rounded-full bg-primary px-1.5 text-center text-xs leading-5 font-semibold text-white">
+                  <span
+                    className={cn(
+                      'min-w-6 rounded-full px-1.5 text-center text-xs leading-5 font-semibold',
+                      item.to === currentItem
+                        ? 'bg-sidebar-active-ink text-white'
+                        : 'bg-white text-sidebar-active-ink',
+                    )}
+                  >
                     {badges[item.badge]}
                     <span className="sr-only"> waiting</span>
                   </span>
@@ -298,15 +304,29 @@ export function AppLayout() {
           </div>
         ))}
 
-        <div className="mt-auto flex flex-col gap-3 border-t border-border pt-4">
-          <div className="px-2">
-            <p className="text-sm font-semibold">{user.fullName}</p>
-            <p className="text-[13px] text-muted">{user.designation ?? user.employeeCode}</p>
+        <div className="mt-auto flex flex-col gap-2">
+          <div className="flex items-center gap-3 rounded-xl bg-white/10 p-3">
+            <span
+              aria-hidden="true"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-sidebar-active-ink"
+            >
+              {initials(user.fullName)}
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-sm font-semibold">{user.fullName}</span>
+              <span className="truncate text-[13px] text-sidebar-muted">
+                {user.designation ?? user.employeeCode}
+              </span>
+            </span>
           </div>
-          <Button variant="ghost" size="sm" className="justify-start" onClick={() => signOut()}>
-            <LogOut aria-hidden />
+          <button
+            type="button"
+            onClick={() => signOut()}
+            className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-white hover:bg-white/10"
+          >
+            <LogOut aria-hidden className="size-4" />
             {isDev ? 'Sign out · switch test user' : 'Sign out'}
-          </Button>
+          </button>
         </div>
       </nav>
 
@@ -320,4 +340,12 @@ export function AppLayout() {
       </main>
     </div>
   );
+}
+
+/** "Helee Patel" → "HP". */
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/);
+  return (
+    (parts[0]?.[0] ?? '') + (parts.length > 1 ? (parts.at(-1)?.[0] ?? '') : '')
+  ).toUpperCase();
 }
