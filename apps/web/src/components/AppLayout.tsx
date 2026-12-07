@@ -7,6 +7,8 @@
  */
 import {
   Briefcase,
+  ChevronLeft,
+  ChevronRight,
   CalendarClock,
   ClipboardCheck,
   Database,
@@ -177,12 +179,31 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
   },
 ];
 
+const NARROW_KEY = 'hr.menuNarrow';
+
 const VERIFIER: Permission[] = ['import.manage', 'candidate.manage', 'candidate.view_confidential'];
 
 export function AppLayout() {
   const user = useCurrentUser();
   const { can, signOut, state } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  // Words hidden in the menu (computers only); remembered in this browser.
+  const [narrow, setNarrow] = useState(() => {
+    try {
+      return localStorage.getItem(NARROW_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleNarrow = () =>
+    setNarrow((now) => {
+      try {
+        localStorage.setItem(NARROW_KEY, now ? '0' : '1');
+      } catch {
+        // Storage may be blocked: the choice then lasts until the page is reloaded.
+      }
+      return !now;
+    });
   const isDev = state.status === 'signedIn' && state.mode === 'dev';
 
   const managerPending = useQuery({
@@ -254,83 +275,141 @@ export function AppLayout() {
         </Button>
       </header>
 
-      <nav
-        id="main-menu"
-        aria-label="Main menu"
-        className={cn(
-          'flex-col gap-6 bg-gradient-to-b from-sidebar to-sidebar-deep px-4 py-6 text-white md:sticky md:top-0 md:flex md:h-screen md:w-68 md:shrink-0 md:overflow-y-auto',
-          menuOpen ? 'flex' : 'hidden',
-        )}
-      >
-        {/* The white ITCG logo, straight on the navy menu. */}
-        <img
-          src="/itcg-logo-white.png"
-          alt="ITCG Delivering Technology"
-          className="mx-2 hidden h-10 w-auto self-start md:block"
-        />
-        {sections.map((section) => (
-          <div key={section.title} className="flex flex-col gap-1">
-            <p className="mx-2 mb-1 text-xs font-semibold tracking-wider text-sidebar-muted uppercase">
-              {section.title}
-            </p>
-            {section.items.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                aria-current={item.to === currentItem ? 'page' : undefined}
-                onClick={() => setMenuOpen(false)}
+      {/* The menu, with the arrow on its edge that hides or shows the words (computers). */}
+      <div className="relative md:sticky md:top-0 md:h-screen md:shrink-0">
+        <nav
+          id="main-menu"
+          aria-label="Main menu"
+          className={cn(
+            'h-full flex-col gap-6 bg-gradient-to-b from-sidebar to-sidebar-deep py-6 text-white md:flex md:overflow-y-auto md:transition-[width] md:duration-200',
+            narrow ? 'px-4 md:w-20 md:px-3' : 'px-4 md:w-68',
+            menuOpen ? 'flex' : 'hidden',
+          )}
+        >
+          {/* The white ITCG logo straight on the navy menu; only the emblem when narrow. */}
+          {narrow ? (
+            <img
+              src="/itcg-emblem-white.png"
+              alt="ITCG"
+              className="mx-auto hidden size-10 md:block"
+            />
+          ) : (
+            <img
+              src="/itcg-logo-white.png"
+              alt="ITCG Delivering Technology"
+              className="mx-2 hidden h-10 w-auto self-start md:block"
+            />
+          )}
+          {sections.map((section) => (
+            <div key={section.title} className="flex flex-col gap-1">
+              <p
                 className={cn(
-                  'flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] transition-colors',
-                  item.to === currentItem
-                    ? 'bg-sidebar-active font-semibold text-sidebar-active-ink shadow-sm'
-                    : 'text-white hover:bg-sidebar-hover',
+                  'mx-2 mb-1 text-xs font-semibold tracking-wider text-sidebar-muted uppercase',
+                  narrow && 'md:sr-only',
                 )}
               >
-                <item.icon className="size-[18px]" aria-hidden />
-                <span className="flex-1">{item.label}</span>
-                {item.badge && badges[item.badge] > 0 ? (
-                  <span
-                    className={cn(
-                      'min-w-6 rounded-full px-1.5 text-center text-xs leading-5 font-semibold',
-                      item.to === currentItem
-                        ? 'bg-sidebar-active-ink text-white'
-                        : 'bg-white text-sidebar-active-ink',
-                    )}
-                  >
-                    {badges[item.badge]}
-                    <span className="sr-only"> waiting</span>
-                  </span>
-                ) : null}
-              </Link>
-            ))}
-          </div>
-        ))}
+                {section.title}
+              </p>
+              {narrow ? (
+                <span
+                  aria-hidden="true"
+                  className="mx-auto mb-1 hidden h-px w-8 bg-white/25 md:block"
+                />
+              ) : null}
+              {section.items.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  title={narrow ? item.label : undefined}
+                  aria-current={item.to === currentItem ? 'page' : undefined}
+                  onClick={() => setMenuOpen(false)}
+                  className={cn(
+                    'relative flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] transition-colors',
+                    narrow && 'md:justify-center md:px-0',
+                    item.to === currentItem
+                      ? 'bg-sidebar-active font-semibold text-sidebar-active-ink shadow-sm'
+                      : 'text-white hover:bg-sidebar-hover',
+                  )}
+                >
+                  <item.icon className="size-[18px] shrink-0" aria-hidden />
+                  <span className={cn('flex-1', narrow && 'md:sr-only')}>{item.label}</span>
+                  {item.badge && badges[item.badge] > 0 ? (
+                    <span
+                      className={cn(
+                        'min-w-6 rounded-full px-1.5 text-center text-xs leading-5 font-semibold',
+                        narrow &&
+                          'md:absolute md:top-0.5 md:right-0.5 md:min-w-5 md:px-1 md:text-[10px] md:leading-4',
+                        item.to === currentItem
+                          ? 'bg-sidebar-active-ink text-white'
+                          : 'bg-white text-sidebar-active-ink',
+                      )}
+                    >
+                      {badges[item.badge]}
+                      <span className="sr-only"> waiting</span>
+                    </span>
+                  ) : null}
+                </Link>
+              ))}
+            </div>
+          ))}
 
-        <div className="mt-auto flex flex-col gap-2">
-          <div className="flex items-center gap-3 rounded-xl bg-sidebar-card p-3">
-            <span
-              aria-hidden="true"
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-sidebar-active-ink"
+          <div className="mt-auto flex flex-col gap-2">
+            <div
+              title={
+                narrow
+                  ? `${user.fullName}${user.designation ? `, ${user.designation}` : ''}`
+                  : undefined
+              }
+              className={cn(
+                'flex items-center gap-3 rounded-xl bg-sidebar-card p-3',
+                narrow && 'md:justify-center md:p-2',
+              )}
             >
-              {initials(user.fullName)}
-            </span>
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate text-sm font-semibold">{user.fullName}</span>
-              <span className="truncate text-[13px] text-sidebar-muted">
-                {user.designation ?? user.employeeCode}
+              <span
+                aria-hidden="true"
+                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-sidebar-active-ink"
+              >
+                {initials(user.fullName)}
               </span>
-            </span>
+              <span className={cn('flex min-w-0 flex-col', narrow && 'md:sr-only')}>
+                <span className="truncate text-sm font-semibold">{user.fullName}</span>
+                <span className="truncate text-[13px] text-sidebar-muted">
+                  {user.designation ?? user.employeeCode}
+                </span>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => signOut()}
+              title={narrow ? (isDev ? 'Sign out · switch test user' : 'Sign out') : undefined}
+              className={cn(
+                'flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-white hover:bg-sidebar-hover',
+                narrow && 'md:justify-center md:px-0',
+              )}
+            >
+              <LogOut aria-hidden className="size-4 shrink-0" />
+              <span className={cn(narrow && 'md:sr-only')}>
+                {isDev ? 'Sign out · switch test user' : 'Sign out'}
+              </span>
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => signOut()}
-            className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-white hover:bg-sidebar-hover"
-          >
-            <LogOut aria-hidden className="size-4" />
-            {isDev ? 'Sign out · switch test user' : 'Sign out'}
-          </button>
-        </div>
-      </nav>
+        </nav>
+        <button
+          type="button"
+          aria-controls="main-menu"
+          aria-expanded={!narrow}
+          aria-label={narrow ? 'Show the menu words' : 'Hide the menu words'}
+          title={narrow ? 'Show the menu words' : 'Hide the menu words'}
+          onClick={toggleNarrow}
+          className="absolute top-9 -right-3.5 z-10 hidden size-7 items-center justify-center rounded-full border border-border bg-surface text-sidebar shadow-md transition-colors hover:bg-primary-soft md:flex"
+        >
+          {narrow ? (
+            <ChevronRight aria-hidden className="size-4" />
+          ) : (
+            <ChevronLeft aria-hidden className="size-4" />
+          )}
+        </button>
+      </div>
 
       <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-8 md:py-8">
         {isDev ? (

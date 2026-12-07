@@ -3372,6 +3372,22 @@
       "reason": "Owner: 'cards value is not in align… in sidebar used this logo and remove current one with that white card'.",
       "requestedBy": "Owner",
       "verification": "Browser: numbers aligned, logo on navy; axe no problems; web tests pass."
+    },
+    {
+      "id": "CHG-0224",
+      "date": "2026-12-07",
+      "level": "UI",
+      "type": "Feature",
+      "summary": "Collapsible menu (arrow on its edge).",
+      "details": "On computers an arrow on the menu edge hides the words (icons only, 80 px; ITCG emblem; count bubbles; tooltips; names still read by screen readers) and shows them again; the choice is remembered in the browser (try/catch: works without storage). Phones keep the Menu button. New file: emblem cut from the white logo.",
+      "files": [
+        "apps/web/src/components/AppLayout.tsx",
+        "apps/web/src/components/menu.test.tsx",
+        "apps/web/public/itcg-emblem-white.png"
+      ],
+      "reason": "Owner: 'provide arrow like click on it then hide the text and again click then display it with text'.",
+      "requestedBy": "Owner",
+      "verification": "Menu tests 2 / 2; browser: 272 px ↔ 80 px, remembered after reload; axe no problems in both states."
     }
   ]
 }
