@@ -143,7 +143,8 @@ export function DashboardPage() {
               <t.icon className="size-5" />
             </span>
             <span className="flex min-w-0 flex-col gap-1">
-              <span className="text-sm font-medium text-muted">{t.label}</span>
+              {/* Two lines kept for every label, so all the numbers line up. */}
+              <span className="min-h-10 text-sm leading-5 font-medium text-muted">{t.label}</span>
               <span className="text-3xl font-bold text-primary tabular-nums">{t.value ?? '–'}</span>
             </span>
           </Card>

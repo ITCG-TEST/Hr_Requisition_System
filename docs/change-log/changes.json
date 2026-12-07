@@ -3356,6 +3356,22 @@
       "reason": "Owner: 'used this combination color' (palette picture).",
       "requestedBy": "Owner",
       "verification": "axe on 6 pages, 3 widths: no problems; web tests pass."
+    },
+    {
+      "id": "CHG-0223",
+      "date": "2026-12-07",
+      "level": "UI",
+      "type": "Change",
+      "summary": "Dashboard numbers aligned; white ITCG logo in the menu.",
+      "details": "Tile labels keep two lines of space so all numbers line up. Menu shows the white ITCG logo (from the CRF app, resized to 640×182, 18 KB) directly on navy, without the white card.",
+      "files": [
+        "apps/web/src/pages/DashboardPage.tsx",
+        "apps/web/src/components/AppLayout.tsx",
+        "apps/web/public/itcg-logo-white.png"
+      ],
+      "reason": "Owner: 'cards value is not in align… in sidebar used this logo and remove current one with that white card'.",
+      "requestedBy": "Owner",
+      "verification": "Browser: numbers aligned, logo on navy; axe no problems; web tests pass."
     }
   ]
 }

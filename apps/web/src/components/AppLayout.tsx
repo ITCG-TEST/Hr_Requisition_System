@@ -262,10 +262,12 @@ export function AppLayout() {
           menuOpen ? 'flex' : 'hidden',
         )}
       >
-        {/* The logo has dark text: it sits on a white tile on the green menu. */}
-        <span className="mx-1 hidden self-start rounded-xl bg-white px-3 py-2 shadow-sm md:block">
-          <img src="/itcg-logo.png" alt="ITCG Delivering Technology" className="h-8 w-auto" />
-        </span>
+        {/* The white ITCG logo, straight on the navy menu. */}
+        <img
+          src="/itcg-logo-white.png"
+          alt="ITCG Delivering Technology"
+          className="mx-2 hidden h-10 w-auto self-start md:block"
+        />
         {sections.map((section) => (
           <div key={section.title} className="flex flex-col gap-1">
             <p className="mx-2 mb-1 text-xs font-semibold tracking-wider text-sidebar-muted uppercase">
