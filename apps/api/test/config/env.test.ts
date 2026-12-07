@@ -51,6 +51,12 @@ describe('loadEnv', () => {
     });
     expect(graph.EMAIL_PROVIDER).toBe('graph');
     expect(loadEnv({ DATABASE_URL, SMTP_SECURE: 'true' }).SMTP_SECURE).toBe(true);
+    expect(
+      loadEnv({ DATABASE_URL, EMAIL_ONLY_TO: ' A@Example.com, b@example.com ' }).EMAIL_ONLY_TO,
+    ).toEqual(['a@example.com', 'b@example.com']);
+    expect(() => loadEnv({ DATABASE_URL, EMAIL_ONLY_TO: 'not-an-address' })).toThrow(
+      /EMAIL_ONLY_TO/,
+    );
   });
 
   it('converts API_PORT text to a number', () => {

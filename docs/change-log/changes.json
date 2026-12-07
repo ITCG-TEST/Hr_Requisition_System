@@ -3438,6 +3438,25 @@
       "reason": "Owner: 'continue' (Admin screens).",
       "requestedBy": "Owner",
       "verification": "As described."
+    },
+    {
+      "id": "CHG-0228",
+      "date": "2026-12-07",
+      "level": "L11",
+      "type": "Feature",
+      "summary": "Email test mode (EMAIL_ONLY_TO).",
+      "details": "Before real Microsoft sign-in and real emails: only the addresses in EMAIL_ONLY_TO receive emails; every other email is marked \"not sent (test mode)\" and never leaves; a warning at start-up.",
+      "files": [
+        "apps/api/src/config/env.ts",
+        "apps/api/src/notifications/worker.ts",
+        "apps/api/src/index.ts",
+        ".env.example",
+        "apps/api/test/notifications/emails.test.ts",
+        "apps/api/test/config/env.test.ts"
+      ],
+      "reason": "Owner wants to test with real Entra login and real emails; 94 real employees are in the system.",
+      "requestedBy": "Owner",
+      "verification": "Tests 30 / 30; breaking the check is caught."
     }
   ]
 }

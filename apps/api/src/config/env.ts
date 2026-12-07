@@ -79,6 +79,24 @@ const envSchema = z
     GRAPH_SENDER_MAILBOX: z.email('GRAPH_SENDER_MAILBOX must be an email address').optional(),
     /** Emails queued longer ago than this are never sent (a backlog stays quiet). */
     EMAIL_MAX_AGE_HOURS: z.coerce.number().int().min(1).max(720).default(72),
+    /**
+     * Test mode: only these addresses (comma-separated) receive emails; every other email
+     * is marked "not sent". Empty = everyone (normal use).
+     */
+    EMAIL_ONLY_TO: z
+      .string()
+      .optional()
+      .transform((s) =>
+        s
+          ? s
+              .split(',')
+              .map((a) => a.trim().toLowerCase())
+              .filter(Boolean)
+          : undefined,
+      )
+      .pipe(
+        z.array(z.email('EMAIL_ONLY_TO: a comma-separated list of email addresses')).optional(),
+      ),
     EMAIL_POLL_SECONDS: z.coerce.number().int().min(2).max(3600).default(15),
   })
   .superRefine((env, ctx) => {

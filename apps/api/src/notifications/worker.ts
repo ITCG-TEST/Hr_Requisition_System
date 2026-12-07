@@ -7,6 +7,7 @@
  *   10 minutes.
  * - Queued longer ago than `maxAgeHours`: never sent (DEAD), so a backlog stays quiet.
  * - A template that is switched off: not sent (DEAD).
+ * - Test mode (EMAIL_ONLY_TO): only the listed addresses receive emails; the rest DEAD.
  * - Failure: tried again after 1, 5, 30, 120 minutes; after 5 attempts, or when the
  *   address is refused for good: DEAD. Every attempt is written to notification_logs.
  */
@@ -22,6 +23,8 @@ const STUCK_MINUTES = 10;
 export interface WorkerOptions {
   webOrigin: string;
   maxAgeHours: number;
+  /** Test mode: only these addresses receive emails (lower case). */
+  onlyTo?: string[] | undefined;
   batch?: number;
   now?: () => Date;
 }
@@ -103,6 +106,13 @@ export function createEmailWorker(
       if (age > options.maxAgeHours * 3_600_000) {
         await finish(id, attempt, 'DEAD', {
           error: `Not sent: queued more than ${options.maxAgeHours} hours ago`,
+        });
+        result.dead += 1;
+        continue;
+      }
+      if (options.onlyTo && !options.onlyTo.includes(email.recipientEmail.toLowerCase())) {
+        await finish(id, attempt, 'DEAD', {
+          error: 'Not sent: test mode (the address is not in EMAIL_ONLY_TO)',
         });
         result.dead += 1;
         continue;

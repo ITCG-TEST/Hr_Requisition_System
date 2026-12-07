@@ -191,6 +191,22 @@ describe('the worker', () => {
     });
   });
 
+  it('test mode: only the listed addresses receive emails; the rest are marked not sent', async () => {
+    const allowed = await queued();
+    const other = await queued();
+    const { mailer, sent } = fakeMailer();
+    await createEmailWorker(prisma, mailer, {
+      ...options(),
+      onlyTo: [allowed.recipientEmail.toUpperCase().toLowerCase()],
+    }).runOnce();
+    expect(sent.map((e) => e.to)).toContain(allowed.recipientEmail);
+    expect(sent.map((e) => e.to)).not.toContain(other.recipientEmail);
+    expect(await row(other.id)).toMatchObject({
+      status: 'DEAD',
+      lastError: 'Not sent: test mode (the address is not in EMAIL_ONLY_TO)',
+    });
+  });
+
   it('an email left half-done by a stopped server is picked up after 10 minutes', async () => {
     const a = await queued();
     await prisma.notificationOutbox.update({

@@ -112,12 +112,21 @@ const emailWorker = mailer
   ? createEmailWorker(
       prisma,
       mailer,
-      { webOrigin: env.WEB_ORIGIN, maxAgeHours: env.EMAIL_MAX_AGE_HOURS },
+      {
+        webOrigin: env.WEB_ORIGIN,
+        maxAgeHours: env.EMAIL_MAX_AGE_HOURS,
+        onlyTo: env.EMAIL_ONLY_TO,
+      },
       logger,
     )
   : null;
 if (emailWorker) {
   emailWorker.start(env.EMAIL_POLL_SECONDS);
+  if (env.EMAIL_ONLY_TO) {
+    logger.warn(
+      `Emails: TEST MODE, only to ${env.EMAIL_ONLY_TO.length} address(es) in EMAIL_ONLY_TO`,
+    );
+  }
   logger.info(
     `Emails: ${mailer!.kind}${env.EMAIL_PROVIDER === 'smtp-dev' ? ' (Mailpit, http://localhost:8025)' : ''}, from ${mailer!.from}`,
   );
