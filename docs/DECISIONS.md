@@ -528,6 +528,16 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - **Lighter (owner, same day):** menu #178352 → #137547 and the sign-in panel in the same greens — the lightest green on which white text still reads at 4.5:1. Small text on these greens is white; the name card and hover use #0f6640.
 - Dashboard tiles: icon circles in green, orange, blue and purple (each icon 4.5:1 or more on its circle). Only real numbers; no invented trends or charts. Charts come with the Reports level, from real data.
 
+## D-043 — ITCG brand design system (2026-12-07)
+
+**Status:** The owner's design brief (Forest Green and Mint Green); supersedes the colours of D-042
+
+- **Colours (one place, `apps/web/src/index.css`):** Forest Green #087A50 (buttons, links, menu, important numbers; 5.4:1 with white), Mint #CCFCF0 (current menu item, icon circles, hovers), Dark Forest #075C3D (text on mint, headings), workspace #E9F5EF, white cards, text #172B24, borders #DCE9E2, muted green #A7E8D0, table headers #F1FAF5.
+- **One deviation for readability:** secondary text is slate #5A6A7E instead of #64748B, because #64748B is below 4.5:1 on the mint workspace (it is fine on white).
+- **Components:** primary buttons Forest Green; secondary buttons white with Forest text and a mint border; inputs rounded with a Forest focus ring; cards 16 px radius with a soft shadow; table headers in a light mint band; dashboard tiles with mint icon circles, Forest numbers and a gentle lift on hover; status badges stay pastel by meaning (green done, blue ready, orange waiting, red rejected, grey cancelled).
+- **Sign-in:** Forest Green panel with the ITCG logo, workflow and benefit cards; very light mint (#F1FCF7) behind the white sign-in card.
+- **Not changed:** structure, routes, data, APIs, permissions; no invented numbers.
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)

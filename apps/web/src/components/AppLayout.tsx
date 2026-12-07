@@ -281,7 +281,7 @@ export function AppLayout() {
                   'flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] transition-colors',
                   item.to === currentItem
                     ? 'bg-sidebar-active font-semibold text-sidebar-active-ink shadow-sm'
-                    : 'text-white hover:bg-sidebar-card',
+                    : 'text-white hover:bg-sidebar-hover',
                 )}
               >
                 <item.icon className="size-[18px]" aria-hidden />
@@ -322,7 +322,7 @@ export function AppLayout() {
           <button
             type="button"
             onClick={() => signOut()}
-            className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-white hover:bg-sidebar-card"
+            className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-white hover:bg-sidebar-hover"
           >
             <LogOut aria-hidden className="size-4" />
             {isDev ? 'Sign out · switch test user' : 'Sign out'}

@@ -726,3 +726,7 @@ Left: the headline, the requisition workflow in five steps and four advantage ca
 ## Green theme — ✅ 2026-12-05 (owner's request, with a reference picture)
 
 The whole app now uses a green palette (colours defined once in `apps/web/src/index.css`): a dark green menu with a mint pill for the current page and the person's initials at the bottom, a mint page background, rounded white cards with a soft shadow, and on the dashboard a greeting ("Welcome back, …!") and coloured icon circles on the five tiles. The sign-in page uses the same greens. Only real numbers are shown (the picture's made-up trends and income charts were not copied). Checked: all web tests 189 / 189; axe at 1440 and 390 on the dashboard, Manage referrals, Recruitment data and sign-in: no contrast or other problems.
+
+## Brand design system — ✅ 2026-12-07 (owner's design brief)
+
+Forest Green #087A50 and Mint #CCFCF0 applied through the shared colours and components, so every page follows: menu, buttons, inputs, cards, table headers, dashboard tiles and the sign-in page (logo on the Forest panel, light mint behind the card). Checked: web tests 189 / 189; axe with no problems on the dashboard (1440 and 390), Raise requisition, Recruitment data, Manage referrals and sign-in (1440, 1366 and 390); sign-in fits one screen on a computer. **Decisions:** D-043.

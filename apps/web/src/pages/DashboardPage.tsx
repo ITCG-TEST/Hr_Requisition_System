@@ -71,40 +71,33 @@ export function DashboardPage() {
     label: string;
     value: number | undefined;
     icon: LucideIcon;
-    /** Icon circle colours (each 4.5:1 or more on its circle). */
-    tone: string;
     highlight?: boolean;
   }[] = [
     {
       label: 'My requisitions',
       value: counts.data?.total,
       icon: FileText,
-      tone: 'bg-[#d9f2e4] text-[#0d5232]',
     },
     {
       label: 'Need your action',
       value: counts.data?.needsYourAction,
       icon: BellRing,
-      tone: 'bg-[#ffe7d6] text-[#9a3b0c]',
       highlight: true,
     },
     {
       label: 'Waiting for manager',
       value: counts.data?.waitingForManager,
       icon: Users,
-      tone: 'bg-[#dbeafe] text-[#1e40af]',
     },
     {
       label: 'Waiting for HR',
       value: counts.data?.waitingForHr,
       icon: Briefcase,
-      tone: 'bg-[#ede4fb] text-[#5b21b6]',
     },
     {
       label: 'In recruitment',
       value: counts.data?.inRecruitment,
       icon: TrendingUp,
-      tone: 'bg-[#d9f2e4] text-[#0d5232]',
     },
   ];
   const firstName = user.fullName.trim().split(/\s+/)[0] ?? user.fullName;
@@ -139,22 +132,19 @@ export function DashboardPage() {
           <Card
             key={t.label}
             className={cn(
-              'flex items-start gap-3 p-5',
+              'flex items-start gap-3 p-5 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-14px_rgba(7,92,61,0.35)]',
               t.highlight && (t.value ?? 0) > 0 && 'border-[#f5b98f] bg-[#fff6ef]',
             )}
           >
             <span
               aria-hidden="true"
-              className={cn(
-                'flex size-11 shrink-0 items-center justify-center rounded-full',
-                t.tone,
-              )}
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink"
             >
               <t.icon className="size-5" />
             </span>
             <span className="flex min-w-0 flex-col gap-1">
-              <span className="text-sm font-semibold text-foreground">{t.label}</span>
-              <span className="text-3xl font-bold tabular-nums">{t.value ?? '–'}</span>
+              <span className="text-sm font-medium text-muted">{t.label}</span>
+              <span className="text-3xl font-bold text-primary tabular-nums">{t.value ?? '–'}</span>
             </span>
           </Card>
         ))}

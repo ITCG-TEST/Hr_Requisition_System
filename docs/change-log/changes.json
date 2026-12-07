@@ -3286,6 +3286,25 @@
       "reason": "Owner: 'it looks dark make it little bit light in login page and side bar'.",
       "requestedBy": "Owner",
       "verification": "axe at 1440 and 390 on 4 pages: no contrast problems; web tests pass."
+    },
+    {
+      "id": "CHG-0219",
+      "date": "2026-12-07",
+      "level": "UI",
+      "type": "Feature",
+      "summary": "ITCG brand design system (Forest Green and Mint).",
+      "details": "Colour tokens per the brief; secondary buttons white with Forest text and mint border; rounded inputs with Forest focus ring; mint table headers; dashboard tiles with mint icon circles, Forest numbers, hover lift; sign-in panel Forest with the logo, light mint right side. Secondary text #5A6A7E for contrast on mint.",
+      "files": [
+        "apps/web/src/index.css",
+        "apps/web/src/components/ui/button.tsx",
+        "apps/web/src/components/ui/form-controls.tsx",
+        "apps/web/src/components/AppLayout.tsx",
+        "apps/web/src/pages/DashboardPage.tsx",
+        "apps/web/src/pages/SignInPage.tsx"
+      ],
+      "reason": "Owner's design brief: Forest Green #087A50 and Mint #CCFCF0 across every screen.",
+      "requestedBy": "Owner",
+      "verification": "Web tests 189 / 189; axe on 5 pages, 3 widths: no problems."
     }
   ]
 }

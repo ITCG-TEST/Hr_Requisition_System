@@ -13,7 +13,7 @@ import {
 import { cn } from '../../lib/utils';
 
 const control =
-  'w-full rounded-lg border border-border-strong bg-surface px-3 text-[15px] text-foreground placeholder:text-muted/80 focus-visible:border-primary aria-[invalid=true]:border-danger-ink disabled:bg-subtle';
+  'w-full rounded-xl border border-border-strong bg-surface px-3 text-[15px] text-foreground transition-colors duration-150 placeholder:text-muted/80 hover:border-primary/60 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 aria-[invalid=true]:border-danger-ink disabled:bg-subtle';
 // Text fields only: browsers count every dropdown as :read-only, which made them look disabled.
 const readOnly = 'read-only:bg-subtle read-only:text-muted';
 

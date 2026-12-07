@@ -8,27 +8,30 @@
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --color-background: #e9f5ee; /* soft mint page */
+  /* ITCG brand (owner's design brief, 2026-12-07): Forest Green #087A50, Mint #CCFCF0. */
+  --color-background: #e9f5ef; /* light mint workspace */
   --color-surface: #ffffff;
-  --color-foreground: #10241a;
-  --color-muted: #4a5d53; /* secondary text — 6.9:1 on white */
-  --color-border: #d6e8dd;
-  --color-border-strong: #a9c9b6;
-  --color-subtle: #eff8f2;
+  --color-foreground: #172b24;
+  --color-muted: #5a6a7e; /* slate; 4.9:1 on the mint page, 5.6:1 on white */
+  --color-border: #dce9e2;
+  --color-border-strong: #a3c4b4; /* inputs */
+  --color-subtle: #f1faf5; /* table headers, quiet fills */
+  --color-mint-muted: #a7e8d0;
 
-  --color-primary: #137547; /* buttons, links — 5.8:1 with white text */
-  --color-primary-hover: #0e5c37;
-  --color-primary-soft: #d9f2e4;
-  --color-primary-ink: #0d5232;
-  --color-brand-dark: #0f5f3b;
+  --color-primary: #087a50; /* Forest Green — 5.4:1 with white text */
+  --color-primary-hover: #075c3d;
+  --color-primary-soft: #ccfcf0; /* Mint Green */
+  --color-primary-ink: #075c3d; /* Dark Forest Green */
+  --color-brand-dark: #075c3d;
 
-  /* The menu on the left: dark green, white text, mint for the current page. */
-  --color-sidebar: #178352; /* lighter green; white text 4.8:1 */
-  --color-sidebar-deep: #137547;
-  --color-sidebar-muted: #ffffff; /* small text on the menu stays white (contrast) */
-  --color-sidebar-card: #0f6640; /* name card and hover, a little darker */
-  --color-sidebar-active: #c9f1da;
-  --color-sidebar-active-ink: #0a3d25;
+  /* The menu: Forest Green, white text, Mint for the current page. */
+  --color-sidebar: #087a50;
+  --color-sidebar-deep: #077049;
+  --color-sidebar-muted: #ffffff;
+  --color-sidebar-card: #075c3d;
+  --color-sidebar-hover: #0b865a; /* white text 4.6:1 */
+  --color-sidebar-active: #ccfcf0;
+  --color-sidebar-active-ink: #075c3d;
 
   --color-warning-soft: #fef3c7;
   --color-warning-ink: #8a4b0a;
@@ -47,6 +50,10 @@
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;
+  }
+  /* Table headers: a very light mint band. */
+  thead tr {
+    background-color: var(--color-subtle);
   }
   /* Visible keyboard focus everywhere (accessibility). */
   :focus-visible {
