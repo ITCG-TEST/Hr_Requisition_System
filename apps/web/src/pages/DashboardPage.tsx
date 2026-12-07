@@ -132,7 +132,7 @@ export function DashboardPage() {
           <Card
             key={t.label}
             className={cn(
-              'flex items-start gap-3 p-5 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-14px_rgba(7,92,61,0.35)]',
+              'flex items-start gap-3 p-5 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-14px_rgba(18,48,71,0.35)]',
               t.highlight && (t.value ?? 0) > 0 && 'border-[#f5b98f] bg-[#fff6ef]',
             )}
           >

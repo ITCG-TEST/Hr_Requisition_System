@@ -8,30 +8,30 @@
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* ITCG brand (owner's design brief, 2026-12-07): Forest Green #087A50, Mint #CCFCF0. */
-  --color-background: #e9f5ef; /* light mint workspace */
+  /* ITCG palette (owner, 2026-12-07): Deep Navy #123047, Teal #087F8C, Mint Aqua #D9F3F0. */
+  --color-background: #f1f7fa; /* Ice Blue page */
   --color-surface: #ffffff;
-  --color-foreground: #172b24;
-  --color-muted: #5a6a7e; /* slate; 4.9:1 on the mint page, 5.6:1 on white */
-  --color-border: #dce9e2;
-  --color-border-strong: #a3c4b4; /* inputs */
-  --color-subtle: #f1faf5; /* table headers, quiet fills */
-  --color-mint-muted: #a7e8d0;
+  --color-foreground: #12212b;
+  --color-muted: #5f6f86; /* slate; 4.8:1 on Ice Blue (#64748B would be 4.4:1) */
+  --color-border: #dce6ec;
+  --color-border-strong: #a9bfcc; /* inputs */
+  --color-subtle: #f4f9fb; /* table headers, quiet fills */
+  --color-mint-muted: #9fe1da;
 
-  --color-primary: #087a50; /* Forest Green — 5.4:1 with white text */
-  --color-primary-hover: #075c3d;
-  --color-primary-soft: #ccfcf0; /* Mint Green */
-  --color-primary-ink: #075c3d; /* Dark Forest Green */
-  --color-brand-dark: #075c3d;
+  --color-primary: #077a87; /* Teal (#087F8C a touch deeper): 5.1:1 with white, 4.7:1 on Ice Blue */
+  --color-primary-hover: #066570;
+  --color-primary-soft: #d9f3f0; /* Mint Aqua */
+  --color-primary-ink: #066570; /* dark teal: links, text on Mint Aqua (5.9:1) */
+  --color-brand-dark: #123047;
 
-  /* The menu: Forest Green, white text, Mint for the current page. */
-  --color-sidebar: #087a50;
-  --color-sidebar-deep: #077049;
-  --color-sidebar-muted: #ffffff;
-  --color-sidebar-card: #075c3d;
-  --color-sidebar-hover: #0b865a; /* white text 4.6:1 */
-  --color-sidebar-active: #ccfcf0;
-  --color-sidebar-active-ink: #075c3d;
+  /* The menu: Deep Navy, white text, Mint Aqua for the current page. */
+  --color-sidebar: #123047;
+  --color-sidebar-deep: #0e2639;
+  --color-sidebar-muted: #b9cddb; /* 8:1 on navy */
+  --color-sidebar-card: #1b3d57;
+  --color-sidebar-hover: #1e4664;
+  --color-sidebar-active: #d9f3f0;
+  --color-sidebar-active-ink: #123047;
 
   --color-warning-soft: #fef3c7;
   --color-warning-ink: #8a4b0a;

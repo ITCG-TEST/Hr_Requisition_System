@@ -82,12 +82,12 @@ export function SignInPage() {
     <div className="flex min-h-screen flex-col lg:h-screen lg:flex-row lg:overflow-hidden">
       <BrandPanel />
 
-      <section className="flex flex-1 items-center justify-center bg-[#f1fcf7] px-4 py-8 lg:py-4">
-        <div className="w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_16px_40px_-16px_rgba(13,82,50,0.35)]">
+      <section className="flex flex-1 items-center justify-center bg-[#f1f7fa] px-4 py-8 lg:py-4">
+        <div className="w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_16px_40px_-16px_rgba(18,48,71,0.35)]">
           {/* Teal strip across the top of the card (ITCG brand colours). */}
           <div
             aria-hidden="true"
-            className="h-1.5 bg-gradient-to-r from-[#087a50] via-[#3fae84] to-[#ccfcf0]"
+            className="h-1.5 bg-gradient-to-r from-[#123047] via-[#087f8c] to-[#d9f3f0]"
           />
           <div className="flex flex-col gap-5 p-7 sm:p-9">
             <img src="/itcg-logo.png" alt="ITCG Delivering Technology" className="h-auto w-32" />
@@ -213,7 +213,7 @@ function BrandPanel() {
   return (
     <section
       aria-label={`${COMPANY_NAME}, ${APP_NAME}`}
-      className="relative flex flex-col justify-center gap-6 overflow-hidden bg-gradient-to-br from-[#087a50] via-[#087a50] to-[#075c3d] px-6 py-10 text-white sm:px-12 lg:w-[54%] lg:px-14 lg:py-8"
+      className="relative flex flex-col justify-center gap-6 overflow-hidden bg-gradient-to-br from-[#123047] via-[#123047] to-[#0c2233] px-6 py-10 text-white sm:px-12 lg:w-[54%] lg:px-14 lg:py-8"
     >
       {/* Soft brand circles in the background. */}
       <div
@@ -264,9 +264,9 @@ function BrandPanel() {
         {ADVANTAGES.map(([Icon, title, text]) => (
           <li
             key={title}
-            className="flex items-start gap-3 rounded-xl border border-white/20 bg-[#075c3d]/60 p-4 backdrop-blur-sm"
+            className="flex items-start gap-3 rounded-xl border border-white/20 bg-white/[0.06] p-4 backdrop-blur-sm"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft/15 text-mint-muted">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#087f8c]/40 text-mint-muted">
               <Icon aria-hidden className="size-5" />
             </span>
             <span className="flex flex-col gap-0.5">

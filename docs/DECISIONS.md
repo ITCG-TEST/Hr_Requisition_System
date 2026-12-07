@@ -538,6 +538,24 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - **Sign-in:** Forest Green panel with the ITCG logo, workflow and benefit cards; very light mint (#F1FCF7) behind the white sign-in card.
 - **Not changed:** structure, routes, data, APIs, permissions; no invented numbers.
 
+## D-044 — Company lists (A2)
+
+**Date:** 2026-12-07 · **Status:** Built under the owner's go-ahead
+
+- **Lists:** departments, locations, employment types, interview types, contact methods and reasons for not joining join Settings → Lists, with the same rules as before (add, rename, hide, show, reorder; nothing deleted; a name only once, whatever the capitals; at least one option stays visible; every change audited).
+- **Who:** these are company lists, so they need `admin.master_data` (Admin, Super Admin). Sources, domains and designations stay with `admin.recruitment_lists` (HR too). Each person sees only the lists they may manage.
+- **Departments are always A to Z:** the table has no order column, and adding one would be a database change while the other folder's database change is still unmerged.
+- **"Domains"** is now called just that (it was "Departments / Domains" before departments had their own list).
+- **Experience bands** stay as seeded: they carry year ranges the import uses, so they need their own editor (later).
+
+## D-045 — Navy, Teal and Mint Aqua palette (2026-12-07)
+
+**Status:** The owner's palette; replaces the colours of D-043 (the component styles of D-043 stay)
+
+- Deep Navy #123047 (menu, sign-in panel, branding), Teal for buttons and active elements, Mint Aqua #D9F3F0 (current menu item, icon circles, highlights), Ice Blue #F1F7FA (page), white cards and forms, slate secondary text.
+- **Two small adjustments for readability (WCAG 4.5:1 for normal text):** Teal is #077A87 instead of #087F8C (small teal links on Ice Blue were 4.4:1; now 4.7:1, white on Teal 5.1:1); slate is #5F6F86 instead of #64748B (4.8:1 on Ice Blue instead of 4.4:1). Both look practically the same.
+- Status badges keep their meaning colours (green done, blue ready, orange waiting, red rejected, grey cancelled).
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)

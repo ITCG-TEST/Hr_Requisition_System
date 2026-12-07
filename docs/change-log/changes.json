@@ -3338,6 +3338,24 @@
       "reason": "Owner: 'continue' (Admin screens).",
       "requestedBy": "Owner",
       "verification": "As described."
+    },
+    {
+      "id": "CHG-0222",
+      "date": "2026-12-07",
+      "level": "UI",
+      "type": "Change",
+      "summary": "Navy, Teal and Mint Aqua palette.",
+      "details": "Colour tokens: Deep Navy #123047 menu and sign-in panel, Teal #077A87 (from #087F8C, for 4.5:1 on Ice Blue) buttons and links, Mint Aqua #D9F3F0 highlights, Ice Blue #F1F7FA page, slate #5F6F86; navy shadows.",
+      "files": [
+        "apps/web/src/index.css",
+        "apps/web/src/pages/SignInPage.tsx",
+        "apps/web/src/components/ui/display.tsx",
+        "apps/web/src/pages/DashboardPage.tsx",
+        "docs/DECISIONS.md"
+      ],
+      "reason": "Owner: 'used this combination color' (palette picture).",
+      "requestedBy": "Owner",
+      "verification": "axe on 6 pages, 3 widths: no problems; web tests pass."
     }
   ]
 }

@@ -743,3 +743,7 @@ Forest Green #087A50 and Mint #CCFCF0 applied through the shared colours and com
 | Accessibility and phones | axe; widths 1440 and 390                        | ✅ no problems                                  |
 
 **Next:** A3 — settings and email templates.
+
+## Navy, Teal and Mint Aqua palette — ✅ 2026-12-07 (owner's palette)
+
+Deep Navy menu and sign-in panel, Teal buttons and links, Mint Aqua current item and icon circles, Ice Blue page, white cards. Teal #077A87 and slate #5F6F86 are a touch deeper than given, so small text stays readable (D-045). Checked: axe with no problems on the dashboard, Raise requisition, Recruitment data, Manage referrals, Lists and sign-in (1440, 1366 and 390); web tests pass.
