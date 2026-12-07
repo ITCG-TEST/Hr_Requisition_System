@@ -26,3 +26,4 @@ export * from './verification';
 export * from './candidate';
 export * from './application';
 export * from './admin-users';
+export * from './admin-settings';

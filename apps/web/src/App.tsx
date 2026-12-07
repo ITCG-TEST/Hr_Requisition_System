@@ -11,6 +11,7 @@
  *   /referrals/manage      HR: all referrals; /referrals/manage/:id
  *   /referrals/timeline    HR and Admin: dates of each referral (R7)
  *   /admin/users           Admin: users, roles, managers (A1)
+ *   /admin/settings        Admin: company settings; /admin/templates email templates (A3)
  *   /candidates            HR: recruitment data; /candidates/:id one candidate (D8)
  *   /imports               HR: old Excel/CSV files; /imports/:id one import
  *   /verification          HR: imported rows become candidates (or are linked or rejected)
@@ -31,6 +32,8 @@ import { EditRequisitionPage } from './pages/EditRequisitionPage';
 import { HrQueuePage } from './pages/HrQueuePage';
 import { HrReferralDetailPage } from './pages/HrReferralDetailPage';
 import { HrReferralsPage } from './pages/HrReferralsPage';
+import { AdminSettingsPage } from './pages/AdminSettingsPage';
+import { AdminTemplatePage, AdminTemplatesPage } from './pages/AdminTemplatesPage';
 import { AdminUserPage } from './pages/AdminUserPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
 import { CandidatePage } from './pages/CandidatePage';
@@ -123,6 +126,30 @@ export const routes: RouteObject[] = [
             element: (
               <RequirePermission permission="referral.manage">
                 <HrReferralsPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'admin/settings',
+            element: (
+              <RequirePermission permission="admin.settings">
+                <AdminSettingsPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'admin/templates',
+            element: (
+              <RequirePermission permission="admin.templates">
+                <AdminTemplatesPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'admin/templates/:code',
+            element: (
+              <RequirePermission permission="admin.templates">
+                <AdminTemplatePage />
               </RequirePermission>
             ),
           },

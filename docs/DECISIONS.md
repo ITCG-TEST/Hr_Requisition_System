@@ -556,6 +556,15 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - **Two small adjustments for readability (WCAG 4.5:1 for normal text):** Teal is #077A87 instead of #087F8C (small teal links on Ice Blue were 4.4:1; now 4.7:1, white on Teal 5.1:1); slate is #5F6F86 instead of #64748B (4.8:1 on Ice Blue instead of 4.4:1). Both look practically the same.
 - Status badges keep their meaning colours (green done, blue ready, orange waiting, red rejected, grey cancelled).
 
+## D-046 — Company settings and email templates (A3)
+
+**Date:** 2026-12-07 · **Status:** Built under the owner's go-ahead
+
+- **Settings (`admin.settings`):** only known settings, each with its own rule: company time zone (a real time zone), allowed currencies (three capital letters, at least one) and the default currency (one of them), largest resume (1–25 MB) and which kinds (PDF, Word), largest import file (1–25 MB) and most rows (100–20,000), referrals on / off, the consent wording, reminder hours (1–720; used once reminders exist).
+- **Consent wording:** a new wording gets a new version by itself (v1 → v2); each referral keeps the wording and version it was given with.
+- **Email templates (`admin.templates`):** subject and text can change; only the values that email has (e.g. `{{requestNo}}`), sections that open and close, no HTML in the subject, and no active content (scripts, frames, forms, event attributes, javascript: or data: links). On / off per email (off: not sent). Preview with made-up values in a sealed frame. "Back to the standard wording" asks first.
+- **Safety:** every save carries the version the admin saw; every change audited (`settings.changed`, `template.changed`, `template.reset`).
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)

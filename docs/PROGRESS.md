@@ -747,3 +747,16 @@ Forest Green #087A50 and Mint #CCFCF0 applied through the shared colours and com
 ## Navy, Teal and Mint Aqua palette — ✅ 2026-12-07 (owner's palette)
 
 Deep Navy menu and sign-in panel, Teal buttons and links, Mint Aqua current item and icon circles, Ice Blue page, white cards. Teal #077A87 and slate #5F6F86 are a touch deeper than given, so small text stays readable (D-045). Checked: axe with no problems on the dashboard, Raise requisition, Recruitment data, Manage referrals, Lists and sign-in (1440, 1366 and 390); web tests pass.
+
+## A3 — Company settings and email templates — ✅ 2026-12-07 (owner's go-ahead)
+
+**What was built:** **Settings → Company settings** (time zone, currencies, file limits, import limits, referrals and consent wording, reminder hours) and **Settings → Email templates** (all 19 emails; edit subject and text with the values each can use, on / off, preview with made-up values, back to the standard wording). API `/admin/settings`, `/admin/templates`. No database change. **Decisions:** D-046.
+
+| Check                    | How                                                          | Result                                        |
+| ------------------------ | ------------------------------------------------------------ | --------------------------------------------- |
+| All tests                | web and API suites                                           | ✅ 932 / 932 (734 API + 198 web)              |
+| Tests can fail           | 8 protections broken one at a time                           | ✅ 8 caught                                   |
+| Real browser (Edge)      | as Dev Admin: settings, templates, one template with preview | ✅ nothing saved; preview sealed (no scripts) |
+| Accessibility and phones | axe; widths 1440 and 390                                     | ✅ no problems                                |
+
+**Next:** A4 — the audit log screen.

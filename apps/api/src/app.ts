@@ -14,6 +14,7 @@ import cors from 'cors';
 import express, { type Router } from 'express';
 import helmet from 'helmet';
 import { createListService } from './admin/list-service';
+import { createSettingsAdmin } from './admin/settings-admin';
 import { createUserAdmin } from './admin/user-admin';
 import { attachAudit } from './audit/audit-log';
 import { authenticate } from './auth/authenticate';
@@ -34,6 +35,7 @@ import { createReferralTimelineService } from './referrals/referral-timeline';
 import { createReferralService } from './referrals/referral-service';
 import { importsRouter } from './routes/imports';
 import { verificationRouter } from './routes/verification';
+import { adminSettingsRouter } from './routes/admin-settings';
 import { adminUsersRouter } from './routes/admin-users';
 import { applicationsRouter } from './routes/applications';
 import { candidatesRouter } from './routes/candidates';
@@ -114,6 +116,10 @@ export function createApp(deps: AppDeps) {
   app.use(`${API_PREFIX}/referrals`, referralsRouter(referrals, receiveResume(prisma)));
   app.use(`${API_PREFIX}/lists`, listsRouter(createListService(prisma)));
   app.use(`${API_PREFIX}/admin/users`, adminUsersRouter(createUserAdmin(prisma)));
+  app.use(
+    `${API_PREFIX}/admin`,
+    adminSettingsRouter(createSettingsAdmin(prisma, deps.env.WEB_ORIGIN)),
+  );
   const imports = createImportService(prisma, deps.storage);
   const importReview = createImportReview(prisma, imports);
   app.use(`${API_PREFIX}/imports`, importsRouter(imports, importReview, prisma));

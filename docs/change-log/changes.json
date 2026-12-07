@@ -3388,6 +3388,56 @@
       "reason": "Owner: 'provide arrow like click on it then hide the text and again click then display it with text'.",
       "requestedBy": "Owner",
       "verification": "Menu tests 2 / 2; browser: 272 px ↔ 80 px, remembered after reload; axe no problems in both states."
+    },
+    {
+      "id": "CHG-0225",
+      "date": "2026-12-07",
+      "level": "A3",
+      "type": "Feature",
+      "summary": "Company settings and email templates API.",
+      "details": "/admin/settings (known keys, each by its own rule; default currency must be allowed; consent version bumps with a new wording) and /admin/templates (list, one, change, preview, reset; only the values of that email; no active content).",
+      "files": [
+        "packages/shared/src/admin-settings.ts",
+        "packages/shared/src/index.ts",
+        "apps/api/src/admin/settings-admin.ts",
+        "apps/api/src/routes/admin-settings.ts",
+        "apps/api/src/app.ts"
+      ],
+      "reason": "Owner: 'continue' (Admin screens).",
+      "requestedBy": "Owner",
+      "verification": "API tests 7 / 7; 8 protections broken: 8 caught."
+    },
+    {
+      "id": "CHG-0226",
+      "date": "2026-12-07",
+      "level": "A3",
+      "type": "Feature",
+      "summary": "Company settings and email template screens.",
+      "details": "Settings → Company settings (only changed values sent with their version), Email templates list and editor (values, preview in a sealed frame, on / off, back to standard); menu items.",
+      "files": [
+        "apps/web/src/pages/AdminSettingsPage.tsx",
+        "apps/web/src/pages/AdminTemplatesPage.tsx",
+        "apps/web/src/App.tsx",
+        "apps/web/src/components/AppLayout.tsx"
+      ],
+      "reason": "Owner: 'continue' (Admin screens).",
+      "requestedBy": "Owner",
+      "verification": "Screen tests 5 / 5; browser and axe: no problems."
+    },
+    {
+      "id": "CHG-0227",
+      "date": "2026-12-07",
+      "level": "A3",
+      "type": "Test",
+      "summary": "A3 checked.",
+      "details": "settings.test.ts (rights, rules, currency, version, consent version, templates rules, preview, reset; everything restored afterwards) and admin-settings.test.tsx.",
+      "files": [
+        "apps/api/test/admin/settings.test.ts",
+        "apps/web/src/pages/admin-settings.test.tsx"
+      ],
+      "reason": "Owner: 'continue' (Admin screens).",
+      "requestedBy": "Owner",
+      "verification": "As described."
     }
   ]
 }
