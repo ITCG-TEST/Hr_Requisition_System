@@ -1,5 +1,7 @@
 /**
- * Dropdown lists managed by HR and Admin (Module 2, D1A): sources, domains, designations.
+ * Dropdown lists (Module 2, D1A; A2): sources, domains, designations (HR and Admin), and
+ * departments, locations, employment types, interview types, contact methods and reasons
+ * for not joining (Admin). Departments are always A to Z (no order column).
  *
  * Nothing is deleted: an option is hidden, so old records keep it. Changes to one
  * list happen one after the other (lock), so a name cannot be added twice at once.
@@ -7,6 +9,7 @@
 import type { Request } from 'express';
 import {
   addListItemSchema,
+  canReorder,
   changeListItemSchema,
   reorderListSchema,
   type ListItem,
@@ -28,20 +31,36 @@ const ENTITY: Record<ListKey, string> = {
   sources: 'candidate_source',
   domains: 'domain',
   designations: 'designation',
+  departments: 'department',
+  locations: 'location',
+  employmentTypes: 'employment_type',
+  interviewTypes: 'interview_type',
+  contactMethods: 'contact_method',
+  nonJoiningReasons: 'non_joining_reason',
 };
 
-/** The three tables have the same columns. */
+/** The tables share code, name, sort order and "in use" (departments: no sort order). */
 function table(db: Prisma.TransactionClient | PrismaClient, list: ListKey) {
-  const tables = {
-    sources: db.candidateSource as unknown as Prisma.TransactionClient['domain'],
+  type Table = Prisma.TransactionClient['domain'];
+  const tables: Record<ListKey, unknown> = {
+    sources: db.candidateSource,
     domains: db.domain,
-    designations: db.designation as unknown as Prisma.TransactionClient['domain'],
+    designations: db.designation,
+    departments: db.department,
+    locations: db.location,
+    employmentTypes: db.employmentType,
+    interviewTypes: db.interviewType,
+    contactMethods: db.contactMethod,
+    nonJoiningReasons: db.nonJoiningReason,
   };
-  return tables[list];
+  return tables[list] as Table;
 }
 
 const where = { code: { not: OLD_DATA } };
-const orderBy = [{ sortOrder: 'asc' as const }, { name: 'asc' as const }];
+const orderFor = (list: ListKey) =>
+  canReorder(list)
+    ? [{ sortOrder: 'asc' as const }, { name: 'asc' as const }]
+    : [{ name: 'asc' as const }];
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 const toCode = (name: string) =>
@@ -53,7 +72,7 @@ const toCode = (name: string) =>
 
 export function createListService(prisma: PrismaClient) {
   async function get(list: ListKey): Promise<ListItem[]> {
-    const rows = await table(prisma, list).findMany({ where, orderBy });
+    const rows = await table(prisma, list).findMany({ where, orderBy: orderFor(list) });
     return rows.map((r) => ({
       id: r.id,
       name: r.name,
@@ -97,14 +116,24 @@ export function createListService(prisma: PrismaClient) {
     const { name } = addListItemSchema.parse(body);
     await change(list, async (tx) => {
       await refuseDuplicate(tx, list, name);
-      const rows = await table(tx, list).findMany({ select: { code: true, sortOrder: true } });
+      const rows = (await table(tx, list).findMany({
+        select: { code: true, ...(canReorder(list) ? { sortOrder: true } : {}) },
+      })) as { code: string; sortOrder?: number }[];
       // The codes the system itself uses are taken in every list.
       const codes = new Set([...rows.map((r) => r.code), OLD_DATA, ...LOCKED]);
       const base = toCode(name);
       let code = base;
       for (let n = 2; codes.has(code); n += 1) code = `${base}_${n}`;
-      const last = Math.max(0, ...rows.filter((r) => r.code !== OLD_DATA).map((r) => r.sortOrder));
-      const created = await table(tx, list).create({ data: { code, name, sortOrder: last + 10 } });
+      const last = Math.max(
+        0,
+        ...rows.filter((r) => r.code !== OLD_DATA).map((r) => r.sortOrder ?? 0),
+      );
+      const created = await table(tx, list).create({
+        data: { code, name, ...(canReorder(list) ? { sortOrder: last + 10 } : {}) } as {
+          code: string;
+          name: string;
+        },
+      });
       await tx.auditLog.create({
         data: auditData(req, {
           action: 'list.added',
@@ -167,10 +196,11 @@ export function createListService(prisma: PrismaClient) {
 
   async function reorder(req: Request, list: ListKey, body: unknown): Promise<ListItem[]> {
     const { seen, order } = reorderListSchema.parse(body);
+    if (!canReorder(list)) throw businessRule('Departments are always listed A to Z.');
     await change(list, async (tx) => {
       const rows = await table(tx, list).findMany({
         where,
-        orderBy,
+        orderBy: orderFor(list),
         select: { id: true, name: true },
       });
       const current = rows.map((r) => r.id);

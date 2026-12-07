@@ -3305,6 +3305,39 @@
       "reason": "Owner's design brief: Forest Green #087A50 and Mint #CCFCF0 across every screen.",
       "requestedBy": "Owner",
       "verification": "Web tests 189 / 189; axe on 5 pages, 3 widths: no problems."
+    },
+    {
+      "id": "CHG-0220",
+      "date": "2026-12-07",
+      "level": "A2",
+      "type": "Feature",
+      "summary": "Company lists in Settings → Lists (A2).",
+      "details": "Departments (A to Z), locations, employment types, interview types, contact methods, reasons for not joining; admin.master_data per list; HR keeps the recruitment lists; screens show only permitted lists; \"Domains\" renamed.",
+      "files": [
+        "packages/shared/src/lists.ts",
+        "apps/api/src/admin/list-service.ts",
+        "apps/api/src/routes/lists.ts",
+        "apps/web/src/pages/ListsPage.tsx"
+      ],
+      "reason": "Owner: 'continue' (Admin screens).",
+      "requestedBy": "Owner",
+      "verification": "Tests; 4 protections broken: 4 caught; browser and axe: no problems."
+    },
+    {
+      "id": "CHG-0221",
+      "date": "2026-12-07",
+      "level": "A2",
+      "type": "Test",
+      "summary": "A2 checked.",
+      "details": "New company-lists API tests; the lists tests now keep to the recruitment lists and expect 403 for HR on departments; screen tests for permitted lists and no reorder on departments.",
+      "files": [
+        "apps/api/test/admin/company-lists.test.ts",
+        "apps/api/test/admin/lists.test.ts",
+        "apps/web/src/pages/lists.test.tsx"
+      ],
+      "reason": "Owner: 'continue' (Admin screens).",
+      "requestedBy": "Owner",
+      "verification": "As described."
     }
   ]
 }

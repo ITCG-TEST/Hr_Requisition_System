@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { LIST_KEYS, type ListItem, type ListKey } from '@hr/shared';
+import { RECRUITMENT_LISTS, type ListItem, type ListKey } from '@hr/shared';
 import type { Prisma } from '../../src/generated/prisma/client';
 import { buildTestApp, testPrisma as prisma } from '../http/helpers';
 
@@ -32,20 +32,22 @@ const auditOf = (res: request.Response) =>
 // Other test files look at these lists: leave them as they were.
 const before: Record<string, { id: string; name: string; sortOrder: number; isActive: boolean }[]> =
   {};
-const tables = {
+const tables: Record<string, typeof prisma.domain> = {
   sources: prisma.candidateSource as unknown as typeof prisma.domain,
   domains: prisma.domain,
   designations: prisma.designation as unknown as typeof prisma.domain,
 };
+// The company lists (A2) are tested in company-lists.test.ts.
+const LIST_KEYS = RECRUITMENT_LISTS;
 beforeEach(async () => {
-  for (const list of LIST_KEYS) before[list] ??= await tables[list].findMany();
+  for (const list of LIST_KEYS) before[list] ??= await tables[list]!.findMany();
 });
 afterAll(async () => {
   for (const list of LIST_KEYS) {
     const rows = before[list] ?? [];
-    await tables[list].deleteMany({ where: { id: { notIn: rows.map((r) => r.id) } } });
+    await tables[list]!.deleteMany({ where: { id: { notIn: rows.map((r) => r.id) } } });
     for (const { id, name, sortOrder, isActive } of rows) {
-      await tables[list].update({ where: { id }, data: { name, sortOrder, isActive } });
+      await tables[list]!.update({ where: { id }, data: { name, sortOrder, isActive } });
     }
   }
 });
@@ -77,7 +79,9 @@ describe('who may', () => {
   it('needs sign-in; unknown lists and options are 404', async () => {
     expect((await request(app).get('/api/v1/lists/domains')).status).toBe(401);
     expect((await call('get', 'users')).status).toBe(404);
-    expect((await call('post', 'departments', { name: 'x' })).status).toBe(404);
+    expect((await call('post', 'nothing', { name: 'x' })).status).toBe(404);
+    // Departments exist since A2, but they are a company list: Admin only.
+    expect((await call('post', 'departments', { name: 'x' })).status).toBe(403);
     const body = { name: 'x', seen: { name: 'x', isActive: true } };
     expect((await call('patch', `domains/${randomUUID()}`, body)).status).toBe(404);
     expect((await call('patch', 'domains/abc', body)).status).toBe(404);

@@ -1,8 +1,29 @@
-/** Dropdown lists that HR and Admin manage (Module 2, D1A). */
+/**
+ * Dropdown lists (Module 2, D1A; A2). HR and Admin manage the recruitment lists; Admin
+ * and Super Admin the company lists (admin.master_data).
+ */
 import { z } from 'zod';
+import type { Permission } from './auth';
 
-export const LIST_KEYS = ['sources', 'domains', 'designations'] as const;
+export const LIST_KEYS = [
+  'sources',
+  'domains',
+  'designations',
+  'departments',
+  'locations',
+  'employmentTypes',
+  'interviewTypes',
+  'contactMethods',
+  'nonJoiningReasons',
+] as const;
 export type ListKey = (typeof LIST_KEYS)[number];
+
+/** HR and Admin (D1A). The others are company lists: Admin and Super Admin (A2). */
+export const RECRUITMENT_LISTS: readonly ListKey[] = ['sources', 'domains', 'designations'];
+export const listPermission = (list: ListKey): Permission =>
+  RECRUITMENT_LISTS.includes(list) ? 'admin.recruitment_lists' : 'admin.master_data';
+/** Departments have no order of their own: always A to Z. */
+export const canReorder = (list: ListKey) => list !== 'departments';
 
 export const MAX_LIST_NAME = 100;
 

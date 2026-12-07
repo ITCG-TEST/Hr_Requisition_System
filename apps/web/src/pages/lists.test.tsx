@@ -74,7 +74,7 @@ describe('the list', () => {
 
   it('switches lists, with the choice in the address', async () => {
     const { user, router } = open();
-    await user.click(await screen.findByRole('button', { name: 'Departments / Domains' }));
+    await user.click(await screen.findByRole('button', { name: 'Domains' }));
     expect(await screen.findByText('Sales')).toBeInTheDocument();
     expect(router.state.location.search).toBe('?list=domains');
   });
@@ -175,5 +175,38 @@ describe('changing', () => {
     await user.click(await screen.findByRole('button', { name: 'Hide LinkedIn' }));
     expect(await screen.findByText('LinkedIn Premium')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('changed by someone else');
+  });
+});
+
+describe('company lists (A2)', () => {
+  const admin: CurrentUser = {
+    ...devEmployee,
+    employeeCode: 'DEV-0001',
+    permissions: [...devEmployee.permissions, 'admin.recruitment_lists', 'admin.master_data'],
+  };
+  it('HR sees only the recruitment lists', async () => {
+    open();
+    const group = await screen.findByRole('group', { name: 'List' });
+    expect(
+      within(group)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Sources', 'Domains', 'Designations']);
+  });
+
+  it('Admin also sees the company lists; departments have no up / down buttons', async () => {
+    fakeApi({
+      ...baseHandlers(admin),
+      'GET /lists/departments': () => ok([option(7, 'Engineering'), option(8, 'Finance')]),
+      'GET /lists/locations': () => ok([option(9, 'Ahmedabad'), option(6, 'Pune')]),
+    });
+    renderApp('/lists?list=departments', { signedInAs: 'DEV-0001' });
+    const group = await screen.findByRole('group', { name: 'List' });
+    expect(within(group).getAllByRole('button')).toHaveLength(9);
+    expect(await screen.findByText('Engineering')).toBeInTheDocument();
+    expect(screen.getByText(/Always shown A to Z/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Move Engineering up' })).toBeNull();
+    await userEvent.setup().click(within(group).getByRole('button', { name: 'Locations' }));
+    expect(await screen.findByRole('button', { name: 'Move Pune down' })).toBeInTheDocument();
   });
 });

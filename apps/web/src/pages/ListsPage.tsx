@@ -1,12 +1,21 @@
 /**
- * Dropdown lists managed by HR and Admin (Module 2, D1A): add, rename, hide, show, reorder.
+ * Dropdown lists (Module 2, D1A; A2): add, rename, hide, show, reorder. HR sees the
+ * recruitment lists; Admin also the company lists (departments, locations …).
  * The chosen list is in the address bar (?list=domains).
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { addListItemSchema, LIST_KEYS, type ListItem, type ListKey } from '@hr/shared';
+import {
+  addListItemSchema,
+  canReorder,
+  LIST_KEYS,
+  listPermission,
+  type ListItem,
+  type ListKey,
+} from '@hr/shared';
+import { useAuth } from '../auth/AuthProvider';
 import { Button } from '../components/ui/button';
 import { Alert, Badge, Card, Spinner } from '../components/ui/display';
 import { Field, Input } from '../components/ui/form-controls';
@@ -14,21 +23,36 @@ import { api, ApiError } from '../lib/api';
 
 const LABEL: Record<ListKey, string> = {
   sources: 'Sources',
-  domains: 'Departments / Domains',
+  domains: 'Domains',
   designations: 'Designations',
+  departments: 'Departments',
+  locations: 'Locations',
+  employmentTypes: 'Employment types',
+  interviewTypes: 'Interview types',
+  contactMethods: 'Contact methods',
+  nonJoiningReasons: 'Reasons for not joining',
 };
 const USED_IN: Record<ListKey, string> = {
   sources: 'Where a candidate came from.',
   domains: 'Used on requisitions, referrals and candidates.',
   designations: 'Used as job roles on requisitions, and for employees.',
+  departments: 'The departments employees belong to. Always shown A to Z.',
+  locations: 'Offices: on requisitions, referrals and employees.',
+  employmentTypes: 'Full time, contract … on requisitions.',
+  interviewTypes: 'The kind of interview HR schedules.',
+  contactMethods: 'How HR followed up with a candidate.',
+  nonJoiningReasons: 'Why a selected candidate did not join.',
 };
 
 export function ListsPage() {
+  const { can } = useAuth();
   const [params, setParams] = useSearchParams();
+  // Only the lists this person may manage.
+  const keys = LIST_KEYS.filter((k) => can(listPermission(k)));
   const raw = params.get('list');
-  const list: ListKey = (LIST_KEYS as readonly string[]).includes(raw ?? '')
+  const list: ListKey = (keys as readonly string[]).includes(raw ?? '')
     ? (raw as ListKey)
-    : 'sources';
+    : (keys[0] ?? 'sources');
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
@@ -37,7 +61,7 @@ export function ListsPage() {
         <p className="text-[15px] text-muted">The options people choose from in dropdowns.</p>
       </header>
       <div role="group" aria-label="List" className="flex flex-wrap gap-1.5">
-        {LIST_KEYS.map((key) => (
+        {keys.map((key) => (
           <Button
             key={key}
             size="sm"
@@ -246,24 +270,28 @@ function ListEditor({ list }: { list: ListKey }) {
                 {item.locked ? <Badge tone="info">Used by the system</Badge> : null}
               </span>
               <span className="flex flex-wrap items-center gap-1.5">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={`Move ${item.name} up`}
-                  disabled={busy || i === 0}
-                  onClick={() => move(i, -1)}
-                >
-                  <ArrowUp aria-hidden />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={`Move ${item.name} down`}
-                  disabled={busy || i === items.length - 1}
-                  onClick={() => move(i, 1)}
-                >
-                  <ArrowDown aria-hidden />
-                </Button>
+                {canReorder(list) ? (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Move ${item.name} up`}
+                      disabled={busy || i === 0}
+                      onClick={() => move(i, -1)}
+                    >
+                      <ArrowUp aria-hidden />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Move ${item.name} down`}
+                      disabled={busy || i === items.length - 1}
+                      onClick={() => move(i, 1)}
+                    >
+                      <ArrowDown aria-hidden />
+                    </Button>
+                  </>
+                ) : null}
                 {item.locked ? null : (
                   <>
                     <Button

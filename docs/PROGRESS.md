@@ -730,3 +730,16 @@ The whole app now uses a green palette (colours defined once in `apps/web/src/in
 ## Brand design system — ✅ 2026-12-07 (owner's design brief)
 
 Forest Green #087A50 and Mint #CCFCF0 applied through the shared colours and components, so every page follows: menu, buttons, inputs, cards, table headers, dashboard tiles and the sign-in page (logo on the Forest panel, light mint behind the card). Checked: web tests 189 / 189; axe with no problems on the dashboard (1440 and 390), Raise requisition, Recruitment data, Manage referrals and sign-in (1440, 1366 and 390); sign-in fits one screen on a computer. **Decisions:** D-043.
+
+## A2 — Company lists — ✅ 2026-12-07 (owner's go-ahead)
+
+**What was built:** Settings → Lists now also has departments (always A to Z), locations, employment types, interview types, contact methods and reasons for not joining, for Admin and Super Admin (`admin.master_data`); HR sees only sources, domains and designations. No database change. **Decisions:** D-044.
+
+| Check                    | How                                             | Result                                          |
+| ------------------------ | ----------------------------------------------- | ----------------------------------------------- |
+| All tests                | web and API suites                              | ✅ 918 / 918 (727 API + 191 web)                |
+| Tests can fail           | 4 protections broken one at a time              | ✅ 4 caught                                     |
+| Real browser (Edge)      | Admin: departments, reasons for not joining; HR | ✅ 9 lists for Admin, 3 for HR; no changes made |
+| Accessibility and phones | axe; widths 1440 and 390                        | ✅ no problems                                  |
+
+**Next:** A3 — settings and email templates.
