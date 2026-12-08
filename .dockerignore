@@ -1,0 +1,16 @@
+# Never sent to the image build: secrets, real people, local data, build output.
+.git
+**/node_modules
+**/dist
+coverage
+apps/api/src/generated
+.env
+.env.*
+local-users.json
+.local-storage
+**/*.mp4
+**/*.log
+docs
+**/test
+**/*.test.ts
+**/*.test.tsx

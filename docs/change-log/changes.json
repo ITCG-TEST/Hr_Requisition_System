@@ -3647,6 +3647,25 @@
       "reason": "Owner asked for production-ready settings, including the redirect URI.",
       "requestedBy": "Owner",
       "verification": "2 template tests, HTTPS check test; protections broken and caught."
+    },
+    {
+      "id": "CHG-0241",
+      "date": "2026-12-08",
+      "level": "D-052",
+      "type": "Configuration",
+      "summary": "Docker image and Portainer stack.",
+      "details": "One image (API serving the web app), database changes and seed on start, non-root, health check; Portainer stack with PostgreSQL (no published database port); optional build certificate for networks that inspect HTTPS; deployment guide section 12; .env.production.example points to it.",
+      "files": [
+        "Dockerfile",
+        "docker-entrypoint.sh",
+        ".dockerignore",
+        "docker-compose.portainer.yml",
+        ".env.production.example",
+        "docs/DEPLOYMENT.md"
+      ],
+      "reason": "Owner deploys with Portainer at https://hr-recruitment.itcgapps.biz.",
+      "requestedBy": "Owner",
+      "verification": "Trial stack built and started: migrations, seed, health, web app, sign-in required, no secrets in image, restart, first admin; 4 wrong settings refused."
     }
   ]
 }

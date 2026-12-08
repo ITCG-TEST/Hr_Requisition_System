@@ -12,6 +12,9 @@ enough.
                                                      ──▶ Microsoft Graph (SharePoint, email)
 ```
 
+Two ways to run it: **Docker / Portainer** (section 12, one image + PostgreSQL), or Node.js
+installed on the server as a service (sections 4–5). Sections 2, 3, 6–11 apply to both.
+
 ## 1. What the server needs
 
 | Item                                  | Notes                                                                           |
@@ -185,3 +188,61 @@ Then step 7. To go back: the previous version's code and `before_update.dump`.
 - [ ] Admin and Super Admin given to named people only
 - [ ] Nightly backups running, one restore tested
 - [ ] `pnpm audit --prod` shows no known vulnerabilities before each update
+
+## 12. Docker / Portainer
+
+Files: `Dockerfile` (one image: the API serving the built web app), `docker-entrypoint.sh`,
+`docker-compose.portainer.yml` (the stack: the app + PostgreSQL, database not published).
+
+**Start-up order, every time the container starts:** database changes
+(`prisma migrate deploy`), system lists and email templates (the seed: never overwrites,
+no test users in production), then the API. `RUN_MIGRATIONS=false` skips the first two.
+Health check: `/api/v1/health/ready`. Runs as a non-root user. The image never contains
+`.env`, `local-users.json` or documents (`.dockerignore`).
+
+**Portainer → Stacks → Add stack → Repository** (this repository, compose path
+`docker-compose.portainer.yml`), then under **Environment variables**:
+
+| Variable                                                                          | Value                                                                            |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `WEB_ORIGIN`                                                                      | `https://hr-recruitment.itcgapps.biz` (hyphen, never `_`; no `/` at the end)     |
+| `POSTGRES_PASSWORD`                                                               | long, letters and digits only (it is put inside the database address)            |
+| `ENTRA_TENANT_ID`, `ENTRA_API_CLIENT_ID`, `ENTRA_API_AUDIENCE`                    | step 2.1                                                                         |
+| `VITE_ENTRA_TENANT_ID`, `VITE_ENTRA_SPA_CLIENT_ID`, `VITE_ENTRA_API_SCOPE`        | step 2.1 (**build time**: used when the image is built)                          |
+| `VITE_ENTRA_REDIRECT_URI`                                                         | `https://hr-recruitment.itcgapps.biz/sign-in`, or empty (= `WEB_ORIGIN/sign-in`) |
+| `SHAREPOINT_*`, `GRAPH_SENDER_MAILBOX`                                            | step 2.2–2.3; the secret only here                                               |
+| `EMAIL_ONLY_TO`                                                                   | test addresses while testing, then **empty**                                     |
+| optional: `APP_PORT` (4100), `APP_BIND` (127.0.0.1), `POSTGRES_USER`, `LOG_LEVEL` | see the comments in the stack file                                               |
+
+`NODE_ENV=production`, `AUTH_MODE=entra`, `DATABASE_URL` (pointing at the `postgres`
+service, not `localhost`) and `WEB_DIST_DIR` are set by the stack file. A missing required
+value stops the deploy with its name; a wrong one stops the container with the reason in its
+log.
+
+**HTTPS:** the proxy (Nginx Proxy Manager, Traefik, …) serves `https://hr-recruitment.itcgapps.biz`
+and forwards to the app on port 4100, with the upload limit at 30 MB (section 6). The app
+port is bound to `127.0.0.1` by default: set `APP_BIND=0.0.0.0` only if the proxy is on
+another machine, or put the app on the proxy's Docker network instead.
+
+**Building elsewhere:** `docker build -t <registry>/hr-recruitment:<version> --build-arg
+VITE_ENTRA_TENANT_ID=… --build-arg VITE_ENTRA_SPA_CLIENT_ID=… --build-arg
+VITE_ENTRA_API_SCOPE=… .`, push it, and set `APP_IMAGE` to that name. Behind a network that
+inspects HTTPS (an antivirus or company proxy) add `--secret id=extra_ca,src=<its certificate.pem>`;
+it is used only while building and is not kept in the image.
+
+**The first people** (section 4): a `local-users.json` that also lists the departments and
+designations they use (`"departments": [{ "code": "HR", "name": "Human Resources" }]`,
+same for `"designations"`), because a new production database has none. Then:
+
+```sh
+docker cp local-users.json hr-recruitment-app-1:/tmp/users.json
+docker exec hr-recruitment-app-1 ./node_modules/.bin/tsx prisma/local-users.ts /tmp/users.json
+docker exec -u root hr-recruitment-app-1 rm /tmp/users.json
+```
+
+**Backups:** `docker exec hr-recruitment-postgres-1 pg_dump -U hr_app -Fc hr_recruitment > hr_YYYY-MM-DD.dump`
+(section 8). The data is in the Docker volume `hr-recruitment_hr_pgdata`: never delete the
+stack with "remove volumes".
+
+**Updating:** back up, then in Portainer **Pull and redeploy** (with "Re-pull image / rebuild").
+The new container applies database changes itself on start.

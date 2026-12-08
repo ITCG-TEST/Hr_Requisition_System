@@ -611,6 +611,16 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - **Time zone:** the company setting was already India (`Asia/Kolkata`), but browsers list India as `Asia/Calcutta`, so the list showed the first zone (Africa/Abidjan). The list now shows "Asia/Kolkata (India, IST)" first and always includes the saved zone; the server saves `Asia/Calcutta` as `Asia/Kolkata`. `APP_TIMEZONE` / `DEFAULT_CURRENCY` in `.env` were never read: time zone and currency are company settings.
 - **Production settings:** `.env.production.example` (committed, placeholders only) lists every production value; a test checks it passes the API's own rules. In production the API refuses an `http://` address (except localhost). The sign-in redirect URI is the site address + `/sign-in`, or `VITE_ENTRA_REDIRECT_URI` when IT registers another.
 
+## D-052 — Docker image and Portainer stack
+
+**Date:** 2026-12-08 · **Status:** Owner's request (deploy with Portainer)
+
+- **One image** (`Dockerfile`): the API serves the built web app, so one container plus PostgreSQL. Node 22 on Debian slim (Prisma's engine needs OpenSSL), runs as the non-root `node` user, health check on `/api/v1/health/ready`.
+- **Settings:** `VITE_*` are build arguments (written into the web app; the build stops when the Microsoft IDs are missing). Everything else, secrets included, is a container environment variable from Portainer; nothing secret is in the image or in git (`.dockerignore`).
+- **Database changes on start:** `prisma migrate deploy` then the seed (both safe to repeat; the seed never overwrites and adds no test users in production) before the API starts. `RUN_MIGRATIONS=false` turns this off. Chosen over a separate step because the owner deploys from Portainer, where a forgotten manual step would leave the app on an old database.
+- **Stack** (`docker-compose.portainer.yml`): the database has no published port; the app port is bound to 127.0.0.1 unless `APP_BIND` says otherwise (the HTTPS proxy is in front). `NODE_ENV`, `AUTH_MODE=entra` and `DATABASE_URL` are fixed by the file; required values (`WEB_ORIGIN`, the passwords and IDs) stop the deploy when missing.
+- **Network that inspects HTTPS** (e.g. the antivirus on the development laptop): an optional build secret `extra_ca` with its certificate, used only for the install step and not kept in the image.
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)

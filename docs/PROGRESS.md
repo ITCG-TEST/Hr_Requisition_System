@@ -812,3 +812,7 @@ Deep Navy menu and sign-in panel, Teal buttons and links, Mint Aqua current item
 ## Plain-text emails, India time zone, production settings — ✅ 2026-12-08 (owner's request; D-051)
 
 Email templates are plain text (editor, rules, seed conversion of all 19 templates, none marked edited); the company time zone shows India correctly; `.env.production.example`, an HTTPS check in production and an optional redirect URI setting. Tests: 983 / 983; 8 protections broken, 8 caught; Edge and axe at 1440 and 390: no problems. The development `.env` got the new settings appended (backup kept outside the project); no existing value changed.
+
+## Docker image and Portainer stack — ✅ 2026-12-08 (owner's request; D-052)
+
+`Dockerfile`, `docker-entrypoint.sh`, `.dockerignore`, `docker-compose.portainer.yml`; deployment guide section 12. Trial on the development laptop (separate stack, removed afterwards; the development database was not touched): the image builds (1.17 GB); on start, all migrations and the seed ran (no test users); `/api/v1/health/ready` = ready, container healthy; the web app and `/sign-in` served; API without sign-in = 401; security headers present; runs as `node`; no `.env`, `local-users.json`, recording or docs in the image; Microsoft IDs written into the web app; a restart applied nothing new; the first admin added with `docker exec`. Refused as expected: an `http://` address, `AUTH_MODE=dev`, a stack without `WEB_ORIGIN`, a build without the Microsoft IDs.

@@ -1,0 +1,78 @@
+# Production stack for Portainer (Stacks -> Add stack -> Repository, this file).
+# Every ${...} is an environment variable of the stack (Portainer: "Environment variables"):
+# the list with explanations is .env.production.example. Secrets live only there, never in git.
+# Steps: docs/DEPLOYMENT.md, "Docker / Portainer".
+name: hr-recruitment
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hr_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-hr_recruitment}
+      TZ: UTC
+    # No "ports": the database is reachable only by the app, never from outside.
+    volumes:
+      - hr_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    image: ${APP_IMAGE:-hr-recruitment:latest}
+    build:
+      context: .
+      # Written into the web app when the image is built (rebuild after changing one).
+      args:
+        VITE_API_BASE_URL: /api/v1
+        VITE_ENTRA_TENANT_ID: ${VITE_ENTRA_TENANT_ID:?}
+        VITE_ENTRA_SPA_CLIENT_ID: ${VITE_ENTRA_SPA_CLIENT_ID:?}
+        VITE_ENTRA_API_SCOPE: ${VITE_ENTRA_API_SCOPE:?}
+        VITE_ENTRA_REDIRECT_URI: ${VITE_ENTRA_REDIRECT_URI:-}
+        VITE_SUPPORT_EMAIL: ${VITE_SUPPORT_EMAIL:-}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # The HTTPS proxy (Nginx Proxy Manager, Traefik, ...) forwards the public address here.
+    # APP_BIND=127.0.0.1 keeps the plain-HTTP port off the network when the proxy runs on the
+    # same host; or remove "ports" and join the proxy's Docker network instead.
+    ports:
+      - '${APP_BIND:-127.0.0.1}:${APP_PORT:-4100}:4100'
+    environment:
+      NODE_ENV: production
+      API_PORT: 4100
+      WEB_ORIGIN: ${WEB_ORIGIN:?WEB_ORIGIN is required, e.g. https://hr-recruitment.company.com}
+      WEB_DIST_DIR: ../web/dist
+      DATABASE_URL: postgresql://${POSTGRES_USER:-hr_app}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-hr_recruitment}?schema=public
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      # Microsoft sign-in
+      AUTH_MODE: entra
+      ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:?}
+      ENTRA_API_CLIENT_ID: ${ENTRA_API_CLIENT_ID:?}
+      ENTRA_API_AUDIENCE: ${ENTRA_API_AUDIENCE:-}
+      # Documents (SharePoint)
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-sharepoint}
+      SHAREPOINT_TENANT_ID: ${SHAREPOINT_TENANT_ID:-}
+      SHAREPOINT_CLIENT_ID: ${SHAREPOINT_CLIENT_ID:-}
+      SHAREPOINT_CLIENT_SECRET: ${SHAREPOINT_CLIENT_SECRET:-}
+      SHAREPOINT_SITE_ID: ${SHAREPOINT_SITE_ID:-}
+      SHAREPOINT_DRIVE_ID: ${SHAREPOINT_DRIVE_ID:-}
+      SHAREPOINT_ROOT_FOLDER: ${SHAREPOINT_ROOT_FOLDER:-HR-Recruitment-Documents}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
+      # Emails (Microsoft 365)
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-graph}
+      GRAPH_SENDER_MAILBOX: ${GRAPH_SENDER_MAILBOX:-}
+      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-ITCG HR Recruitment}
+      EMAIL_ONLY_TO: ${EMAIL_ONLY_TO:-}
+      # Limits and logs
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
+      RATE_LIMIT_UPLOADS_PER_10_MIN: ${RATE_LIMIT_UPLOADS_PER_10_MIN:-30}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+
+volumes:
+  hr_pgdata:
