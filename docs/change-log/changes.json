@@ -3690,6 +3690,18 @@
       "reason": "Owner uses these names in the other company apps.",
       "requestedBy": "Owner",
       "verification": "docker compose config with the new names, with the old names, and with none (build refuses)."
+    },
+    {
+      "id": "CHG-0244",
+      "date": "2026-12-08",
+      "level": "D-052",
+      "type": "Configuration",
+      "summary": "Portainer stack: SharePoint and email fall back to the MICROSOFT_* app.",
+      "details": "SHAREPOINT_TENANT_ID, SHAREPOINT_CLIENT_ID and SHAREPOINT_CLIENT_SECRET default to MICROSOFT_TENANT_ID, MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET when not set (one app for sign-in, documents and email). Explicit SHAREPOINT_* values still win.",
+      "files": ["docker-compose.portainer.yml"],
+      "reason": "Production container stopped when the SHAREPOINT_CLIENT_* variables were removed; the owner uses one app registration.",
+      "requestedBy": "Owner",
+      "verification": "docker compose config with MICROSOFT_* only and with SHAREPOINT_* given."
     }
   ]
 }
