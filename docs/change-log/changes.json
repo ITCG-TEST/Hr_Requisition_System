@@ -3666,6 +3666,18 @@
       "reason": "Owner deploys with Portainer at https://hr-recruitment.itcgapps.biz.",
       "requestedBy": "Owner",
       "verification": "Trial stack built and started: migrations, seed, health, web app, sign-in required, no secrets in image, restart, first admin; 4 wrong settings refused."
+    },
+    {
+      "id": "CHG-0242",
+      "date": "2026-12-08",
+      "level": "D-052",
+      "type": "Fix",
+      "summary": "Portainer builds the image instead of looking for it on Docker Hub.",
+      "details": "pull_policy: build on the app service of docker-compose.portainer.yml; \"Pull and redeploy\" failed with \"pull access denied for hr-recruitment\".",
+      "files": ["docker-compose.portainer.yml"],
+      "reason": "First Portainer deploy failed.",
+      "requestedBy": "Owner",
+      "verification": "docker compose config shows pull_policy: build."
     }
   ]
 }

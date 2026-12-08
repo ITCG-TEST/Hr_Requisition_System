@@ -24,6 +24,9 @@ services:
 
   app:
     image: ${APP_IMAGE:-hr-recruitment:latest}
+    # Always build from this repository on deploy (never look for the image on Docker Hub).
+    # Using a ready-made image from a registry instead: set this to "always" and APP_IMAGE.
+    pull_policy: build
     build:
       context: .
       # Written into the web app when the image is built (rebuild after changing one).
