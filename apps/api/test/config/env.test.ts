@@ -1,4 +1,5 @@
 /** Level 4 — start-up configuration is validated before the server starts. */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { EnvError, loadEnv } from '../../src/config/env';
 
@@ -170,5 +171,55 @@ describe('production settings (P1)', () => {
     expect(() => loadEnv({ DATABASE_URL, RATE_LIMIT_UPLOADS_PER_10_MIN: 'lots' })).toThrow(
       /RATE_LIMIT_UPLOADS_PER_10_MIN/,
     );
+  });
+});
+
+describe('production template (.env.production.example)', () => {
+  const template = readFileSync(
+    new URL('../../../../.env.production.example', import.meta.url),
+    'utf8',
+  );
+  const filled = (overrides: Record<string, string> = {}) => {
+    const env: Record<string, string> = {};
+    for (const line of template.split(/\r?\n/)) {
+      const m = /^([A-Z_]+)=(.*)$/.exec(line);
+      if (m) env[m[1]!] = m[2]!;
+    }
+    const fake: Record<string, string> = {
+      WEB_ORIGIN: 'https://hr.example.com',
+      DATABASE_URL: 'postgresql://hr:secret@localhost:5432/hr_recruitment',
+      ENTRA_TENANT_ID: '11111111-1111-4111-8111-111111111111',
+      ENTRA_API_CLIENT_ID: '22222222-2222-4222-8222-222222222222',
+      ENTRA_API_AUDIENCE: 'api://22222222-2222-4222-8222-222222222222',
+      SHAREPOINT_TENANT_ID: '11111111-1111-4111-8111-111111111111',
+      SHAREPOINT_CLIENT_ID: '33333333-3333-4333-8333-333333333333',
+      SHAREPOINT_CLIENT_SECRET: 'made-up',
+      SHAREPOINT_SITE_ID:
+        'example.sharepoint.com,44444444-4444-4444-8444-444444444444,55555555-5555-4555-8555-555555555555',
+      GRAPH_SENDER_MAILBOX: 'hr@example.com',
+    };
+    return { ...env, ...fake, ...overrides };
+  };
+
+  it('every <placeholder> filled in: a valid production setup', () => {
+    expect(template).not.toMatch(/SECRET=[^<\n]/); // no real secret in the template
+    const env = loadEnv(filled());
+    expect(env).toMatchObject({
+      NODE_ENV: 'production',
+      AUTH_MODE: 'entra',
+      STORAGE_PROVIDER: 'sharepoint',
+      EMAIL_PROVIDER: 'graph',
+      WEB_DIST_DIR: '../web/dist',
+    });
+  });
+
+  it('production refuses a plain http address, but allows localhost for a trial run', () => {
+    expect(() => loadEnv(filled({ WEB_ORIGIN: 'http://hr.example.com' }))).toThrow(
+      /WEB_ORIGIN.*https/,
+    );
+    expect(loadEnv(filled({ WEB_ORIGIN: 'http://localhost:4100' })).WEB_ORIGIN).toBe(
+      'http://localhost:4100',
+    );
+    expect(() => loadEnv(filled({ AUTH_MODE: 'dev' }))).toThrow(/AUTH_MODE=dev is not allowed/);
   });
 });

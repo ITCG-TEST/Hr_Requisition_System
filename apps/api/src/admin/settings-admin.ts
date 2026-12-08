@@ -31,6 +31,7 @@ import { auditData } from '../audit/audit-log';
 import type { PrismaClient } from '../db/client';
 import type { Prisma } from '../generated/prisma/client';
 import { conflict, notFound } from '../lib/errors';
+import { looksLikeHtml } from '../notifications/plain-text';
 import { renderEmail } from '../notifications/render';
 import { TEMPLATE_TEXTS } from '../notifications/templates';
 import { fieldError } from '../requisitions/requisition-service';
@@ -70,12 +71,6 @@ export function placeholdersOf(code: string): string[] {
   return [...new Set(['recipientName', 'portalUrl', ...found])].sort();
 }
 
-const ACTIVE_CONTENT = [
-  /<\s*\/?\s*(script|iframe|frame|object|embed|style|link|meta|base|form|input|button|textarea|select|svg|math)\b/i,
-  /\son\w+\s*=/i,
-  /(javascript|vbscript|data)\s*:/i,
-];
-
 /** Problems with a subject or text, as field errors (empty = fine). */
 export function templateProblems(code: string, subject: string, body: string) {
   const allowed = new Set(placeholdersOf(code));
@@ -99,11 +94,14 @@ export function templateProblems(code: string, subject: string, body: string) {
       problems.push({ path, message: 'Every {{#name}} needs its {{/name}}' });
     }
   }
-  if (/[<>]/.test(subject)) problems.push({ path: 'subject', message: 'No HTML in the subject' });
-  if (ACTIVE_CONTENT.some((r) => r.test(body))) {
+  // Plain text (D-051): tags would arrive as written, so they are refused with a hint.
+  if (looksLikeHtml(subject))
+    problems.push({ path: 'subject', message: 'Write plain text, without HTML tags' });
+  if (looksLikeHtml(body)) {
     problems.push({
       path: 'body',
-      message: 'Scripts, frames, forms and javascript:/data: links are not allowed in emails',
+      message:
+        'Write plain text, without HTML tags such as <p>. An empty line starts a new paragraph; write a link as its address.',
     });
   }
   return problems;
@@ -156,7 +154,9 @@ export function createSettingsAdmin(prisma: PrismaClient, webOrigin: string) {
       if (!parsed.success) bad.push({ path: c.key, message: parsed.error.issues[0]!.message });
       else values.set(c.key, parsed.data);
     }
-    const tz = values.get('default_time_zone');
+    let tz = values.get('default_time_zone');
+    // India's zone is saved by its current name, whatever a browser called it.
+    if (tz === 'Asia/Calcutta') values.set('default_time_zone', (tz = 'Asia/Kolkata'));
     if (typeof tz === 'string' && !validTimeZone(tz)) {
       bad.push({ path: 'default_time_zone', message: 'Not a time zone, e.g. Asia/Kolkata' });
     }

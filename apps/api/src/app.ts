@@ -49,6 +49,8 @@ import { referralTimelineRouter } from './routes/referral-timeline';
 import { opportunitiesRouter, referralsRouter } from './routes/referrals';
 import { DEFAULT_RATE_LIMITS, rateLimits, type RateLimits } from './http/rate-limit';
 import { webAppRouter } from './http/web-app';
+import { createReportService } from './reports/report-service';
+import { reportsRouter } from './routes/reports';
 import { requisitionsRouter } from './routes/requisitions';
 import { receiveResume } from './storage/resume-upload';
 import type { FileStorage } from './storage/storage';
@@ -158,6 +160,7 @@ export function createApp(deps: AppDeps) {
   const applications = createApplicationService(prisma, candidates);
   app.use(`${API_PREFIX}/candidates`, candidatesRouter(candidates, applications));
   app.use(`${API_PREFIX}/applications`, applicationsRouter(applications));
+  app.use(`${API_PREFIX}/reports`, reportsRouter(createReportService(prisma)));
   if (deps.protectedRoutes) app.use(API_PREFIX, deps.protectedRoutes);
 
   if (deps.webDist) app.use(webAppRouter(deps.webDist));

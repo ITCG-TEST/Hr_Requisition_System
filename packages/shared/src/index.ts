@@ -28,3 +28,4 @@ export * from './application';
 export * from './admin-users';
 export * from './admin-settings';
 export * from './admin-audit';
+export * from './reports';

@@ -6,6 +6,7 @@
  * items to NAV_SECTIONS.
  */
 import {
+  ChartColumn,
   Briefcase,
   ChevronLeft,
   ChevronRight,
@@ -146,6 +147,12 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
         label: 'Recruitment data',
         icon: Database,
         permission: 'candidate.manage',
+      },
+      {
+        to: '/reports',
+        label: 'Reports',
+        icon: ChartColumn,
+        permission: 'report.view',
       },
       {
         to: '/imports',

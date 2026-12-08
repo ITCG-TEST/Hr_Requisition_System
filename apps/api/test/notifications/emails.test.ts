@@ -7,6 +7,7 @@ import {
   type Mailer,
   type OutgoingEmail,
 } from '../../src/notifications/mailer';
+import { htmlToPlain, looksLikeHtml } from '../../src/notifications/plain-text';
 import { renderEmail } from '../../src/notifications/render';
 import { TEMPLATE_TEXTS } from '../../src/notifications/templates';
 import { createEmailWorker, MAX_ATTEMPTS } from '../../src/notifications/worker';
@@ -34,8 +35,10 @@ describe('the wording', () => {
     );
     expect(m.subject).toBe('Your referral REF-2026-0009: Under HR review');
     expect(m.html).toContain('Dear Asha &lt;b&gt;R&lt;/b&gt;');
-    expect(m.html).toContain('<strong>Ravi &amp; Co</strong>');
-    expect(m.html).toContain('href="https://hr.example.com/referrals/abc"');
+    expect(m.html).toContain('Ravi &amp; Co');
+    expect(m.html).toContain(
+      '<a href="https://hr.example.com/referrals/abc">https://hr.example.com/referrals/abc</a>',
+    );
     expect(m.text).toContain('Open my referral: https://hr.example.com/referrals/abc');
     expect(m.text).toContain('Dear Asha <b>R</b>');
   });
@@ -62,16 +65,47 @@ describe('the wording', () => {
       { ...base, remarks: 'Budget\nnext year', path: '/requisitions/1' },
       ORIGIN,
     );
-    expect(withRemarks.html).toContain('<strong>Reason:</strong><br>Budget<br>next year');
+    expect(withRemarks.html).toContain('<p>Reason:<br>Budget<br>next year</p>');
+    expect(withRemarks.text).toContain('Reason:\nBudget\nnext year\n\nOpen the requisition:');
     expect(withRemarks.html).toContain('priority high');
     expect(withRemarks.subject).not.toMatch(/[<>\n]/);
   });
 
-  it('every template in use has real wording', () => {
+  it('every template in use has real wording, in plain text', () => {
     for (const [code, text] of Object.entries(TEMPLATE_TEXTS)) {
       expect(text.subject, code).not.toMatch(/^\[HR Recruitment\]/);
       expect(text.body, code).toContain('{{portalUrl}}');
+      expect(looksLikeHtml(text.body), code).toBe(false);
     }
+  });
+
+  it('plain text (D-051): typed HTML stays words, only portal addresses become links', () => {
+    const m = renderEmail(
+      {
+        subjectTemplate: 'Hello',
+        bodyHtmlTemplate:
+          'Dear {{recipientName}},\r\n\r\n\r\n<b>Bold?</b> <script>x()</script>\nOther: https://evil.example/x\n\nOpen: {{portalUrl}}',
+      },
+      { recipientName: 'Asha', remarks: 'https://evil.example/y', path: '/a' },
+      ORIGIN,
+    );
+    expect(m.html).toContain('&lt;b&gt;Bold?&lt;/b&gt; &lt;script&gt;x()&lt;/script&gt;<br>');
+    expect(m.html).toContain('Other: https://evil.example/x</p>');
+    expect(m.html).not.toContain('href="https://evil');
+    expect(m.html).toContain('<a href="https://hr.example.com/a">');
+    expect(m.html).not.toMatch(/<script|<b>/);
+    expect(m.text).toMatch(/^Dear Asha,\n\n<b>Bold\?<\/b>/); // three empty lines become one
+    expect(m.text).toContain('\n--\nITCG Solutions Pvt Ltd');
+  });
+
+  it('htmlToPlain turns the earlier HTML wording into the same plain words', () => {
+    expect(
+      htmlToPlain(
+        '<p>Dear {{recipientName}},</p><p><strong>{{candidateName}}</strong> joined &amp; more<br>next</p>{{#remarks}}<p><strong>Reason:</strong><br>{{remarks}}</p>{{/remarks}}<p><a href="{{portalUrl}}">Open it</a></p>',
+      ),
+    ).toBe(
+      'Dear {{recipientName}},\n\n{{candidateName}} joined & more\nnext\n\n{{#remarks}}Reason:\n{{remarks}}\n\n{{/remarks}}Open it: {{portalUrl}}',
+    );
   });
 });
 

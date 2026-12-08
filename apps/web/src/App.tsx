@@ -10,6 +10,7 @@
  *   /referrals             my referrals; /referrals/new, /referrals/:id
  *   /referrals/manage      HR: all referrals; /referrals/manage/:id
  *   /referrals/timeline    HR and Admin: dates of each referral (R7)
+ *   /reports               HR: totals for a period (R1)
  *   /admin/users           Admin: users, roles, managers (A1)
  *   /admin/settings        Admin: company settings; /admin/templates email templates (A3)
  *   /admin/audit           Admin: audit log (A4)
@@ -42,6 +43,7 @@ import { CandidatePage } from './pages/CandidatePage';
 import { CandidatesPage } from './pages/CandidatesPage';
 import { NewCandidatePage } from './pages/NewCandidatePage';
 import { ReferralTimelinePage } from './pages/ReferralTimelinePage';
+import { ReportsPage } from './pages/ReportsPage';
 import { ImportPage } from './pages/ImportPage';
 import { ImportsPage } from './pages/ImportsPage';
 import { VerificationPage } from './pages/VerificationPage';
@@ -208,6 +210,14 @@ export const routes: RouteObject[] = [
             element: (
               <RequirePermission permission="candidate.manage">
                 <CandidatePage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'reports',
+            element: (
+              <RequirePermission permission="report.view">
+                <ReportsPage />
               </RequirePermission>
             ),
           },

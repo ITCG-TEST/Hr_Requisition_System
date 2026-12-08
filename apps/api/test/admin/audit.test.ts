@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AuditEntry, AuditOptions, Page } from '@hr/shared';
-import { startOfCompanyDay } from '../../src/admin/audit-admin';
+import { startOfCompanyDay } from '../../src/lib/company-time';
 import { buildTestApp, testPrisma as prisma } from '../http/helpers';
 
 const { app } = buildTestApp();

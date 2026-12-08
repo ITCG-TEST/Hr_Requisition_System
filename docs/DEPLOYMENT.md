@@ -25,7 +25,9 @@ enough.
 ## 2. Microsoft set-up (IT, once)
 
 1. **Sign-in:** the two app registrations in `docs/auth/ENTRA_SETUP.md`, in the company
-   tenant. Add the production address (`https://hr.itcgindia.com`) as a SPA redirect URI.
+   tenant. On **HR Recruitment Web → Authentication → Single-page application**, add the
+   redirect URI `https://hr.itcgindia.com/sign-in` (the address + `/sign-in`; the same is
+   used after sign-out). Keep `http://localhost:5173/sign-in` only on a test registration.
 2. **Documents:** the SharePoint app with `Sites.Selected`, write access to the one HR site.
 3. **Email:** a sender mailbox (e.g. `hr-recruitment@…`) and the Graph application
    permission `Mail.Send` for the SharePoint app. Ideally limit it to that one mailbox with
@@ -33,8 +35,12 @@ enough.
 
 ## 3. Settings (`.env`)
 
-Copy `.env.example` to `.env` next to the code (or point `ENV_FILE` at a file elsewhere),
-readable only by the service account. Values that **must** change for production:
+Start from **`.env.production.example`** (every production value, with `<placeholders>`):
+copy it to `.env` next to the code (or point `ENV_FILE` at a file elsewhere), readable
+only by the service account, and fill in each `<…>`. The API refuses to start when a
+required value is missing or unsafe (e.g. `AUTH_MODE=dev`, or an `http://` address in
+production). The company time zone (India, `Asia/Kolkata`) and currency (INR) are set in
+**Settings → Company settings**, not in this file. Values that **must** change for production:
 
 | Setting                   | Production value                                                               |
 | ------------------------- | ------------------------------------------------------------------------------ |
@@ -43,6 +49,7 @@ readable only by the service account. Values that **must** change for production
 | `DATABASE_URL`            | the production database; a strong password                                     |
 | `AUTH_MODE`               | `entra` (the API refuses `dev` in production)                                  |
 | `ENTRA_*`, `VITE_ENTRA_*` | from step 2.1                                                                  |
+| `VITE_ENTRA_REDIRECT_URI` | `https://hr.itcgindia.com/sign-in`, exactly as registered in step 2.1          |
 | `STORAGE_PROVIDER`        | `sharepoint`, with the `SHAREPOINT_*` values                                   |
 | `EMAIL_PROVIDER`          | `graph`, with `GRAPH_SENDER_MAILBOX`                                           |
 | `EMAIL_ONLY_TO`           | **empty** once testing is over (otherwise only those addresses get emails)     |

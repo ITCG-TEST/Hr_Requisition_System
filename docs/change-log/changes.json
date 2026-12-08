@@ -3564,6 +3564,89 @@
       "reason": "IT needs written steps to install and run the system.",
       "requestedBy": "Owner",
       "verification": "Claims checked against the code (health paths, user set-up, log redaction)."
+    },
+    {
+      "id": "CHG-0236",
+      "date": "2026-12-08",
+      "level": "R1",
+      "type": "Feature",
+      "summary": "Reports for HR.",
+      "details": "Recruitment data -> Reports: headline numbers, requisitions (by stage, positions, approval days), hiring funnel, where applications stand, sources, time to hire, not-joining reasons, recruiters, referrals, departments; filters for period, department and old records; Excel with one sheet per part (audited). Totals only.",
+      "files": [
+        "packages/shared/src/reports.ts",
+        "apps/api/src/reports/report-service.ts",
+        "apps/api/src/routes/reports.ts",
+        "apps/api/src/lib/xlsx-writer.ts",
+        "apps/api/src/lib/company-time.ts",
+        "apps/web/src/pages/ReportsPage.tsx",
+        "apps/web/src/components/AppLayout.tsx",
+        "apps/web/src/App.tsx"
+      ],
+      "reason": "Next phase after production readiness (owner go-ahead).",
+      "requestedBy": "Owner",
+      "verification": "16 API + 7 web tests; 14 protections broken, all caught; Edge + axe at 1440 and 390."
+    },
+    {
+      "id": "CHG-0237",
+      "date": "2026-12-08",
+      "level": "R1",
+      "type": "Fix",
+      "summary": "Report dates: 30 February refused.",
+      "details": "The report filter used Date.parse, which rolls 30 February over to 2 March; it now uses the same calendar-date check as the other filters.",
+      "files": ["packages/shared/src/reports.ts"],
+      "reason": "Found by the report tests.",
+      "requestedBy": "Owner",
+      "verification": "Test for 2025-02-30 -> 400."
+    },
+    {
+      "id": "CHG-0238",
+      "date": "2026-12-08",
+      "level": "D-051",
+      "type": "Change",
+      "summary": "Email templates in plain text.",
+      "details": "Templates are written as plain text (empty line = new paragraph, links as addresses); HTML tags refused with a hint; the HTML copy is fully escaped and links only portal addresses; the seed converted all templates still in HTML.",
+      "files": [
+        "apps/api/src/notifications/render.ts",
+        "apps/api/src/notifications/plain-text.ts",
+        "apps/api/src/notifications/templates.ts",
+        "apps/api/src/admin/settings-admin.ts",
+        "apps/api/prisma/seed.ts",
+        "apps/web/src/pages/AdminTemplatesPage.tsx"
+      ],
+      "reason": "Owner asked for plain text instead of HTML in email templates.",
+      "requestedBy": "Owner",
+      "verification": "Email and settings tests; 5 protections broken, all caught; 19 development templates converted, none marked edited."
+    },
+    {
+      "id": "CHG-0239",
+      "date": "2026-12-08",
+      "level": "D-051",
+      "type": "Fix",
+      "summary": "Company time zone shown as India.",
+      "details": "Browsers list India as Asia/Calcutta, so the settings list showed Africa/Abidjan although Asia/Kolkata was saved. The list now shows Asia/Kolkata (India, IST) first and always includes the saved zone; the server saves Asia/Calcutta as Asia/Kolkata.",
+      "files": ["apps/web/src/pages/AdminSettingsPage.tsx", "apps/api/src/admin/settings-admin.ts"],
+      "reason": "Owner saw Africa/Abidjan as the company time zone.",
+      "requestedBy": "Owner",
+      "verification": "Web and API tests; checked in Edge at 1440 and 390."
+    },
+    {
+      "id": "CHG-0240",
+      "date": "2026-12-08",
+      "level": "D-051",
+      "type": "Configuration",
+      "summary": "Production settings template.",
+      "details": ".env.production.example with every production value (placeholders only), tested against the API rules; HTTPS required for WEB_ORIGIN in production; optional VITE_ENTRA_REDIRECT_URI; .env.example notes that time zone and currency are company settings; deployment guide updated; new settings appended to the development .env.",
+      "files": [
+        ".env.production.example",
+        ".env.example",
+        ".gitignore",
+        "apps/api/src/config/env.ts",
+        "apps/web/src/auth/microsoft.ts",
+        "docs/DEPLOYMENT.md"
+      ],
+      "reason": "Owner asked for production-ready settings, including the redirect URI.",
+      "requestedBy": "Owner",
+      "verification": "2 template tests, HTTPS check test; protections broken and caught."
     }
   ]
 }

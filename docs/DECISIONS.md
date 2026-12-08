@@ -592,6 +592,25 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - **Security policy (CSP)** on every response: own address only, plus Microsoft sign-in (`login.microsoftonline.com`) for tokens and the hidden sign-in frame; no plugins; no framing by other sites. Checked in Edge: no blocked content, the email preview still shows.
 - **Deployment guide:** `docs/DEPLOYMENT.md` — server, settings, build, service, HTTPS proxy (the API trusts exactly one), backups with a monthly restore test, monitoring, updates, security checklist.
 
+## D-050 — Reports (R1)
+
+**Date:** 2026-12-08 · **Status:** Built under the owner's go-ahead (no SRS report list in the repository; these are proposed defaults)
+
+- **Who:** `report.view` (HR); the Excel file also `report.export` (HR). Admin and Super Admin have neither (SEC-004).
+- **Totals only:** counts, days, and the names of lists and recruiters. Never a candidate's name or contact details.
+- **What counts in the period (company days, India):** requisitions raised; applications received (old imported records by their date received, and they can be left out); time to hire for people who joined in it; referrals submitted. A department narrows everything to its requisitions.
+- **Parts:** headline numbers; requisitions by where they stand, positions (requested, filled, cancelled, still open) and approval days (median, average, fastest, slowest); hiring funnel (each stage counts applications that got at least that far: screened, interviewed, offered, joined); where applications stand; sources with joined; time to hire (from application, from HR approval); not-joining reasons; recruiters; referrals; departments.
+- **Look:** filters in one row above everything, kept in the address; opens on this year. One colour (teal) bars on a mint track, the number always written beside them, so nothing depends on colour or hovering.
+- **Excel:** one sheet per part, recorded in the audit log (`report.exported`).
+
+## D-051 — Plain-text emails, India time zone, production settings
+
+**Date:** 2026-12-08 · **Status:** Owner's request
+
+- **Email templates are plain text.** An empty line starts a paragraph; a link is written as its address (`{{portalUrl}}`). HTML tags are refused with a hint. The plain-text email is exactly the text; the HTML copy escapes all of it and makes only addresses inside the portal clickable, so nothing typed (template, name, remarks) can add formatting, scripts or links. The seed converted every template still in HTML (edited ones too) to the same words; the database column keeps its first name (`body_html_template`), no migration.
+- **Time zone:** the company setting was already India (`Asia/Kolkata`), but browsers list India as `Asia/Calcutta`, so the list showed the first zone (Africa/Abidjan). The list now shows "Asia/Kolkata (India, IST)" first and always includes the saved zone; the server saves `Asia/Calcutta` as `Asia/Kolkata`. `APP_TIMEZONE` / `DEFAULT_CURRENCY` in `.env` were never read: time zone and currency are company settings.
+- **Production settings:** `.env.production.example` (committed, placeholders only) lists every production value; a test checks it passes the API's own rules. In production the API refuses an `http://` address (except localhost). The sign-in redirect URI is the site address + `/sign-in`, or `VITE_ENTRA_REDIRECT_URI` when IT registers another.
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)

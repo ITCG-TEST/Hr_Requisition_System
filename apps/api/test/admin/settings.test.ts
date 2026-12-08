@@ -84,6 +84,13 @@ describe('settings', () => {
     ]);
   });
 
+  it('India sent by its old browser name (Asia/Calcutta) is saved as Asia/Kolkata', async () => {
+    const res = await save([{ key: 'default_time_zone', value: 'Asia/Calcutta' }]);
+    expect(res.status).toBe(200);
+    const tz = (res.body.data as SettingsView).items.find((i) => i.key === 'default_time_zone');
+    expect(tz?.value).toBe('Asia/Kolkata');
+  });
+
   it('the default currency must be allowed; an old version is refused', async () => {
     const res = await save([{ key: 'default_currency', value: 'USD' }]);
     expect(res.status).toBe(400);
@@ -162,7 +169,7 @@ describe('email templates', () => {
     expect((reset.body.data as TemplateDetail).edited).toBe(false);
   });
 
-  it('refuses unknown values, open sections, HTML in the subject and active content', async () => {
+  it('refuses unknown values, open sections and HTML tags (plain text, D-051)', async () => {
     const t = await open();
     const attempt = (subject: string, body: string) =>
       call('patch', '/templates/REQ_SUBMITTED', {
@@ -173,12 +180,12 @@ describe('email templates', () => {
       });
     const cases: [string, string, RegExp][] = [
       ['Hello {{salary}}', t.body, /Not a value of this email: \{\{salary\}\}/],
-      ['Hello', '<p>{{#remarks}}open</p>', /needs its \{\{\/name\}\}/],
-      ['<b>Hello</b>', t.body, /No HTML in the subject/],
-      ['Hello', '<p>x</p><script>alert(1)</script>', /not allowed in emails/],
-      ['Hello', '<p onclick="x()">click</p>', /not allowed in emails/],
-      ['Hello', '<a href="javascript:alert(1)">x</a>', /not allowed in emails/],
-      ['Hello', '<iframe src="https://example.com"></iframe><p>x</p>', /not allowed in emails/],
+      ['Hello', '{{#remarks}}open', /needs its \{\{\/name\}\}/],
+      ['<b>Hello</b>', t.body, /Write plain text, without HTML tags/],
+      ['Hello', 'x <script>alert(1)</script>', /Write plain text, without HTML tags such as <p>/],
+      ['Hello', '<p>Dear {{recipientName}}</p>', /An empty line starts a new paragraph/],
+      ['Hello', '<a href="javascript:alert(1)">x</a>', /Write plain text/],
+      ['Hello', 'First line<br/>second line', /Write plain text/],
     ];
     for (const [subject, body, message] of cases) {
       const res = await attempt(subject, body);
@@ -191,13 +198,15 @@ describe('email templates', () => {
     const t = await open();
     const res = await call('post', '/templates/REQ_SUBMITTED/preview', {
       subject: '{{requestNo}} from {{requesterName}}',
-      body: '<p>Dear {{recipientName}}</p><p><a href="{{portalUrl}}">Open</a></p>',
+      body: 'Dear {{recipientName}}\n\nOpen: {{portalUrl}}\n\n2 < 3 & 4 > 1',
     });
     expect(res.status).toBe(200);
     const p = res.body.data as TemplatePreview;
     expect(p.subject).toBe('HR-2026-0042 from Asha Mehta');
     expect(p.html).toContain('Dear Asha Mehta');
     expect(p.html).toContain('href="http://localhost:5173/"');
+    expect(p.html).toContain('2 &lt; 3 &amp; 4 &gt; 1'); // a lone < is words, not a tag
+    expect(p.text).toContain('Open: http://localhost:5173/');
     expect((await open()).updatedAt).toBe(t.updatedAt);
     expect(
       (await call('post', '/templates/NOPE/preview', { subject: 'x', body: 'y' })).status,

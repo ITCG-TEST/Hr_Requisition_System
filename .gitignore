@@ -7,10 +7,12 @@ coverage/
 # Prisma client is generated from schema.prisma (pnpm install / pnpm db:generate)
 apps/api/src/generated/
 
-# Environment files — contain secrets, NEVER commit. Only .env.example is committed.
+# Environment files — contain secrets, NEVER commit. Only the two *.example templates are committed.
 .env
 .env.*
 !.env.example
+# The production template (placeholders only, no secrets)
+!.env.production.example
 
 # Local development file storage (stand-in for SharePoint in dev)
 .local-storage/

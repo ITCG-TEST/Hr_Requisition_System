@@ -1,7 +1,8 @@
 /**
  * Settings → Email templates (A3): every email the system sends, and one template's
  * editor with the values it can use, a preview with made-up values, on / off, and
- * "back to the standard wording". The preview runs in a sealed frame (no scripts).
+ * "back to the standard wording". The wording is plain text (D-051); the preview shows
+ * the email as it arrives, in a sealed frame (no scripts).
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -202,7 +203,8 @@ function TemplateEditor({ template: t }: { template: TemplateDetail }) {
               )}
             </Field>
             <Field
-              label="Text (simple HTML: <p>, <strong>, <br>, <a>)"
+              label="Text"
+              hint="Plain text. Leave an empty line to start a new paragraph; write a link as {{portalUrl}}."
               required
               error={errors.body}
             >
@@ -212,7 +214,7 @@ function TemplateEditor({ template: t }: { template: TemplateDetail }) {
                   rows={12}
                   aria-describedby={d}
                   aria-invalid={invalid}
-                  className="font-mono text-[13px]"
+                  className="text-[14px] leading-6"
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
                 />

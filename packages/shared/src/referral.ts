@@ -21,6 +21,17 @@ export const REFERRAL_STATUSES = [
 ] as const;
 export type ReferralStatus = (typeof REFERRAL_STATUSES)[number];
 
+export const REFERRAL_STATUS_LABEL: Record<ReferralStatus, string> = {
+  SUBMITTED: 'Submitted',
+  HR_REVIEW: 'Under HR review',
+  SHORTLISTED: 'Shortlisted',
+  INTERVIEW: 'Interview',
+  SELECTED: 'Selected',
+  JOINED: 'Joined',
+  REJECTED: 'Not selected',
+  WITHDRAWN: 'Withdrawn',
+};
+
 /** The referrer may withdraw until HR shortlists. */
 export const WITHDRAWABLE: readonly ReferralStatus[] = ['SUBMITTED', 'HR_REVIEW'];
 

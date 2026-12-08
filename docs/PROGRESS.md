@@ -794,3 +794,21 @@ Deep Navy menu and sign-in panel, Teal buttons and links, Mint Aqua current item
 
 **Found and fixed:** a missing `/assets/…` file answered 500 instead of 404; `dotenv` was only a development library but the API needs it to start.
 **Still needed for go-live (not code):** the company app registrations, the sender mailbox with Mail.Send, a server with HTTPS, nightly backups, named Admins — see `docs/DEPLOYMENT.md`.
+
+## R1 — Reports — ✅ 2026-12-08 (owner's go-ahead; defaults in D-050)
+
+**What was built:** **Recruitment data → Reports** for HR: headline numbers, requisitions, hiring funnel, where applications stand, sources, time to hire, not-joining reasons, recruiters, referrals and departments for a period (presets or dates), a department and with or without old imported records; Excel with one sheet per part. API `GET /reports`, `GET /reports/export`. The Excel writer can now write several sheets. No database change.
+
+| Check                    | How                                                                       | Result                                 |
+| ------------------------ | ------------------------------------------------------------------------- | -------------------------------------- |
+| All tests                | web and API suites                                                        | ✅ 983 / 983 (774 API + 209 web)       |
+| Tests can fail           | 14 protections broken one at a time                                       | ✅ 14 caught (2 gaps found and closed) |
+| Company day boundary     | a requisition at 01:30 on 1 April in India (31 March UTC) counts in April | ✅                                     |
+| Real browser (Edge)      | as Dev HR on development data                                             | ✅ no console errors                   |
+| Accessibility and phones | axe; widths 1440 and 390                                                  | ✅ no problems, no sideways scrolling  |
+
+**Found and fixed:** a date like 30 February was accepted (JavaScript rolls it over); the report test's own sources changed the counts of the list tests (it now uses the seeded lists).
+
+## Plain-text emails, India time zone, production settings — ✅ 2026-12-08 (owner's request; D-051)
+
+Email templates are plain text (editor, rules, seed conversion of all 19 templates, none marked edited); the company time zone shows India correctly; `.env.production.example`, an HTTPS check in production and an optional redirect URI setting. Tests: 983 / 983; 8 protections broken, 8 caught; Edge and axe at 1440 and 390: no problems. The development `.env` got the new settings appended (backup kept outside the project); no existing value changed.

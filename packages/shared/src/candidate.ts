@@ -7,6 +7,20 @@ export const CANDIDATE_ORIGINS = ['DIRECT', 'REFERRAL', 'IMPORT'] as const;
 export type CandidateOrigin = (typeof CANDIDATE_ORIGINS)[number];
 export type FinalDecision = (typeof FINAL_DECISIONS)[number];
 
+export const FINAL_DECISION_LABEL: Record<FinalDecision, string> = {
+  IN_PROGRESS: 'In progress',
+  ON_HOLD: 'On hold',
+  SELECTED: 'Selected',
+  REJECTED: 'Rejected',
+  OFFER_RELEASED: 'Offer released',
+  OFFER_ACCEPTED: 'Offer accepted',
+  OFFER_DECLINED: 'Offer declined',
+  JOINED: 'Joined',
+  NOT_JOINED: 'Not joined',
+  WITHDRAWN: 'Withdrawn',
+  NOT_RECORDED: 'Not recorded',
+};
+
 export const CANDIDATE_SORTS = ['newest', 'oldest', 'name', 'number'] as const;
 
 const day = z.iso.date('Use a date like 2024-11-25').optional();

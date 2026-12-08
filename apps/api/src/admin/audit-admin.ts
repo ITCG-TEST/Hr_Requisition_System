@@ -16,40 +16,8 @@ import {
 } from '@hr/shared';
 import type { PrismaClient } from '../db/client';
 import type { Prisma } from '../generated/prisma/client';
+import { nextDay, startOfCompanyDay } from '../lib/company-time';
 import { loadCompanySettings } from '../lib/settings';
-
-/** Minutes the time zone is ahead of UTC at that moment. */
-function offsetMinutes(at: Date, timeZone: string) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    })
-      .formatToParts(at)
-      .map((p) => [p.type, p.value]),
-  );
-  const local = Date.UTC(
-    Number(parts.year),
-    Number(parts.month) - 1,
-    Number(parts.day),
-    Number(parts.hour),
-    Number(parts.minute),
-    Number(parts.second),
-  );
-  return Math.round((local - at.getTime()) / 60_000);
-}
-
-/** The moment a company day ('YYYY-MM-DD') begins. */
-export function startOfCompanyDay(day: string, timeZone: string) {
-  const guess = new Date(`${day}T00:00:00Z`);
-  return new Date(guess.getTime() - offsetMinutes(guess, timeZone) * 60_000);
-}
 
 const area = (action: string) => action.split('.')[0] ?? action;
 const shown = (action: string) => (ADMIN_AUDIT_AREAS as readonly string[]).includes(area(action));
@@ -58,17 +26,12 @@ export function createAuditAdmin(prisma: PrismaClient) {
   async function list(query: unknown): Promise<Page<AuditEntry>> {
     const q = auditQuerySchema.parse(query);
     const { timeZone } = await loadCompanySettings(prisma);
-    const next = (day: string) => {
-      const d = new Date(`${day}T00:00:00Z`);
-      d.setUTCDate(d.getUTCDate() + 1);
-      return d.toISOString().slice(0, 10);
-    };
     const where: Prisma.AuditLogWhereInput = {
       ...(q.from || q.to
         ? {
             occurredAt: {
               ...(q.from ? { gte: startOfCompanyDay(q.from, timeZone) } : {}),
-              ...(q.to ? { lt: startOfCompanyDay(next(q.to), timeZone) } : {}),
+              ...(q.to ? { lt: startOfCompanyDay(nextDay(q.to), timeZone) } : {}),
             },
           }
         : {}),

@@ -18,6 +18,9 @@ import type {
   RequisitionSummary,
 } from '@hr/shared';
 
+// Shared with the API (its Excel reports use the same words).
+export { FINAL_DECISION_LABEL, REFERRAL_STATUS_LABEL } from '@hr/shared';
+
 export type Tone = 'neutral' | 'warning' | 'success' | 'danger' | 'info';
 
 export const MANAGER_STATUS_LABEL: Record<ManagerStatus, string> = {
@@ -61,17 +64,6 @@ export const HIRING_TYPE_LABEL: Record<HiringType, string> = {
 export const REFERRAL_CATEGORY_LABEL: Record<ReferralCategory, string> = {
   ACTIVE_VACANCY: 'Open vacancy',
   GENERAL: 'General recommendation',
-};
-
-export const REFERRAL_STATUS_LABEL: Record<ReferralStatus, string> = {
-  SUBMITTED: 'Submitted',
-  HR_REVIEW: 'Under HR review',
-  SHORTLISTED: 'Shortlisted',
-  INTERVIEW: 'Interview',
-  SELECTED: 'Selected',
-  JOINED: 'Joined',
-  REJECTED: 'Not selected',
-  WITHDRAWN: 'Withdrawn',
 };
 
 export const REFERRAL_STATUS_TONE: Record<ReferralStatus, Tone> = {
@@ -208,20 +200,6 @@ export const CANDIDATE_ORIGIN_LABEL: Record<CandidateOrigin, string> = {
   DIRECT: 'Added by HR',
   REFERRAL: 'Referral',
   IMPORT: 'Old data',
-};
-
-export const FINAL_DECISION_LABEL: Record<FinalDecision, string> = {
-  IN_PROGRESS: 'In progress',
-  ON_HOLD: 'On hold',
-  SELECTED: 'Selected',
-  REJECTED: 'Rejected',
-  OFFER_RELEASED: 'Offer released',
-  OFFER_ACCEPTED: 'Offer accepted',
-  OFFER_DECLINED: 'Offer declined',
-  JOINED: 'Joined',
-  NOT_JOINED: 'Not joined',
-  WITHDRAWN: 'Withdrawn',
-  NOT_RECORDED: 'Not recorded',
 };
 
 export const FINAL_DECISION_TONE: Record<FinalDecision, Tone> = {

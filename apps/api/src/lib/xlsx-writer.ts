@@ -35,7 +35,17 @@ function cellXml(ref: string, value: XlsxCell, header: boolean): string {
   return `<c r="${ref}" t="inlineStr"${style ? ` s="${style}"` : ''}><is><t xml:space="preserve">${escape(value)}</t></is></c>`;
 }
 
+export interface XlsxSheet {
+  name: string;
+  header: string[];
+  rows: XlsxCell[][];
+}
+
 export function writeXlsx(sheetName: string, header: string[], rows: XlsxCell[][]): Uint8Array {
+  return writeXlsxBook([{ name: sheetName, header, rows }]);
+}
+
+function sheetXml({ header, rows }: XlsxSheet): string {
   const all = [header, ...rows];
   const widths = header.map((h, i) =>
     Math.min(50, Math.max(10, ...all.slice(0, 200).map((r) => String(r[i] ?? '').length + 2))),
@@ -46,15 +56,31 @@ export function writeXlsx(sheetName: string, header: string[], rows: XlsxCell[][
         `<row r="${n + 1}">${r.map((v, i) => cellXml(`${columnLetter(i)}${n + 1}`, v, n === 0)).join('')}</row>`,
     )
     .join('');
-  const sheet =
+  return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
     '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
     `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` +
     `<sheetData>${sheetRows}</sheetData>` +
     (rows.length ? `<autoFilter ref="A1:${columnLetter(header.length - 1)}${all.length}"/>` : '') +
-    '</worksheet>';
+    '</worksheet>'
+  );
+}
 
+/** Excel does not allow these in a sheet name; names are at most 31 characters. */
+const sheetName = (name: string) => name.replace(/[[\]:*?/\\]/g, ' ').slice(0, 31);
+
+/** A workbook with one or more sheets (names must differ). */
+export function writeXlsxBook(sheets: XlsxSheet[]): Uint8Array {
+  const n = sheets.length;
+  const names = sheets.map((sh) => escape(sheetName(sh.name)));
+  const filters = sheets
+    .map((sh, i) =>
+      sh.rows.length
+        ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${names[i]}'!$A$1:$${columnLetter(sh.header.length - 1)}$${sh.rows.length + 1}</definedName>`
+        : '',
+    )
+    .join('');
   const files: Record<string, string> = {
     '[Content_Types].xml':
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -62,7 +88,12 @@ export function writeXlsx(sheetName: string, header: string[], rows: XlsxCell[][
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
       '<Default Extension="xml" ContentType="application/xml"/>' +
       '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
-      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      sheets
+        .map(
+          (_, i) =>
+            `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`,
+        )
+        .join('') +
       '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
       '</Types>',
     '_rels/.rels':
@@ -73,18 +104,21 @@ export function writeXlsx(sheetName: string, header: string[], rows: XlsxCell[][
     'xl/workbook.xml':
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-      `<sheets><sheet name="${escape(sheetName.slice(0, 31))}" sheetId="1" r:id="rId1"/></sheets>` +
-      (rows.length
-        ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${escape(sheetName.slice(0, 31))}'!$A$1:$${columnLetter(header.length - 1)}$${all.length}</definedName></definedNames>`
-        : '') +
+      `<sheets>${names.map((name, i) => `<sheet name="${name}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>` +
+      (filters ? `<definedNames>${filters}</definedNames>` : '') +
       '</workbook>',
     'xl/_rels/workbook.xml.rels':
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
-      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      sheets
+        .map(
+          (_, i) =>
+            `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`,
+        )
+        .join('') +
+      `<Relationship Id="rId${n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
       '</Relationships>',
-    'xl/worksheets/sheet1.xml': sheet,
+    ...Object.fromEntries(sheets.map((sh, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(sh)])),
     'xl/styles.xml':
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +

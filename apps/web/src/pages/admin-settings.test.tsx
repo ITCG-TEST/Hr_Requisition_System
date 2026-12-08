@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { CurrentUser, SettingsView, TemplateDetail, TemplateItem } from '@hr/shared';
 import { baseHandlers, devEmployee, fail, fakeApi, ok, renderApp } from '../test/render-app';
+import { timeZones } from './AdminSettingsPage';
 
 const admin: CurrentUser = {
   ...devEmployee,
@@ -107,6 +108,17 @@ describe('company settings', () => {
     expect(screen.getByText(/now v1/)).toBeInTheDocument();
   });
 
+  it('the company time zone shows India (browsers call it Asia/Calcutta), first in the list', async () => {
+    show('/admin/settings');
+    const zone = await screen.findByLabelText('Company time zone');
+    expect(zone).toHaveDisplayValue('Asia/Kolkata (India, IST)');
+    expect((zone as HTMLSelectElement).options[0]!.value).toBe('Asia/Kolkata');
+    expect(timeZones('Asia/Kolkata').filter((z) => /Kolkata|Calcutta/.test(z))).toEqual([
+      'Asia/Kolkata',
+    ]);
+    expect(timeZones('Europe/Paris')).toContain('Europe/Paris');
+  });
+
   it('HR and employees cannot open it', async () => {
     fakeApi(baseHandlers(devEmployee));
     renderApp('/admin/settings', { signedInAs: devEmployee.employeeCode });
@@ -135,6 +147,11 @@ describe('email templates', () => {
     });
     const values = await screen.findByRole('list', { name: 'Values' });
     expect(within(values).getByText('{{requestNo}}')).toBeInTheDocument();
+    // Plain text (D-051): no HTML is offered.
+    expect(
+      screen.getByText(/Plain text\. Leave an empty line to start a new paragraph/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/simple HTML/)).toBeNull();
     await u.click(screen.getByRole('button', { name: 'Preview' }));
     const frame = await screen.findByTitle('Email preview');
     expect(frame).toHaveAttribute('sandbox', '');

@@ -11,15 +11,30 @@ import { Field, Input, Select, Textarea } from '../components/ui/form-controls';
 import { api, ApiError } from '../lib/api';
 import { formatDateTime } from '../lib/format';
 
-const timeZones = (): string[] => {
+const INDIA = 'Asia/Kolkata';
+/** Browsers name a few zones by their old names (India: Asia/Calcutta). */
+const OLD_NAMES: Record<string, string> = {
+  'Asia/Calcutta': INDIA,
+  'Asia/Katmandu': 'Asia/Kathmandu',
+  'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+  'Asia/Rangoon': 'Asia/Yangon',
+};
+/** India first, then every other zone A–Z; the saved one is always in the list. */
+export function timeZones(current: string): string[] {
+  let all: string[];
   try {
-    return (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf(
+    all = (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf(
       'timeZone',
     );
   } catch {
-    return ['Asia/Kolkata', 'Asia/Dubai', 'Europe/London', 'America/New_York', 'UTC'];
+    all = ['Asia/Dubai', 'Europe/London', 'America/New_York', 'UTC'];
   }
-};
+  const rest = [...new Set([...all.map((z) => OLD_NAMES[z] ?? z), current].filter(Boolean))]
+    .filter((z) => z !== INDIA)
+    .sort();
+  return [INDIA, ...rest];
+}
+const zoneLabel = (z: string) => (z === INDIA ? 'Asia/Kolkata (India, IST)' : z);
 
 export function AdminSettingsPage() {
   // Kept here: the form starts again with the saved values.
@@ -150,9 +165,9 @@ function SettingsForm({
                 value={String(values.default_time_zone ?? '')}
                 onChange={(e) => set('default_time_zone')(e.target.value)}
               >
-                {timeZones().map((tz) => (
+                {timeZones(String(values.default_time_zone ?? '')).map((tz) => (
                   <option key={tz} value={tz}>
-                    {tz}
+                    {zoneLabel(tz)}
                   </option>
                 ))}
               </Select>

@@ -174,6 +174,18 @@ const envSchema = z
         }
       }
     }
+    // Production runs behind HTTPS: sign-in, tokens and email links need it.
+    if (
+      env.NODE_ENV === 'production' &&
+      new URL(env.WEB_ORIGIN).protocol !== 'https:' &&
+      !['localhost', '127.0.0.1'].includes(new URL(env.WEB_ORIGIN).hostname)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['WEB_ORIGIN'],
+        message: 'Must start with https:// when NODE_ENV=production',
+      });
+    }
     if (env.AUTH_MODE === 'dev' && env.NODE_ENV === 'production') {
       ctx.addIssue({
         code: 'custom',

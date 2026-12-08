@@ -36,6 +36,16 @@ export function readMicrosoftConfig(): MicrosoftConfig | null {
 /** Microsoft sends the user back here after sign-in; register it on the web app. */
 export const redirectPath = '/sign-in';
 
+/**
+ * The address registered in Entra as the SPA redirect URI: this site + /sign-in
+ * (e.g. https://hr.itcgindia.com/sign-in), or VITE_ENTRA_REDIRECT_URI when IT set one.
+ */
+export function redirectUri() {
+  return (
+    import.meta.env['VITE_ENTRA_REDIRECT_URI']?.trim() || `${window.location.origin}${redirectPath}`
+  );
+}
+
 export interface MicrosoftAuth {
   /** Finish a sign-in coming back from Microsoft, or find an existing one. */
   start(): Promise<{ account: AccountInfo | null; returnTo: string | null }>;
@@ -49,8 +59,8 @@ export function createMicrosoftAuth(config: MicrosoftConfig): MicrosoftAuth {
     auth: {
       clientId: config.clientId,
       authority: `https://login.microsoftonline.com/${config.tenantId}`,
-      redirectUri: `${window.location.origin}${redirectPath}`,
-      postLogoutRedirectUri: `${window.location.origin}${redirectPath}`,
+      redirectUri: redirectUri(),
+      postLogoutRedirectUri: redirectUri(),
     },
     // Per browser tab, cleared when the tab closes (like the dev sign-in).
     cache: { cacheLocation: 'sessionStorage' },

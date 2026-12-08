@@ -17,6 +17,7 @@ import {
   placeholderSubject,
   TEMPLATE_TEXTS,
 } from '../src/notifications/templates';
+import { htmlToPlain, looksLikeHtml } from '../src/notifications/plain-text';
 import type { Permission } from '@hr/shared';
 import { createPrismaClient } from '../src/db/client';
 
@@ -349,7 +350,21 @@ async function seedSystemData() {
     const text = TEMPLATE_TEXTS[code];
     const subject = text?.subject ?? placeholderSubject(name);
     const body = text?.body ?? placeholderBody(name);
-    const existing = await prisma.notificationTemplate.findUnique({ where: { code } });
+    let existing = await prisma.notificationTemplate.findUnique({ where: { code } });
+    // D-051: templates are plain text. One still in the earlier HTML (edited or not) is
+    // turned into the same wording as plain text; an unedited one then equals the standard.
+    if (
+      existing &&
+      (looksLikeHtml(existing.bodyHtmlTemplate) || looksLikeHtml(existing.subjectTemplate))
+    ) {
+      existing = await prisma.notificationTemplate.update({
+        where: { code },
+        data: {
+          subjectTemplate: htmlToPlain(existing.subjectTemplate),
+          bodyHtmlTemplate: htmlToPlain(existing.bodyHtmlTemplate),
+        },
+      });
+    }
     if (!existing) {
       await prisma.notificationTemplate.create({
         data: { code, name: text?.name ?? name, subjectTemplate: subject, bodyHtmlTemplate: body },
