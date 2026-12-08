@@ -3678,6 +3678,18 @@
       "reason": "First Portainer deploy failed.",
       "requestedBy": "Owner",
       "verification": "docker compose config shows pull_policy: build."
+    },
+    {
+      "id": "CHG-0243",
+      "date": "2026-12-08",
+      "level": "D-052",
+      "type": "Configuration",
+      "summary": "Portainer stack accepts the company's usual setting names.",
+      "details": "MICROSOFT_TENANT_ID, MICROSOFT_CLIENT_ID (one registration: web app and API; audience and scope derived), MICROSOFT_REDIRECT_URI and MAIL_DRIVER map to the app's settings in docker-compose.portainer.yml; the older ENTRA_* / EMAIL_PROVIDER names still work; SMTP settings passed through for MAIL_DRIVER=smtp. No application code changed.",
+      "files": ["docker-compose.portainer.yml", "docs/DEPLOYMENT.md"],
+      "reason": "Owner uses these names in the other company apps.",
+      "requestedBy": "Owner",
+      "verification": "docker compose config with the new names, with the old names, and with none (build refuses)."
     }
   ]
 }

@@ -30,12 +30,14 @@ services:
     build:
       context: .
       # Written into the web app when the image is built (rebuild after changing one).
+      # Microsoft sign-in: MICROSOFT_TENANT_ID, MICROSOFT_CLIENT_ID (one app registration for
+      # the web app and the API) and MICROSOFT_REDIRECT_URI; the older ENTRA_* names still work.
       args:
         VITE_API_BASE_URL: /api/v1
-        VITE_ENTRA_TENANT_ID: ${VITE_ENTRA_TENANT_ID:?}
-        VITE_ENTRA_SPA_CLIENT_ID: ${VITE_ENTRA_SPA_CLIENT_ID:?}
-        VITE_ENTRA_API_SCOPE: ${VITE_ENTRA_API_SCOPE:?}
-        VITE_ENTRA_REDIRECT_URI: ${VITE_ENTRA_REDIRECT_URI:-}
+        VITE_ENTRA_TENANT_ID: ${MICROSOFT_TENANT_ID:-${VITE_ENTRA_TENANT_ID:-}}
+        VITE_ENTRA_SPA_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-${VITE_ENTRA_SPA_CLIENT_ID:-}}
+        VITE_ENTRA_API_SCOPE: ${VITE_ENTRA_API_SCOPE:-api://${MICROSOFT_CLIENT_ID:-}/access_as_user}
+        VITE_ENTRA_REDIRECT_URI: ${MICROSOFT_REDIRECT_URI:-${VITE_ENTRA_REDIRECT_URI:-}}
         VITE_SUPPORT_EMAIL: ${VITE_SUPPORT_EMAIL:-}
     restart: unless-stopped
     depends_on:
@@ -55,9 +57,9 @@ services:
       RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
       # Microsoft sign-in
       AUTH_MODE: entra
-      ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:?}
-      ENTRA_API_CLIENT_ID: ${ENTRA_API_CLIENT_ID:?}
-      ENTRA_API_AUDIENCE: ${ENTRA_API_AUDIENCE:-}
+      ENTRA_TENANT_ID: ${MICROSOFT_TENANT_ID:-${ENTRA_TENANT_ID:-}}
+      ENTRA_API_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-${ENTRA_API_CLIENT_ID:-}}
+      ENTRA_API_AUDIENCE: ${ENTRA_API_AUDIENCE:-api://${MICROSOFT_CLIENT_ID:-${ENTRA_API_CLIENT_ID:-}}}
       # Documents (SharePoint)
       STORAGE_PROVIDER: ${STORAGE_PROVIDER:-sharepoint}
       SHAREPOINT_TENANT_ID: ${SHAREPOINT_TENANT_ID:-}
@@ -67,9 +69,16 @@ services:
       SHAREPOINT_DRIVE_ID: ${SHAREPOINT_DRIVE_ID:-}
       SHAREPOINT_ROOT_FOLDER: ${SHAREPOINT_ROOT_FOLDER:-HR-Recruitment-Documents}
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
-      # Emails (Microsoft 365)
-      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-graph}
+      # Emails: MAIL_DRIVER (or EMAIL_PROVIDER) = graph (Microsoft 365, GRAPH_SENDER_MAILBOX)
+      # or smtp (SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASSWORD, EMAIL_FROM).
+      EMAIL_PROVIDER: ${MAIL_DRIVER:-${EMAIL_PROVIDER:-graph}}
       GRAPH_SENDER_MAILBOX: ${GRAPH_SENDER_MAILBOX:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
       EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-ITCG HR Recruitment}
       EMAIL_ONLY_TO: ${EMAIL_ONLY_TO:-}
       # Limits and logs

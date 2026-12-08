@@ -203,16 +203,16 @@ Health check: `/api/v1/health/ready`. Runs as a non-root user. The image never c
 **Portainer → Stacks → Add stack → Repository** (this repository, compose path
 `docker-compose.portainer.yml`), then under **Environment variables**:
 
-| Variable                                                                          | Value                                                                            |
-| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `WEB_ORIGIN`                                                                      | `https://hr-recruitment.itcgapps.biz` (hyphen, never `_`; no `/` at the end)     |
-| `POSTGRES_PASSWORD`                                                               | long, letters and digits only (it is put inside the database address)            |
-| `ENTRA_TENANT_ID`, `ENTRA_API_CLIENT_ID`, `ENTRA_API_AUDIENCE`                    | step 2.1                                                                         |
-| `VITE_ENTRA_TENANT_ID`, `VITE_ENTRA_SPA_CLIENT_ID`, `VITE_ENTRA_API_SCOPE`        | step 2.1 (**build time**: used when the image is built)                          |
-| `VITE_ENTRA_REDIRECT_URI`                                                         | `https://hr-recruitment.itcgapps.biz/sign-in`, or empty (= `WEB_ORIGIN/sign-in`) |
-| `SHAREPOINT_*`, `GRAPH_SENDER_MAILBOX`                                            | step 2.2–2.3; the secret only here                                               |
-| `EMAIL_ONLY_TO`                                                                   | test addresses while testing, then **empty**                                     |
-| optional: `APP_PORT` (4100), `APP_BIND` (127.0.0.1), `POSTGRES_USER`, `LOG_LEVEL` | see the comments in the stack file                                               |
+| Variable                                                                          | Value                                                                                                                                                                               |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WEB_ORIGIN`                                                                      | `https://hr-recruitment.itcgapps.biz` (hyphen, never `_`; no `/` at the end)                                                                                                        |
+| `POSTGRES_PASSWORD`                                                               | long, letters and digits only (it is put inside the database address)                                                                                                               |
+| `MICROSOFT_TENANT_ID`, `MICROSOFT_CLIENT_ID`                                      | step 2.1, one app registration for the web app and the API; used for sign-in in the browser (**build time**) and by the API. The older names (`ENTRA_*`, `VITE_ENTRA_*`) still work |
+| `MICROSOFT_REDIRECT_URI`                                                          | `https://hr-recruitment.itcgapps.biz/sign-in` (registered under **Single-page application**, not Web), or empty (= `WEB_ORIGIN/sign-in`)                                            |
+| `SHAREPOINT_*`                                                                    | step 2.2; the secret only here                                                                                                                                                      |
+| `MAIL_DRIVER`                                                                     | `graph` (with `GRAPH_SENDER_MAILBOX`, address only, and `EMAIL_FROM_NAME`) or `smtp` (with `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`)     |
+| `EMAIL_ONLY_TO`                                                                   | test addresses while testing, then **empty**                                                                                                                                        |
+| optional: `APP_PORT` (4100), `APP_BIND` (127.0.0.1), `POSTGRES_USER`, `LOG_LEVEL` | see the comments in the stack file                                                                                                                                                  |
 
 `NODE_ENV=production`, `AUTH_MODE=entra`, `DATABASE_URL` (pointing at the `postgres`
 service, not `localhost`) and `WEB_DIST_DIR` are set by the stack file. A missing required
