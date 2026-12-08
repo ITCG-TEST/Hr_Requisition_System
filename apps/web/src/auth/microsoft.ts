@@ -101,3 +101,19 @@ export function createMicrosoftAuth(config: MicrosoftConfig): MicrosoftAuth {
     },
   };
 }
+
+/**
+ * Microsoft's reason when sign-in did not complete, for the sign-in page: its AADSTS code
+ * and first sentence (no trace IDs), so IT can look it up. Never "HR system not reachable".
+ */
+export function microsoftErrorText(err: unknown): string {
+  const e = (err ?? {}) as { errorCode?: unknown; errorMessage?: unknown; message?: unknown };
+  const raw = [e.errorMessage, e.message].find((m): m is string => typeof m === 'string') ?? '';
+  const first = raw
+    .split(/\r?\n|Trace ID:/)[0]!
+    .trim()
+    .slice(0, 300);
+  const code = typeof e.errorCode === 'string' && e.errorCode ? e.errorCode : '';
+  const detail = first || code;
+  return `Microsoft sign-in did not complete${detail ? `: ${detail}` : '.'} Please try again, or send this message to IT support.`;
+}

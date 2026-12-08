@@ -21,7 +21,12 @@ import {
 } from 'react';
 import type { AuthConfig, AuthMode, CurrentUser, Permission } from '@hr/shared';
 import { api, ApiError, setApiSession } from '../lib/api';
-import { createMicrosoftAuth, readMicrosoftConfig, type MicrosoftAuth } from './microsoft';
+import {
+  createMicrosoftAuth,
+  microsoftErrorText,
+  readMicrosoftConfig,
+  type MicrosoftAuth,
+} from './microsoft';
 
 const DEV_USER_KEY = 'hr.devUser';
 const ENDED = 'Your sign-in has ended. Please sign in again.';
@@ -138,7 +143,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return;
           }
           const ms = (microsoft.current ??= createMicrosoftAuth(config));
-          const { account, returnTo } = await ms.start();
+          let started: Awaited<ReturnType<MicrosoftAuth['start']>>;
+          try {
+            started = await ms.start();
+          } catch (err) {
+            // Microsoft sent the person back with an error (set-up in Entra, consent, …):
+            // show Microsoft's own code, not "HR system not reachable".
+            console.error('Microsoft sign-in failed', err);
+            if (!cancelled) {
+              setState({
+                status: 'signedOut',
+                mode,
+                microsoftReady: true,
+                notice: microsoftErrorText(err),
+              });
+            }
+            return;
+          }
+          const { account, returnTo } = started;
           if (cancelled) return;
           if (account) await startMicrosoftSession(ms, returnTo);
           else setState({ status: 'signedOut', mode, microsoftReady: true });

@@ -3702,6 +3702,22 @@
       "reason": "Production container stopped when the SHAREPOINT_CLIENT_* variables were removed; the owner uses one app registration.",
       "requestedBy": "Owner",
       "verification": "docker compose config with MICROSOFT_* only and with SHAREPOINT_* given."
+    },
+    {
+      "id": "CHG-0245",
+      "date": "2026-12-08",
+      "level": "D-052",
+      "type": "Fix",
+      "summary": "Sign-in page shows Microsoft's error instead of \"HR system not reachable\".",
+      "details": "When Microsoft returned an error after sign-in (Entra set-up, consent, platform type), the page said the HR system was not reachable. It now shows Microsoft's AADSTS code and first sentence (no trace IDs), logs the full error in the browser console, and keeps the Microsoft button usable.",
+      "files": [
+        "apps/web/src/auth/AuthProvider.tsx",
+        "apps/web/src/auth/microsoft.ts",
+        "apps/web/src/pages/sign-in-microsoft-error.test.tsx"
+      ],
+      "reason": "First production sign-in showed a misleading message.",
+      "requestedBy": "Owner",
+      "verification": "2 new tests; old behaviour fails them; web 211/211, typecheck, lint, format clean."
     }
   ]
 }
