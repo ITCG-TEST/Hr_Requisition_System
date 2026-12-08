@@ -14,7 +14,8 @@ import { createEmailWorker } from './notifications/worker';
 import { SharePointStorage } from './storage/sharepoint';
 import { LocalStorage, localStorageRoot, type FileStorage } from './storage/storage';
 
-config({ path: '../../.env', quiet: true }); // repository-root .env (no-op if absent)
+// Repository-root .env (no-op if absent); ENV_FILE points elsewhere on a server.
+config({ path: process.env['ENV_FILE'] ?? '../../.env', quiet: true });
 
 function readEnvOrExit(): Env {
   try {
@@ -92,8 +93,14 @@ const app = createApp({
     await prisma.$queryRaw`SELECT 1`;
   },
   storage,
+  rateLimits: {
+    perMinute: env.RATE_LIMIT_PER_MINUTE,
+    uploadsPer10Min: env.RATE_LIMIT_UPLOADS_PER_10_MIN,
+  },
   ...(verifyEntraToken ? { verifyEntraToken } : {}),
+  ...(env.WEB_DIST_DIR ? { webDist: env.WEB_DIST_DIR } : {}),
 });
+if (env.WEB_DIST_DIR) logger.info(`Web app: served from ${env.WEB_DIST_DIR}`);
 
 // Express 5 calls this callback with an error if the port cannot be opened
 // (e.g. EADDRINUSE: another program already uses it).

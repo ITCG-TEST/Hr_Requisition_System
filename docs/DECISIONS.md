@@ -574,6 +574,24 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - **Details only for admin areas** (sign-in and access, users, settings, email templates, lists). For HR's records (requisitions, referrals, candidates, applications, interviews, imports, documents) the details stay hidden — "Hidden (HR data)" — because Admin does not see that data (SEC-004).
 - **No export** of the log for now (it would take the details out of the system).
 
+## D-048 — Request limits and outside-library fixes (P1)
+
+**Date:** 2026-12-08 · **Status:** Built under the owner's go-ahead
+
+- **Limits:** 300 requests a minute and 30 uploads (resumes, import files) per 10 minutes, **per signed-in person**; before sign-in, per address. Per person because the whole office reaches the server from one internet address. Too many: `429 TOO_MANY_REQUESTS` with `Retry-After`, in the usual error format. The health check is never limited (monitoring). Both numbers are settings (`RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_UPLOADS_PER_10_MIN`).
+- **The sign-in token is never kept** for counting: only a short fingerprint of it, in memory.
+- **Counts live in memory:** fine for the one server planned; with several copies each counts on its own.
+- **Outside libraries:** `pnpm audit --prod` found 25 advisories (nodemailer; cross-spawn and effect inside the Prisma CLI). Fixed: nodemailer 10.6.1; pnpm overrides cross-spawn 7.1.1 and effect 3.22.5. cross-spawn 7.1.1 is allowed although younger than the 2-week rule: it is a critical security fix and the only fixed 7.x release (reason written next to it in `pnpm-workspace.yaml`). Now: no known vulnerabilities.
+
+## D-049 — Production build: one program serves the API and the web app (P1)
+
+**Date:** 2026-12-08 · **Status:** Built under the owner's go-ahead
+
+- **API build:** `pnpm --filter @hr/api build` → one file `apps/api/dist/index.js` (esbuild; the shared package and the generated database client inside, libraries from `node_modules`); `pnpm start` runs it with plain Node. `dotenv` became a runtime library (it was only a development one); `ENV_FILE` points to the settings file on a server.
+- **Web app from the API (optional, `WEB_DIST_DIR`):** one address, so no cross-site settings; pages get `index.html` (never cached, a new version shows at once); fingerprinted files cached a year; a missing file is a plain 404.
+- **Security policy (CSP)** on every response: own address only, plus Microsoft sign-in (`login.microsoftonline.com`) for tokens and the hidden sign-in frame; no plugins; no framing by other sites. Checked in Edge: no blocked content, the email preview still shows.
+- **Deployment guide:** `docs/DEPLOYMENT.md` — server, settings, build, service, HTTPS proxy (the API trusts exactly one), backups with a monthly restore test, monitoring, updates, security checklist.
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)

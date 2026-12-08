@@ -47,6 +47,8 @@ import { listsRouter } from './routes/lists';
 import { hrReferralsRouter } from './routes/hr-referrals';
 import { referralTimelineRouter } from './routes/referral-timeline';
 import { opportunitiesRouter, referralsRouter } from './routes/referrals';
+import { DEFAULT_RATE_LIMITS, rateLimits, type RateLimits } from './http/rate-limit';
+import { webAppRouter } from './http/web-app';
 import { requisitionsRouter } from './routes/requisitions';
 import { receiveResume } from './storage/resume-upload';
 import type { FileStorage } from './storage/storage';
@@ -69,6 +71,10 @@ export interface AppDeps {
   extraRoutes?: Router;
   /** Tests only: extra routes that need sign-in, mounted after authenticate. */
   protectedRoutes?: Router;
+  /** Request limits (P1); defaults in rate-limit.ts. */
+  rateLimits?: RateLimits;
+  /** The built web app to serve (P1, optional): its folder. */
+  webDist?: string;
 }
 
 export function createApp(deps: AppDeps) {
@@ -79,14 +85,32 @@ export function createApp(deps: AppDeps) {
   app.disable('x-powered-by'); // don't advertise "Express" to attackers
   app.set('trust proxy', 1); // behind one reverse proxy in production (real client IP)
 
-  app.use(helmet());
+  // Security headers. The page may talk to Microsoft sign-in (MSAL: tokens and the
+  // hidden sign-in frame) and show pictures made in the browser; nothing else outside.
+  const microsoft = 'https://login.microsoftonline.com';
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          'connect-src': ["'self'", microsoft],
+          'frame-src': ["'self'", microsoft],
+          'img-src': ["'self'", 'data:', 'blob:'],
+        },
+      },
+    }),
+  );
   app.use(cors({ origin: env.WEB_ORIGIN, credentials: true }));
   app.use(requestLogging(logger));
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
   app.use(attachAudit(prisma));
 
   // ---- public ----
+  // Monitoring may call the health check as often as it likes.
   app.use(`${API_PREFIX}/health`, healthRouter(checkDatabase));
+  const limits = rateLimits(deps.rateLimits ?? DEFAULT_RATE_LIMITS);
+  app.use(API_PREFIX, limits.all);
+  app.post(`${API_PREFIX}/imports`, limits.uploads);
+  app.post(`${API_PREFIX}/referrals`, limits.uploads);
   app.use(`${API_PREFIX}/auth/config`, authConfigRouter(env.AUTH_MODE));
   if (env.AUTH_MODE === 'dev') app.use(`${API_PREFIX}/auth/dev-users`, devUsersRouter(users));
   if (deps.extraRoutes) app.use(API_PREFIX, deps.extraRoutes);
@@ -135,6 +159,8 @@ export function createApp(deps: AppDeps) {
   app.use(`${API_PREFIX}/candidates`, candidatesRouter(candidates, applications));
   app.use(`${API_PREFIX}/applications`, applicationsRouter(applications));
   if (deps.protectedRoutes) app.use(API_PREFIX, deps.protectedRoutes);
+
+  if (deps.webDist) app.use(webAppRouter(deps.webDist));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

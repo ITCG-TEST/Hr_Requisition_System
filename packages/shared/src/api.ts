@@ -21,6 +21,8 @@ export const ERROR_CODES = [
   'DUPLICATE_WARNING',
   'BUSINESS_RULE',
   'SERVICE_UNAVAILABLE',
+  /** Request limits (P1): wait and try again. */
+  'TOO_MANY_REQUESTS',
   'INTERNAL_ERROR',
 ] as const;
 

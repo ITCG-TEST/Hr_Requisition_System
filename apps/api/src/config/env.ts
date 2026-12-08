@@ -60,6 +60,14 @@ const envSchema = z
       )
       .default('HR-Recruitment-Documents'),
 
+    // ---- Production (P1) ----
+    /** The built web app (apps/web/dist) to serve from the API; empty = not served. */
+    WEB_DIST_DIR: z.string().trim().min(1).optional(),
+
+    // ---- Request limits (P1) ----
+    RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(10).max(100_000).default(300),
+    RATE_LIMIT_UPLOADS_PER_10_MIN: z.coerce.number().int().min(1).max(10_000).default(30),
+
     // ---- Email (Level 11) ----
     /** off = nothing is sent (emails stay queued); smtp-dev = local Mailpit; smtp; graph. */
     EMAIL_PROVIDER: z.enum(['off', 'smtp-dev', 'smtp', 'graph']).default('off'),

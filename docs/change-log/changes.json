@@ -3502,6 +3502,68 @@
       "reason": "Full test run failure.",
       "requestedBy": "Owner",
       "verification": "Both files together: 18 / 18."
+    },
+    {
+      "id": "CHG-0232",
+      "date": "2026-12-08",
+      "level": "P1",
+      "type": "Security",
+      "summary": "Request limits.",
+      "details": "300 requests a minute and 30 uploads per 10 minutes per signed-in person (per address before sign-in); 429 TOO_MANY_REQUESTS with Retry-After in the usual error format; the health check is never limited; settings RATE_LIMIT_PER_MINUTE and RATE_LIMIT_UPLOADS_PER_10_MIN.",
+      "files": [
+        "apps/api/src/http/rate-limit.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/config/env.ts",
+        "apps/api/src/index.ts",
+        "packages/shared/src/api.ts",
+        ".env.example"
+      ],
+      "reason": "Production readiness: protect the server from runaway scripts and floods.",
+      "requestedBy": "Owner",
+      "verification": "5 tests; 4 protections broken on purpose, all caught."
+    },
+    {
+      "id": "CHG-0233",
+      "date": "2026-12-08",
+      "level": "P1",
+      "type": "Security",
+      "summary": "Fixed known weaknesses in outside libraries.",
+      "details": "nodemailer 10.6.1; pnpm overrides cross-spawn 7.1.1 and effect 3.22.5 (inside the Prisma CLI); cross-spawn allowed under the 2-week rule as a critical security fix, reason written in pnpm-workspace.yaml.",
+      "files": ["apps/api/package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml"],
+      "reason": "pnpm audit --prod found 25 advisories.",
+      "requestedBy": "Owner",
+      "verification": "pnpm audit --prod: no known vulnerabilities; email tests pass; real send to Mailpit."
+    },
+    {
+      "id": "CHG-0234",
+      "date": "2026-12-08",
+      "level": "P1",
+      "type": "Feature",
+      "summary": "Production build of the API and serving the web app.",
+      "details": "pnpm --filter @hr/api build makes dist/index.js (esbuild); pnpm start runs it. WEB_DIST_DIR: the API serves the built web app (pages never cached, fingerprinted files a year, missing file 404). Security policy allows Microsoft sign-in only. dotenv moved to runtime libraries; ENV_FILE for a settings file elsewhere.",
+      "files": [
+        "apps/api/build.mjs",
+        "apps/api/package.json",
+        "apps/api/src/http/web-app.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/index.ts",
+        "apps/api/src/config/env.ts"
+      ],
+      "reason": "Production readiness: one program on one address.",
+      "requestedBy": "Owner",
+      "verification": "7 tests; 5 protections broken, all caught; the built program checked in Edge with no blocked content."
+    },
+    {
+      "id": "CHG-0235",
+      "date": "2026-12-08",
+      "level": "P1",
+      "type": "Documentation",
+      "summary": "Deployment guide.",
+      "details": "docs/DEPLOYMENT.md: server needs, Microsoft set-up, settings, build, running as a service, HTTPS proxy, checks, backups with a monthly restore test, monitoring, updates, security checklist. D-048 and D-049 in DECISIONS.md.",
+      "files": ["docs/DEPLOYMENT.md", "docs/DECISIONS.md", "docs/PROGRESS.md"],
+      "reason": "IT needs written steps to install and run the system.",
+      "requestedBy": "Owner",
+      "verification": "Claims checked against the code (health paths, user set-up, log redaction)."
     }
   ]
 }

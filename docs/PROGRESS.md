@@ -778,3 +778,19 @@ Deep Navy menu and sign-in panel, Teal buttons and links, Mint Aqua current item
 
 **Found:** the A3 templates test counted exactly 19 templates and failed when the email test's throw-away `TEST_` template existed (test order); it now counts only real templates.
 **Admin screens A1–A4 are complete.**
+
+## P1 — Production readiness — ✅ 2026-12-08 (owner's go-ahead)
+
+**What was built:** request limits (D-048), fixes for every known weakness in outside libraries (D-048), a production build of the API, the API serving the web app with a security policy that allows Microsoft sign-in (D-049), and `docs/DEPLOYMENT.md` for IT. No database change.
+
+| Check                     | How                                                                      | Result                                      |
+| ------------------------- | ------------------------------------------------------------------------ | ------------------------------------------- |
+| Outside libraries         | `pnpm audit --prod`                                                      | ✅ 25 advisories → no known vulnerabilities |
+| All tests                 | web and API suites                                                       | ✅ 954 / 954 (753 API + 201 web; 14 new)    |
+| Tests can fail            | 9 protections broken one at a time                                       | ✅ 9 caught                                 |
+| The built program         | `dist/index.js` on a spare port: database, SharePoint, pages, caching    | ✅                                          |
+| Real browser (Edge)       | the built web app from the API: sign-in, dashboard, lists, email preview | ✅ no blocked content, no console errors    |
+| Emails with nodemailer 10 | a real send to Mailpit                                                   | ✅                                          |
+
+**Found and fixed:** a missing `/assets/…` file answered 500 instead of 404; `dotenv` was only a development library but the API needs it to start.
+**Still needed for go-live (not code):** the company app registrations, the sender mailbox with Mail.Send, a server with HTTPS, nightly backups, named Admins — see `docs/DEPLOYMENT.md`.

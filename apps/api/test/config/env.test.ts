@@ -23,6 +23,8 @@ describe('loadEnv', () => {
       EMAIL_FROM_NAME: 'ITCG HR Recruitment',
       EMAIL_MAX_AGE_HOURS: 72,
       EMAIL_POLL_SECONDS: 15,
+      RATE_LIMIT_PER_MINUTE: 300,
+      RATE_LIMIT_UPLOADS_PER_10_MIN: 30,
     });
   });
 
@@ -148,5 +150,25 @@ describe('SharePoint storage settings (S1)', () => {
     ['SHAREPOINT_CLIENT_ID', 'not-a-guid'],
   ])('rejects %s=%s', (key, value) => {
     expect(() => loadEnv({ DATABASE_URL, [key]: value })).toThrow(new RegExp(key));
+  });
+});
+
+describe('production settings (P1)', () => {
+  it('reads request limits and the web app folder; refuses nonsense limits', () => {
+    const env = loadEnv({
+      DATABASE_URL,
+      RATE_LIMIT_PER_MINUTE: '600',
+      RATE_LIMIT_UPLOADS_PER_10_MIN: '5',
+      WEB_DIST_DIR: '../web/dist',
+    });
+    expect(env.RATE_LIMIT_PER_MINUTE).toBe(600);
+    expect(env.RATE_LIMIT_UPLOADS_PER_10_MIN).toBe(5);
+    expect(env.WEB_DIST_DIR).toBe('../web/dist');
+    expect(() => loadEnv({ DATABASE_URL, RATE_LIMIT_PER_MINUTE: '0' })).toThrow(
+      /RATE_LIMIT_PER_MINUTE/,
+    );
+    expect(() => loadEnv({ DATABASE_URL, RATE_LIMIT_UPLOADS_PER_10_MIN: 'lots' })).toThrow(
+      /RATE_LIMIT_UPLOADS_PER_10_MIN/,
+    );
   });
 });

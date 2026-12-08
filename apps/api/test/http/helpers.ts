@@ -9,6 +9,7 @@ import { afterAll } from 'vitest';
 import type { AuthMode } from '@hr/shared';
 import { createApp } from '../../src/app';
 import type { VerifyEntraToken } from '../../src/auth/entra';
+import type { RateLimits } from '../../src/http/rate-limit';
 import { createPrismaClient } from '../../src/db/client';
 import { createLogger } from '../../src/lib/logger';
 import { LocalStorage, type FileStorage } from '../../src/storage/storage';
@@ -38,6 +39,8 @@ export interface TestAppOptions {
   authMode?: AuthMode;
   storage?: FileStorage;
   verifyEntraToken?: VerifyEntraToken;
+  rateLimits?: RateLimits;
+  webDist?: string;
 }
 
 export function buildTestApp(options: TestAppOptions = {}) {
@@ -61,6 +64,9 @@ export function buildTestApp(options: TestAppOptions = {}) {
     ...(options.verifyEntraToken ? { verifyEntraToken: options.verifyEntraToken } : {}),
     ...(options.extraRoutes ? { extraRoutes: options.extraRoutes } : {}),
     ...(options.protectedRoutes ? { protectedRoutes: options.protectedRoutes } : {}),
+    // Tests send many requests quickly; limits are tested on their own.
+    rateLimits: options.rateLimits ?? { perMinute: 100_000, uploadsPer10Min: 10_000 },
+    ...(options.webDist ? { webDist: options.webDist } : {}),
   });
   // One server per test file, on 127.0.0.1 only. Supertest's own server listens on every
   // address of a random port; on Windows that port can also be held for 127.0.0.1 by

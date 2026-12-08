@@ -11,9 +11,17 @@ allowBuilds:
   prisma: true # Prisma CLI setup
 
 minimumReleaseAgeExclude:
+  # Security fix (critical advisory in cross-spawn, used by the Prisma CLI); 10 days old
+  # on 2026-12-08, the only fixed 7.x release.
+  - cross-spawn@7.1.1
   - '@tanstack/query-core@5.108.3'
   - '@tanstack/react-query@5.108.3'
   - lucide-react@1.78.0
 
 # Record exact versions (no ^ ranges) so every machine installs the same thing.
 saveExact: true
+
+# Security fixes for packages inside other packages (pnpm audit, 2026-12-08).
+overrides:
+  cross-spawn: 7.1.1
+  effect: 3.22.5
