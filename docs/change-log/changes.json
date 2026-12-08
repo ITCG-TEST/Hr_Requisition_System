@@ -3457,6 +3457,51 @@
       "reason": "Owner wants to test with real Entra login and real emails; 94 real employees are in the system.",
       "requestedBy": "Owner",
       "verification": "Tests 30 / 30; breaking the check is caught."
+    },
+    {
+      "id": "CHG-0229",
+      "date": "2026-12-08",
+      "level": "A4",
+      "type": "Feature",
+      "summary": "Audit log (A4).",
+      "details": "API /admin/audit (filters: dates in company time, area or action, who, result; details only for admin areas) and /admin/audit/options; screen Settings → Audit log with expandable details; menu item.",
+      "files": [
+        "packages/shared/src/admin-audit.ts",
+        "packages/shared/src/index.ts",
+        "apps/api/src/admin/audit-admin.ts",
+        "apps/api/src/routes/admin-audit.ts",
+        "apps/api/src/app.ts",
+        "apps/web/src/pages/AdminAuditPage.tsx",
+        "apps/web/src/App.tsx",
+        "apps/web/src/components/AppLayout.tsx"
+      ],
+      "reason": "Owner: 'continue'.",
+      "requestedBy": "Owner",
+      "verification": "API 5 / 5, screens 3 / 3; 5 protections broken: 5 caught; browser and axe: no problems."
+    },
+    {
+      "id": "CHG-0230",
+      "date": "2026-12-08",
+      "level": "A4",
+      "type": "Test",
+      "summary": "A4 checked.",
+      "details": "audit.test.ts and admin-audit.test.tsx.",
+      "files": ["apps/api/test/admin/audit.test.ts", "apps/web/src/pages/admin-audit.test.tsx"],
+      "reason": "Owner: 'continue'.",
+      "requestedBy": "Owner",
+      "verification": "As described."
+    },
+    {
+      "id": "CHG-0231",
+      "date": "2026-12-08",
+      "level": "A4",
+      "type": "Test",
+      "summary": "Templates test made independent of test order.",
+      "details": "settings.test.ts counted all templates (19); the email worker test adds a TEST_ template, so the full run sometimes saw 20. It now counts only real templates.",
+      "files": ["apps/api/test/admin/settings.test.ts"],
+      "reason": "Full test run failure.",
+      "requestedBy": "Owner",
+      "verification": "Both files together: 18 / 18."
     }
   ]
 }

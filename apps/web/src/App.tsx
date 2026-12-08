@@ -12,6 +12,7 @@
  *   /referrals/timeline    HR and Admin: dates of each referral (R7)
  *   /admin/users           Admin: users, roles, managers (A1)
  *   /admin/settings        Admin: company settings; /admin/templates email templates (A3)
+ *   /admin/audit           Admin: audit log (A4)
  *   /candidates            HR: recruitment data; /candidates/:id one candidate (D8)
  *   /imports               HR: old Excel/CSV files; /imports/:id one import
  *   /verification          HR: imported rows become candidates (or are linked or rejected)
@@ -32,6 +33,7 @@ import { EditRequisitionPage } from './pages/EditRequisitionPage';
 import { HrQueuePage } from './pages/HrQueuePage';
 import { HrReferralDetailPage } from './pages/HrReferralDetailPage';
 import { HrReferralsPage } from './pages/HrReferralsPage';
+import { AdminAuditPage } from './pages/AdminAuditPage';
 import { AdminSettingsPage } from './pages/AdminSettingsPage';
 import { AdminTemplatePage, AdminTemplatesPage } from './pages/AdminTemplatesPage';
 import { AdminUserPage } from './pages/AdminUserPage';
@@ -126,6 +128,14 @@ export const routes: RouteObject[] = [
             element: (
               <RequirePermission permission="referral.manage">
                 <HrReferralsPage />
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'admin/audit',
+            element: (
+              <RequirePermission permission="audit.view">
+                <AdminAuditPage />
               </RequirePermission>
             ),
           },

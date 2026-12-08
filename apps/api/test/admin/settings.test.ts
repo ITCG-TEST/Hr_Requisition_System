@@ -125,7 +125,8 @@ describe('email templates', () => {
 
   it('lists all; shows the values an email can use; saves a change and marks it edited', async () => {
     const list = (await call('get', '/templates')).body.data as TemplateItem[];
-    expect(list.length).toBe(19);
+    // Other test files may add a throw-away TEST_ template.
+    expect(list.filter((t) => !t.code.startsWith('TEST_')).length).toBe(19);
     let t = await open();
     expect(t.placeholders).toEqual(
       expect.arrayContaining(['requestNo', 'requesterName', 'recipientName', 'portalUrl']),

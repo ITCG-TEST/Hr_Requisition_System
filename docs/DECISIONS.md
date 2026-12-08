@@ -565,6 +565,15 @@ Details: `docs/database/DATABASE_DESIGN.md` §18.
 - **Email templates (`admin.templates`):** subject and text can change; only the values that email has (e.g. `{{requestNo}}`), sections that open and close, no HTML in the subject, and no active content (scripts, frames, forms, event attributes, javascript: or data: links). On / off per email (off: not sent). Preview with made-up values in a sealed frame. "Back to the standard wording" asks first.
 - **Safety:** every save carries the version the admin saw; every change audited (`settings.changed`, `template.changed`, `template.reset`).
 
+## D-047 — Audit log screen (A4)
+
+**Date:** 2026-12-08 · **Status:** Built under the owner's go-ahead
+
+- **Who:** `audit.view` (Admin, Super Admin). Read only; the log itself cannot be changed.
+- **What is shown:** for every entry: when, who (or "the system"), the address it came from, what was done, on which kind of record, and the result (done, refused, failed). Filters: dates (company days), area or one action, part of a name, result; newest first; in the address.
+- **Details only for admin areas** (sign-in and access, users, settings, email templates, lists). For HR's records (requisitions, referrals, candidates, applications, interviews, imports, documents) the details stay hidden — "Hidden (HR data)" — because Admin does not see that data (SEC-004).
+- **No export** of the log for now (it would take the details out of the system).
+
 ---
 
 ## Proposed defaults for SRS open questions (to be confirmed at the relevant level)

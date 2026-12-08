@@ -760,3 +760,21 @@ Deep Navy menu and sign-in panel, Teal buttons and links, Mint Aqua current item
 | Accessibility and phones | axe; widths 1440 and 390                                     | ✅ no problems                                |
 
 **Next:** A4 — the audit log screen.
+
+## Email test mode — ✅ 2026-12-07
+
+`EMAIL_ONLY_TO` (comma-separated addresses): only these receive emails; every other email is marked "not sent (test mode)". For testing real sign-in and real emails while 94 real employees are in the system. Tests pass; breaking the check is caught.
+
+## A4 — Audit log — ✅ 2026-12-08 (owner's go-ahead) — Admin screens complete
+
+**What was built:** **Settings → Audit log** for Admin and Super Admin: every recorded action, newest first, with filters (dates, area or action, who, result); details shown for admin areas and hidden for HR's records (D-047). API `/admin/audit`, `/admin/audit/options`. No database change.
+
+| Check                    | How                                        | Result                                                            |
+| ------------------------ | ------------------------------------------ | ----------------------------------------------------------------- |
+| All tests                | web and API suites                         | ✅ 941 / 941 (740 API + 201 web; one test made robust, see below) |
+| Tests can fail           | 5 protections broken one at a time         | ✅ 5 caught                                                       |
+| Real browser (Edge)      | as Dev Admin, all entries and refused ones | ✅                                                                |
+| Accessibility and phones | axe; widths 1440 and 390                   | ✅ no problems                                                    |
+
+**Found:** the A3 templates test counted exactly 19 templates and failed when the email test's throw-away `TEST_` template existed (test order); it now counts only real templates.
+**Admin screens A1–A4 are complete.**
