@@ -3718,6 +3718,18 @@
       "reason": "First production sign-in showed a misleading message.",
       "requestedBy": "Owner",
       "verification": "2 new tests; old behaviour fails them; web 211/211, typecheck, lint, format clean."
+    },
+    {
+      "id": "CHG-0246",
+      "date": "2026-12-09",
+      "level": "Docs",
+      "type": "Documentation",
+      "summary": "System workflow 1.3: how HR uses Recruitment data, Imports and Verification.",
+      "details": "Section 5 rewritten as a guide for HR: one candidate list with three ways in (Add candidate, referrals, old files), how Imports, Verification and Recruitment data connect, what the six numbers count, the candidate page, recording screening, interviews, follow-ups, decisions and joining, and three everyday examples. Out-of-date lines updated (emails are sent, admin screens built, section 8 list).",
+      "files": ["scripts/build-workflow-doc.mjs", "docs/System_Workflow.docx"],
+      "reason": "Owner asked for a proper explanation of how HR works with these sections.",
+      "requestedBy": "Owner",
+      "verification": "Built with pnpm workflow:build; opened in Word (15 pages), section 5 pages checked as images."
     }
   ]
 }

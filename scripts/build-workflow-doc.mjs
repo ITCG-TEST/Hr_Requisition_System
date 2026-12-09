@@ -37,10 +37,10 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LOGO = resolve(root, 'docs/assets/itcg-logo.png');
 const OUTPUT = resolve(root, 'docs/System_Workflow.docx');
 
-const VERSION = '1.2';
-const AS_OF = '04-Dec-2026';
+const VERSION = '1.3';
+const AS_OF = '09-Dec-2026';
 const BUILT_UP_TO =
-  'Module 1 (Levels 1–10A), Module 3 (R1–R6), Module 2 steps D1–D7 and D5A, SharePoint storage (S1)';
+  'Module 1 (Levels 1–11), Module 3 (R1–R7), Module 2 (D1–D9), candidate processing (C1–C2), admin screens (A1–A4), reports (R1), SharePoint storage (S1)';
 
 // ---------- design tokens (same as the change log) ----------
 const FONT = 'Arial';
@@ -229,7 +229,10 @@ const contents = [
         '4. Employee referrals',
         'Referring a person, HR’s review, and bringing them into recruitment',
       ],
-      ['5. Old recruitment data', 'Importing old Excel files and verifying each row'],
+      [
+        '5. Candidates and recruitment data',
+        'How HR uses Recruitment data, Imports and Verification, and how they connect',
+      ],
       [
         '6. Rules that apply everywhere',
         'Records, reasons, privacy and two people working at once',
@@ -265,7 +268,7 @@ const intro = [
       ],
       [
         'Module 2: Recruitment data',
-        'HR brings in candidate records from old Excel or CSV files, checks them, and verifies each one before it becomes a candidate.',
+        'One list of every candidate (added by HR, from referrals, or from old Excel files after checking and verification), and the recording of each recruitment step.',
       ],
     ],
   ),
@@ -298,7 +301,7 @@ const intro = [
       ],
       [
         'Admin',
-        'Manage users, lists, settings and email templates; view the audit log (screens to come).',
+        'Manage users, lists, settings and email templates; view the audit log.',
         'Approve requisitions, recruit, or see candidates or referrals.',
       ],
       [
@@ -393,7 +396,7 @@ const requisitions = [
   ),
   gap(),
   note(
-    'Emails are prepared and stored by the system today. **Sending them** is a later step (Level 11).',
+    'Emails are sent automatically from the company mailbox. Their wording is in Settings → Email templates (plain text).',
   ),
 ];
 
@@ -428,62 +431,191 @@ const referrals = [
 ];
 
 const imports = [
-  h1('5. Old recruitment data (Module 2)'),
+  h1('5. Candidates and recruitment data (Module 2): how HR works'),
   p(
-    'HR can bring in candidate records from the old Excel sheets (35 columns: date, name, source, recruiter, phone, email, salaries, interviews, final decision and so on). Nothing becomes a candidate until HR has checked the file and then verified each row.',
+    'This section explains the HR menu group **Recruitment data**: its screens **Recruitment data**, **Imports** and **Verification**, how they connect, and how HR uses them day to day. Only HR uses these screens; managers, employees and Admin never see candidates.',
   ),
-  flow(['Upload', 'Check', 'Confirm', 'Verify', 'Candidate']),
-  h2('5.1 Importing a file (Recruitment data → Imports)'),
-  ...steps([
-    '**Upload** an Excel (.xlsx) or CSV file. Old .xls files, files with macros and password-protected files are refused. The original file is kept and can be downloaded; if the same file was uploaded before, the page warns.',
-    '**Choose the columns:** which sheet, which row has the headings, whether salaries are **per month** or per year, and what each column means. The system suggests from the headings; HR decides.',
-    '**Words that are in no list:** where the file says, for example, “Job fair” as a source, HR picks the matching option (such as Walk-in) or leaves it empty. The choice is remembered for the next file.',
-    '**Check the rows:** rows are grouped as Must be fixed, Possible duplicates, Please look, Ready and Left out. HR opens a row to **correct** values (the original row is kept as it was) and to decide: **new person**, **link** to an existing candidate, or **leave out**.',
-    '**Choose many rows at once:** tick rows, the whole page, or “all rows in this tab”, then **Leave out** (or, on Left out, **Bring back**). The system asks first. Rows marked “same as” a row that is left out wait for HR again.',
-    '**Confirm** the import, or cancel it. Confirming is held, with the reason shown, while a row must still be fixed or a possible duplicate has no decision. After confirming, the rows wait for verification; still no candidate is created.',
-  ]),
+  h2('5.1 The big picture: one list of people, three ways in'),
   p(
-    'Dates in the files are read **day first** (25-11-2024). Salaries are plain numbers (20000) and stored as written, with their period, never converted.',
-  ),
-  p(
-    'Old files are written in many ways, and the system understands the common ones, always with a **Please look** note and the original row kept: **20k** (20000), **5 lpa** (per year), **Fresher** or **NA** (no salary), ranges like **20-25k** (left empty), **3 years** in the experience column, **12th March** (the year of Date received), **60 days negotiable**, and two phone numbers in one cell (the first is used).',
-  ),
-  p(
-    '**Tidy up this file** helps with large files: one click marks the repeats inside the file (the same phone or email on several rows) as one person each, and one column at a time, values that cannot be read can be emptied. In verification, the repeats are then added to the candidate made from the first row.',
-  ),
-  h2('5.2 Verifying rows (Recruitment data → Verification)'),
-  p(
-    'The menu shows how many rows are waiting. HR opens a row, sees what the file says, any problems and anyone who may be the same person, and decides:',
+    'Every person HR has ever considered is kept **once**, as a **candidate** with a CAN number (CAN-2026-0001). Each time that person is considered for a job, the candidate gets an **application**. The screen **Recruitment data** shows all candidates together, wherever they came from. A person reaches it in one of three ways:',
   ),
   table(
-    [2200, W - 2200],
+    [2000, 3300, 3726],
     [
-      ['Decision', 'What happens'],
+      ['Way in', 'Where HR starts', 'Shown in “Came from” as'],
       [
-        'Approve',
-        'A **new candidate** (CAN number) is created with the old application and what the file says about screening, interviews, follow-up and joining. If someone has the same phone or email, HR must tick “this is a different person”.',
+        'A new CV',
+        '**Recruitment data → Add candidate** (from LinkedIn, Indeed, a walk-in, an email …)',
+        '**Added by HR**',
       ],
       [
-        'Link',
-        'The old application is added to an **existing candidate**. HR may fill that candidate’s **empty** fields from the row; what the candidate already has is never changed.',
+        'An employee referral',
+        '**Manage referrals** → open the referral → **Add to recruitment** (section 4.2)',
+        '**Referral**',
       ],
-      ['Reject', 'No candidate. The row is kept with HR’s **reason**.'],
+      [
+        'The old Excel sheets',
+        '**Imports** (upload and check the file) → **Verification** (approve each row)',
+        '**Old data**',
+      ],
     ],
   ),
   gap(),
   p(
-    'HR can also approve or reject **several rows at once**. Each row is decided on its own; rows that cannot be decided that way (possible duplicates or rows with problems) are listed and stay waiting. A row with problems can be corrected on its import page while it waits. The person who uploaded a file may also verify it.',
+    'The first two ways create the candidate at once. Old data goes through two checks first, because old files contain mistakes and repeats:',
+  ),
+  flow(['Imports', 'Verification', 'Recruitment data']),
+  table(
+    [2000, 3700, 3326],
+    [
+      ['Screen', 'What HR does there', 'What comes out'],
+      [
+        'Imports',
+        'Uploads an old file, says what each column means, corrects rows, leaves out junk, decides about repeats, then **confirms** the file.',
+        'Rows that **wait for verification**. Still no candidate.',
+      ],
+      [
+        'Verification',
+        'Looks at each waiting row and decides: **Approve** (new person), **Link** (a person already on the list) or **Reject**.',
+        'Approved rows become **candidates**; linked rows become an extra application of an existing candidate.',
+      ],
+      [
+        'Recruitment data',
+        'Searches and filters all candidates, opens one, records the recruitment steps, exports to Excel.',
+        'The complete history of every person, and the data the Reports count.',
+      ],
+    ],
+  ),
+  gap(),
+  note(
+    '**Why two checks?** Imports is about the **file** (is it read correctly, is each row clean). Verification is about the **person** (is this someone new or someone we already have). Splitting them lets HR clean a 1,500-row file in a few sittings, then verify people at their own pace, and nothing reaches the candidate list by accident.',
+  ),
+  gap(),
+  h2('5.2 The six numbers at the top of Recruitment data'),
+  table(
+    [2600, W - 2600],
+    [
+      ['Number', 'What it counts'],
+      ['All candidates', 'Every person on the list, from any of the three ways in.'],
+      ['New records', 'Candidates added by HR or brought in from referrals (not from old files).'],
+      ['From old data', 'Candidates created from old-file rows in Verification.'],
+      [
+        'Waiting for verification',
+        'Rows of **confirmed** imports that HR has not yet approved, linked or rejected; the same number is shown beside **Verification** in the menu. Rows of files still being checked in Imports, and rows left out, are not counted.',
+      ],
+      ['Verified', 'Old-file rows approved as a new person.'],
+      ['Linked as duplicates', 'Old-file rows added to a person who was already on the list.'],
+    ],
+  ),
+  gap(),
+  p(
+    '“Verified” and “Linked as duplicates” count **rows**, “From old data” counts **people**: when three rows of a file are the same person, there is one candidate (from old data), one verified row and two linked rows. When HR works through Verification, “Waiting for verification” goes down and the other numbers go up.',
+  ),
+  h2('5.3 Imports: bringing in an old file (Recruitment data → Imports)'),
+  p(
+    'The old sheets have 35 columns: date, name, source, recruiter, phone, email, salaries, interviews, final decision and so on. The Imports list shows every file with its status, number of rows, problems and how far verification has gone.',
+  ),
+  ...steps([
+    '**Upload** an Excel (.xlsx) or CSV file. Old .xls files, files with macros and password-protected files are refused. The original file is kept and can be downloaded; if the same file was uploaded before, the page warns.',
+    '**Choose the columns:** which sheet, which row has the headings, whether salaries are **per month** or per year, and what each column means. The system suggests from the headings; HR decides.',
+    '**Words that are in no list:** where the file says, for example, “Job fair” as a source, HR picks the matching option (such as Walk-in) or leaves it empty. The choice is remembered for the next file.',
+    '**Check the rows:** rows are grouped in tabs: **Must be fixed**, **Possible duplicates**, **Please look**, **Ready** and **Left out**. HR opens a row to **correct** values (the original row is kept as it was) and to decide: **new person**, **same as** an existing candidate or another row, or **leave out**.',
+    '**Choose many rows at once:** tick rows, the whole page, or “all rows in this tab”, then **Leave out** (or, on Left out, **Bring back**). The system asks first.',
+    '**Tidy up this file** (large files): one click marks the repeats inside the file (the same phone or email on several rows) as one person; one column at a time, values that cannot be read can be emptied.',
+    '**Confirm** the import, or cancel it. Confirming is held, with the reason shown, while a row must still be fixed or a possible duplicate has no decision. After confirming, the file page says how many rows wait and offers **Verify these rows**, which opens Verification for this file only.',
+  ]),
+  p(
+    'Dates are read **day first** (25-11-2024). Salaries are stored as written (20000), with their period, never converted. Common ways of writing are understood, always with a **Please look** note and the original kept: **20k**, **5 lpa**, **Fresher** or **NA**, ranges like **20-25k** (left empty), **3 years**, **12th March**, **60 days negotiable**, and two phone numbers in one cell (the first is used).',
+  ),
+  h2('5.4 Verification: deciding about each person (Recruitment data → Verification)'),
+  p(
+    'Verification lists the waiting rows of all confirmed files (or of one file, when opened from it), with filters for the file and the state (Waiting, Approved, Linked, Rejected). HR opens a row and sees what the file says, any problems, and anyone already on the list with the same phone or email. Then HR decides:',
+  ),
+  table(
+    [2000, W - 2000],
+    [
+      ['Decision', 'What happens'],
+      [
+        'Approve',
+        'A **new candidate** (CAN number, “Old data”) is created with the old application and what the file says about screening, interviews, follow-up and joining. If someone has the same phone or email, HR must tick “this is a different person”.',
+      ],
+      [
+        'Link',
+        'The old application is added to the **existing candidate**. HR may fill that candidate’s **empty** fields from the row; what the candidate already has is never changed.',
+      ],
+      [
+        'Reject',
+        'No candidate. The row is kept with HR’s **reason** (for example a test row or junk).',
+      ],
+    ],
+  ),
+  gap(),
+  p(
+    'HR can approve or reject **several rows at once**. Each row is still decided on its own; rows that need a person’s judgement (possible duplicates, rows with problems) are listed and stay waiting. A waiting row can still be corrected on its import page. Rows that the file marked as repeats of one person are linked to the candidate made from the first of them.',
   ),
   note(
-    'Old data never fills a vacancy: an old “joined” is history only. Missing facts stay missing: an unknown date stays unknown and an empty decision reads “Not recorded (old data)”.',
+    'Old data is **history only**: an old “joined” never fills a vacancy, and old applications cannot get new steps. Missing facts stay missing: an unknown date stays unknown and an empty decision reads “Not recorded (old data)”.',
   ),
-  h2('5.3 Recruitment data (Recruitment data → Recruitment data)'),
+  gap(),
+  h2('5.5 Recruitment data: the list of all candidates'),
   p(
-    'Six numbers at the top (all candidates, new records, from old data, waiting for verification, verified, linked as duplicates), then every candidate with search (name, candidate ID, email, phone), filters (came from, source, domain, experience, decision, received between) and an Excel export for HR with the export right (no salaries). Opening a candidate shows the details, the salary (only for HR with access to salaries), every application with its screening, interviews, follow-ups, decisions and joining, the referrals, the rows of old files it came from, and one timeline.',
+    'Search by name, candidate ID, email or phone. Filters: **Came from** (Added by HR, Referral, Old data), **Source**, **Domain**, **Experience**, **Decision** (where the latest application stands), **Received from / until**, and the order. Filters stay in the page address, so Back returns to the same list and a filtered list can be bookmarked. Each row shows the person, contact details, source, experience, the date received and the latest application with its decision.',
   ),
-  h2('5.4 Lists managed by HR and Admin'),
   p(
-    'Sources (for example LinkedIn, WhatsApp, Indeed, Facebook, Walk-in), Domains (Sales, Engineering, Finance, Human Resources, Operations) and Designations (Executive, Senior Executive, Manager, Senior Manager, Director) are dropdown lists. HR and Admin can add, rename, hide and reorder options (Settings → Lists). Hidden options stay on old records.',
+    '**Export to Excel** (HR with the export right) downloads the filtered list without salaries; every export is recorded in the audit log.',
+  ),
+  h2('5.6 The candidate page: one person’s whole story'),
+  p(
+    'Opening a candidate shows their details, the salary (only to HR who may see salaries), every **application** (one per requisition, or one per old-file row) with its screening, interviews, follow-ups, decisions and joining, the **referrals** that named them, the **old-file rows** they came from (with a link to the import), and one **timeline** of everything.',
+  ),
+  p(
+    'For a person already on the list who applies for another job, HR uses **Add to a requisition** (only requisitions that are approved and recruiting are offered). The same person never gets a second CAN number.',
+  ),
+  h2('5.7 Recording a recruitment, step by step'),
+  p('On each open application (not old data) HR records what happens, with buttons for each step:'),
+  table(
+    [2000, W - 2000],
+    [
+      ['Step', 'What HR records'],
+      ['Screening', 'The first look at the CV or call: result and remarks.'],
+      [
+        'Schedule interview',
+        'Round 1, 2, …: date and time, type, and who interviews (a user, who gets an email, or the name of someone outside the company). Afterwards: **Result**, or **Reschedule** / **Cancel** until a result is recorded.',
+      ],
+      ['Follow-up', 'Calls and messages to the person: when, how and what was said.'],
+      [
+        'Decision',
+        'One step at a time: In progress → Selected, On hold, Rejected or Withdrawn; Selected → Offer released; Offer released → Offer accepted or Offer declined. Rejected, On hold, Offer declined and Withdrawn need a reason. Only the decisions possible at that moment are offered.',
+      ],
+      [
+        'Joining',
+        'Only after the offer was accepted: the joining date (not in the future), or **not joining** with a reason. Joining **fills one position** of the requisition: it becomes Partly filled, or **Completed** when it was the last one, and the requester and manager get an email.',
+      ],
+    ],
+  ),
+  gap(),
+  h2('5.8 How it fits together: three everyday examples'),
+  p('**A CV arrives from LinkedIn for HR-2026-0009 (Software Engineer).**'),
+  ...steps([
+    'Recruitment data → **Add candidate**: name, phone or email, source LinkedIn, date received, requisition HR-2026-0009. If the phone or email is already on the list, the page warns and links to that person; HR uses the existing candidate instead (Add to a requisition), or confirms it is someone else.',
+    'On the candidate page: **Screening** passed → **Schedule interview** round 1 → **Result** → **Decision** Selected → Offer released → Offer accepted.',
+    '**Joining** on the day the person starts: HR-2026-0009 becomes Partly filled or Completed, and the Reports count the hire.',
+  ]),
+  p('**Moving the old Excel sheets into the system (once).**'),
+  ...steps([
+    '**Imports**: upload the sheet, check the columns, tidy up, fix or leave out rows, confirm. The menu now shows, for example, 1,569 beside Verification.',
+    '**Verification**: approve the clean rows in groups; for each possible duplicate, decide Link or Approve; reject junk with a reason.',
+    '**Recruitment data**: the people appear as “Old data”. Months later, when one of them sends a CV again, Add candidate warns that the phone or email exists, and HR adds the new application to the same person, so their old history and the new one sit together.',
+  ]),
+  p('**An employee refers a friend.**'),
+  ...steps([
+    '**Manage referrals**: HR reviews the referral and links it to a recruiting requisition.',
+    '**Add to recruitment**: the friend becomes a candidate (“Referral”) on that requisition; the referrer stays on record.',
+    'From then on HR records the steps on the **candidate page** as above, and moves the **referral** status itself, so the employee sees progress in My referrals (never HR’s notes).',
+  ]),
+  h2('5.9 Lists managed by HR and Admin'),
+  p(
+    'Sources (for example LinkedIn, WhatsApp, Indeed, Facebook, Walk-in), Domains and Designations are dropdown lists used by all three ways in and by the filters. HR and Admin can add, rename, hide and reorder options (Settings → Lists). Hidden options stay on old records.',
   ),
 ];
 
@@ -537,7 +669,7 @@ const glossary = [
       ['Referral', 'A person recommended by an employee (REF-… number).'],
       [
         'Candidate',
-        'A person in recruitment (CAN-… number), from a referral, an imported row or (later) HR.',
+        'A person in recruitment (CAN-… number): added by HR, from a referral, or from an imported row.',
       ],
       ['Import', 'One uploaded old file and its rows.'],
       ['Possible duplicate', 'Someone with the same phone number or email already exists.'],
@@ -550,21 +682,15 @@ const next = [
   h1('8. Not built yet'),
   p('The following parts are planned and will be described here when they are built:'),
   bullet(
-    '**Recording new recruitment steps:** adding candidates by hand, and recording screening, interviews, feedback, follow-ups, the final decision and joining for new applications (today these come from referrals and old files only).',
+    '**Interviewers record their own feedback** (C3): today HR records the interview result for them.',
+  ),
+  bullet('**Reminder emails:** for approvals waiting too long and rows waiting for verification.'),
+  bullet(
+    '**Sign-in for real employees** (section 9): the live system is being connected to the company Microsoft tenant.',
   ),
   bullet(
-    '**Sign-in for real employees** (section 9): sign-in works, but is still set to the test tenant; it moves to the company tenant.',
+    '**Adding users from Microsoft Entra** (proposed): bring employees, their department, job title and manager straight from the company Microsoft directory instead of a setup file.',
   ),
-  bullet(
-    '**Sending emails** (Level 11): the emails listed in section 3.3 are prepared but not yet sent.',
-  ),
-  bullet(
-    '**Admin screens:** users, roles, reporting managers, lists, settings, email templates and the audit log.',
-  ),
-  bullet(
-    '**Adding users from Microsoft Entra** (proposed): bring employees, their department, job title and manager straight from the company Microsoft directory instead of a setup script.',
-  ),
-  bullet('**Reports**, and the security review and move to the live server.'),
 ];
 
 const entra = [
