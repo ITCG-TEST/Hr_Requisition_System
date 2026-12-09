@@ -39,6 +39,26 @@ export function entraIssuer(tenantId: string) {
   return `https://login.microsoftonline.com/${tenantId}/v2.0`;
 }
 
+/**
+ * The v1 issuer of the same tenant. Entra issues v1 access tokens for an API
+ * unless its manifest sets requestedAccessTokenVersion = 2; both are signed
+ * with the same Microsoft keys, so we accept either.
+ */
+export function entraV1Issuer(tenantId: string) {
+  return `https://sts.windows.net/${tenantId}/`;
+}
+
+/** For the server log: which claim failed and what the token actually said (no secrets). */
+function describe(err: unknown): string {
+  if (err instanceof joseErrors.JWTClaimValidationFailed) {
+    const seen = err.payload[err.claim];
+    const value =
+      typeof seen === 'string' || Array.isArray(seen) ? JSON.stringify(seen) : 'missing';
+    return `${err.code}: ${err.message} (token has ${value})`;
+  }
+  return err instanceof joseErrors.JOSEError ? err.code : 'unreadable token';
+}
+
 export function createEntraVerifier({
   tenantId,
   audiences,
@@ -54,22 +74,23 @@ export function createEntraVerifier({
     let payload;
     try {
       ({ payload } = await jwtVerify(token, jwks, {
-        issuer: entraIssuer(tenantId),
+        issuer: [entraIssuer(tenantId), entraV1Issuer(tenantId)],
         audience: audiences,
         algorithms: ['RS256'],
         clockTolerance: 60,
         requiredClaims: ['exp', 'oid', 'tid'],
       }));
     } catch (err) {
-      const reason = err instanceof joseErrors.JOSEError ? err.code : 'unreadable token';
-      throw new InvalidTokenError(reason);
+      throw new InvalidTokenError(describe(err));
     }
 
     if (payload['tid'] !== tenantId) throw new InvalidTokenError('wrong tenant');
     const oid = payload['oid'];
     if (typeof oid !== 'string' || !GUID.test(oid)) throw new InvalidTokenError('bad oid');
 
-    const emailClaim = payload['preferred_username'] ?? payload['email'] ?? payload['upn'];
+    // v2 tokens: preferred_username; v1 tokens: upn / unique_name.
+    const emailClaim =
+      payload['preferred_username'] ?? payload['email'] ?? payload['upn'] ?? payload['unique_name'];
     return {
       objectId: oid.toLowerCase(),
       email: typeof emailClaim === 'string' ? emailClaim.toLowerCase() : null,

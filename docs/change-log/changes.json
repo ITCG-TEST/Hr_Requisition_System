@@ -3730,6 +3730,18 @@
       "reason": "Owner asked for a proper explanation of how HR works with these sections.",
       "requestedBy": "Owner",
       "verification": "Built with pnpm workflow:build; opened in Word (15 pages), section 5 pages checked as images."
+    },
+    {
+      "id": "CHG-0247",
+      "date": "2026-12-09",
+      "level": "Deploy",
+      "type": "Fix",
+      "summary": "Production sign-in: the API also accepts v1 Microsoft tokens of our tenant, and logs which claim failed.",
+      "details": "Sign-in on hr-recruitment.itcgapps.biz completed at Microsoft but every request was refused with ERR_JWT_CLAIM_VALIDATION_FAILED: Entra issues v1 access tokens (issuer sts.windows.net/<tenant>/) unless the API manifest sets requestedAccessTokenVersion 2, and the API accepted only the v2 issuer. Both issuers of the same tenant are now accepted (same Microsoft keys, same audience and tid checks); v1 email comes from upn/unique_name. The server log now says which claim failed and what the token contained (iss/aud values, no token).",
+      "files": ["apps/api/src/auth/entra.ts", "apps/api/test/auth/entra.test.ts"],
+      "reason": "Owner could not sign in to production after the Expose an API fix.",
+      "requestedBy": "Owner",
+      "verification": "API auth tests 35/35; break-it check (v1 issuer removed) failed with unexpected iss claim value; typecheck, lint, format clean."
     }
   ]
 }
